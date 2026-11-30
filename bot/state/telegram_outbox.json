@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "entries": []
+  "entries": [
+    {
+      "key": "text:2026-11-30:44eba6153ce6e4f4579c",
+      "status": "pending",
+      "kind": "post",
+      "slug": "",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Para nereye akıyor? Kutucuk boyutu işlem hacmini, renkler ise güncel değişimi gösteriyor.\n\n#Borsa #BIST100 #Hisse #Piyasa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "text_2026-11-30_44eba6153ce6e4f4579c.png",
+      "image_card": "",
+      "created_at": 1796080097.052934,
+      "created_run": "46533723628-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": false,
+      "deployed_at": null,
+      "deployed_sha": ""
+    }
+  ]
 }
