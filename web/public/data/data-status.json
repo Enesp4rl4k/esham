@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T10:22:44+03:00",
+  "generated_at": "2026-12-01T10:26:10+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2026-11-27T23:39:55+00:00",
       "fetched_at": "2026-11-27T23:39:55+00:00",
       "status": "stale",
-      "detail": "79.7 saat önce (sınır 26 saat)"
+      "detail": "79.8 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-01T07:22:43+00:00",
       "fetched_at": "2026-12-01T07:22:43+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 120 saat)"
+      "detail": "0.1 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_dividends",
@@ -67,19 +67,19 @@
       "source": "KAP kâr payı dağıtım bildirimleri",
       "source_url": "https://www.kap.org.tr/tr/bildirim-sorgu",
       "as_of": "2026-11-24",
-      "fetched_at": "2026-11-28T00:16:55+00:00",
-      "status": "stale",
-      "detail": "79.1 saat önce (sınır 52 saat); 110 hisseden 14'inde bildirim, 13 işlendi, 0 bekliyor"
+      "fetched_at": "2026-12-01T07:25:53+00:00",
+      "status": "fresh",
+      "detail": "0.0 saat önce (sınır 52 saat); 110 hisseden 14'inde bildirim, 13 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
       "label": "Pay geri alımları",
       "source": "KAP pay geri alım bildirimleri",
       "source_url": "https://www.kap.org.tr/tr/bildirim-sorgu",
-      "as_of": "2026-11-27",
-      "fetched_at": "2026-11-28T00:16:58+00:00",
-      "status": "stale",
-      "detail": "79.1 saat önce (sınır 52 saat); 110 hisseden 14'inde bildirim, 117 işlendi, 0 bekliyor"
+      "as_of": "2026-12-01",
+      "fetched_at": "2026-12-01T07:25:56+00:00",
+      "status": "fresh",
+      "detail": "0.0 saat önce (sınır 52 saat); 110 hisseden 14'inde bildirim, 116 işlendi, 0 bekliyor"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-12-01T03:14:00+00:00",
       "fetched_at": "2026-12-01T03:14:00+00:00",
       "status": "stale",
-      "detail": "4.1 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
+      "detail": "4.2 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
     },
     {
       "id": "turib:indices",
