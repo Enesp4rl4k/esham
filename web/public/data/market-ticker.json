@@ -1,160 +1,166 @@
 {
-  "updatedAt": "2026-11-28T02:24:23+03:00",
+  "updatedAt": "2026-12-02T07:43:12+03:00",
   "tickers": [
     {
       "label": "XU100",
-      "value": "10.977,01",
-      "change": "+2,18%",
+      "value": "11.140,63",
+      "change": "+%1,79",
       "up": true
     },
     {
       "label": "S&P 500",
-      "value": "7.297,49",
-      "change": "+1,60%",
+      "value": "7.404,20",
+      "change": "+%0,81",
       "up": true
     },
     {
       "label": "NASDAQ",
-      "value": "24.129,50",
-      "change": "+2,31%",
+      "value": "24.800,05",
+      "change": "+%1,31",
       "up": true
     },
     {
       "label": "DAX",
-      "value": "25.441,24",
-      "change": "+0,90%",
+      "value": "25.558,80",
+      "change": "+%0,73",
       "up": true
     },
     {
       "label": "ŞANGHAY",
-      "value": "3.606,49",
-      "change": "+3,74%",
-      "up": true
+      "value": "3.662,45",
+      "change": "-%0,33",
+      "up": false
     },
     {
       "label": "ABD 10Y",
-      "value": "4,94%",
-      "change": "+1,82%",
+      "value": "%5,05",
+      "change": "+%2,66",
       "up": true
     },
     {
       "label": "EUR/USD",
-      "value": "1,09",
-      "change": "-0,33%",
-      "up": false
+      "value": "1,086",
+      "change": "+%0,02",
+      "up": true
     },
     {
       "label": "USD/TRY",
-      "value": "₺50,74",
-      "change": "+0,05%",
+      "value": "₺50,86",
+      "change": "+%0,03",
       "up": true
     },
     {
       "label": "ALTIN",
-      "value": "$3.668",
-      "change": "+2,91%",
-      "up": true
+      "value": "$3.625",
+      "change": "-%0,07",
+      "up": false
     },
     {
       "label": "VIX",
-      "value": "23,81",
-      "change": "-11,16%",
+      "value": "19,26",
+      "change": "-%12,30",
       "up": false
     },
     {
       "label": "BRENT",
-      "value": "$90,84",
-      "change": "+0,22%",
+      "value": "$92,47",
+      "change": "+%0,31",
       "up": true
     },
     {
-      "label": "SAHOL",
-      "value": "₺75.60",
-      "change": "+0.60%",
-      "up": true
-    },
-    {
-      "label": "GARAN",
-      "value": "₺138.10",
-      "change": "-1.57%",
+      "label": "TRBHUB",
+      "value": "7.879,97",
+      "change": "-0,45%",
       "up": false
     },
     {
+      "label": "TRBBGD",
+      "value": "8.233,73",
+      "change": "-0,14%",
+      "up": false
+    },
+    {
+      "label": "SAHOL",
+      "value": "77,95 TL",
+      "change": "+%3,66",
+      "up": true
+    },
+    {
       "label": "KCHOL",
-      "value": "₺189.40",
-      "change": "+1.94%",
-      "up": true
-    },
-    {
-      "label": "ASELS",
-      "value": "₺332.00",
-      "change": "+5.31%",
-      "up": true
-    },
-    {
-      "label": "BIMAS",
-      "value": "₺370.75",
-      "change": "+2.84%",
-      "up": true
-    },
-    {
-      "label": "THYAO",
-      "value": "₺314.00",
-      "change": "+1.37%",
+      "value": "192,80 TL",
+      "change": "+%1,15",
       "up": true
     },
     {
       "label": "EREGL",
-      "value": "₺30.60",
-      "change": "+3.45%",
+      "value": "30,60 TL",
+      "change": "-%9,09",
+      "up": false
+    },
+    {
+      "label": "GARAN",
+      "value": "140,80 TL",
+      "change": "+%0,50",
+      "up": true
+    },
+    {
+      "label": "SISE",
+      "value": "32,46 TL",
+      "change": "+%2,72",
+      "up": true
+    },
+    {
+      "label": "THYAO",
+      "value": "319,25 TL",
+      "change": "+%1,03",
       "up": true
     },
     {
       "label": "AKBNK",
-      "value": "₺59.95",
-      "change": "-1.07%",
-      "up": false
+      "value": "59,60 TL",
+      "change": "+%0,17",
+      "up": true
     },
     {
-      "label": "YKBNK",
-      "value": "₺32.92",
-      "change": "-1.79%",
-      "up": false
-    },
-    {
-      "label": "SISE",
-      "value": "₺31.90",
-      "change": "+1.98%",
+      "label": "BIMAS",
+      "value": "371,50 TL",
+      "change": "%0,00",
       "up": true
     },
     {
       "label": "TUPRS",
-      "value": "₺330.00",
-      "change": "+1.93%",
+      "value": "346,75 TL",
+      "change": "+%4,52",
+      "up": true
+    },
+    {
+      "label": "YKBNK",
+      "value": "32,78 TL",
+      "change": "-%0,06",
+      "up": false
+    },
+    {
+      "label": "TCELL",
+      "value": "89,55 TL",
+      "change": "+%0,90",
       "up": true
     },
     {
       "label": "PGSUS",
-      "value": "₺152.60",
-      "change": "+0.86%",
-      "up": true
-    },
-    {
-      "label": "TCELL",
-      "value": "₺89.40",
-      "change": "+3.17%",
-      "up": true
+      "value": "151,40 TL",
+      "change": "-%0,79",
+      "up": false
     },
     {
       "label": "TOASO",
-      "value": "₺255.25",
-      "change": "+4.44%",
+      "value": "255,50 TL",
+      "change": "+%0,69",
       "up": true
     },
     {
       "label": "FROTO",
-      "value": "₺68.25",
-      "change": "+3.64%",
+      "value": "70,40 TL",
+      "change": "+%2,85",
       "up": true
     }
   ]

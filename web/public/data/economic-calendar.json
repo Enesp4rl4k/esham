@@ -1,59 +1,115 @@
 {
-  "updated_at": "2026-11-28T02:24:23+03:00",
+  "updated_at": "2026-12-02T07:43:12+03:00",
   "events": [
     {
-      "time": "13:00",
-      "country": "Euro Bölgesi",
-      "event": "Business Confidence Index",
+      "time": "00:30",
+      "country": "ABD",
+      "event": "API Crude Oil Stock Change",
+      "importance": "Orta",
+      "forecast": "1"
+    },
+    {
+      "time": "11:00",
+      "country": "Türkiye",
+      "event": "Balance of Trade Prel",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "13:00",
       "country": "Euro Bölgesi",
-      "event": "Economic Sentiment",
+      "event": "Unemployment Rate",
       "importance": "Orta",
-      "forecast": "97.2"
+      "forecast": "6,5"
     },
     {
-      "time": "13:00",
-      "country": "Euro Bölgesi",
-      "event": "Selling Price Expectations",
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Contract Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:30",
+      "time": "15:00",
       "country": "ABD",
-      "event": "Retail Inventories Ex Autos MoM Adv",
+      "event": "MBA 5/1 ARM Effective Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:30",
+      "time": "15:00",
       "country": "ABD",
-      "event": "Wholesale Inventories MoM Adv",
+      "event": "MBA 15-Year Mortgage Contract Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:30",
+      "time": "15:00",
       "country": "ABD",
-      "event": "Goods Trade Balance Adv",
-      "importance": "Orta",
-      "forecast": "-133"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "USDA Pork Net Export Sales",
+      "event": "MBA 15-Year Mortgage Effective Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:30",
+      "time": "15:00",
       "country": "ABD",
-      "event": "USDA Pork Gross Export Sales",
+      "event": "MBA 15-Year Mortgage Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 30-Year Mortgage Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:15",
+      "country": "ABD",
+      "event": "ADP Employment Change",
+      "importance": "Orta",
+      "forecast": "80"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Production",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Stocks",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Stocks Change",
+      "importance": "Orta",
+      "forecast": "1"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Gasoline Stocks Change",
+      "importance": "Orta",
+      "forecast": "2,27"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Exports Change",
       "importance": "Orta",
       "forecast": ""
     }
