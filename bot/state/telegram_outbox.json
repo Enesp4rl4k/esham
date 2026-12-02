@@ -51,7 +51,7 @@
     },
     {
       "key": "text:2026-12-02:84f0555f62f02e1f567d",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "",
       "kap_index": "",
@@ -63,14 +63,15 @@
       "image_card": "",
       "created_at": 1796196877.3006167,
       "created_run": "46833716953-1",
-      "claim_run": "",
+      "claim_run": "46833716953-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": false,
       "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_sha": "",
+      "claimed_at": 1796196990.671209
     }
   ]
 }
