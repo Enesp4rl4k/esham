@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T21:45:43+03:00",
+  "generated_at": "2026-12-05T00:14:23+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2026-11-27T23:39:55+00:00",
       "fetched_at": "2026-11-27T23:39:55+00:00",
       "status": "stale",
-      "detail": "163.1 saat önce (sınır 26 saat)"
+      "detail": "165.6 saat önce (sınır 74 saat)"
     },
     {
       "id": "market_ticker",
@@ -18,8 +18,8 @@
       "source_url": "https://finance.yahoo.com",
       "as_of": "2026-12-02T07:43:12+03:00",
       "fetched_at": "2026-12-02T07:43:12+03:00",
-      "status": "stale",
-      "detail": "62.0 saat önce (sınır 26 saat)"
+      "status": "fresh",
+      "detail": "64.5 saat önce (sınır 74 saat)"
     },
     {
       "id": "economic_calendar",
@@ -28,8 +28,8 @@
       "source_url": "https://www.tradingview.com",
       "as_of": "2026-12-02T07:43:12+03:00",
       "fetched_at": "2026-12-02T07:43:12+03:00",
-      "status": "stale",
-      "detail": "62.0 saat önce (sınır 26 saat)"
+      "status": "fresh",
+      "detail": "64.5 saat önce (sınır 74 saat)"
     },
     {
       "id": "stocks",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-03T17:31:41+00:00",
       "fetched_at": "2026-12-03T17:31:41+00:00",
       "status": "fresh",
-      "detail": "25.2 saat önce (sınır 120 saat)"
+      "detail": "27.7 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-03T18:27:25+00:00",
       "fetched_at": "2026-12-03T18:27:25+00:00",
       "status": "fresh",
-      "detail": "24.3 saat önce (sınır 120 saat)"
+      "detail": "26.8 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-02",
       "fetched_at": "2026-12-03T18:31:36+00:00",
       "status": "fresh",
-      "detail": "24.2 saat önce (sınır 52 saat); 110 hisseden 14'inde bildirim, 13 işlendi, 0 bekliyor"
+      "detail": "26.7 saat önce (sınır 100 saat); 110 hisseden 14'inde bildirim, 13 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,17 +79,17 @@
       "as_of": "2026-12-03",
       "fetched_at": "2026-12-03T18:31:41+00:00",
       "status": "fresh",
-      "detail": "24.2 saat önce (sınır 52 saat); 110 hisseden 16'inde bildirim, 121 işlendi, 0 bekliyor"
+      "detail": "26.7 saat önce (sınır 100 saat); 110 hisseden 16'inde bildirim, 121 işlendi, 0 bekliyor"
     },
     {
       "id": "macro_indicators",
       "label": "Makro göstergeler",
       "source": "TCMB (faiz sayfası, döviz XML, EVDS)",
       "source_url": "https://www.tcmb.gov.tr",
-      "as_of": "2026-12-03T15:20:16+00:00",
-      "fetched_at": "2026-12-03T15:20:16+00:00",
+      "as_of": "2026-12-04T21:14:01+00:00",
+      "fetched_at": "2026-12-04T21:14:01+00:00",
       "status": "stale",
-      "detail": "27.4 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
+      "detail": "0.0 saat önce (sınır 100 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
     },
     {
       "id": "turib:indices",
@@ -99,7 +99,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:spotCommodities",
@@ -109,7 +109,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:tmoComparison",
@@ -119,7 +119,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:storageBacktest",
@@ -129,7 +129,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:regionalArbitrage",
@@ -139,7 +139,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:agriBist",
@@ -149,7 +149,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:realReturns",
@@ -159,7 +159,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:petrolTanker",
@@ -169,7 +169,7 @@
       "as_of": "2026-12-04",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:straits",
@@ -179,7 +179,7 @@
       "as_of": "2026-11-29",
       "fetched_at": "2026-12-04T19:59:15+03:00",
       "status": "fresh",
-      "detail": "veri 5 gün önceki"
+      "detail": "veri 6 gün önceki"
     }
   ]
 }
