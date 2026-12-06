@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtSigned, riskLabel } from "./funds.ts";
+import { categoryGroups, fundSlug, sortBy, topBy, describeFund, latestFundReport, FUND_REPORT_TAGS, fmtMoney, fmtSigned, riskLabel } from "./funds.ts";
 import { loadFund } from "./funds-data.ts";
 
 const row = (o) => ({ code: "X", name: "X", category: "Hisse Senedi", risk: 6, price: 1, daily: 0, aum: 1e9, investors: 1, fee: 2, as_of: "2026-11-20",
@@ -57,4 +57,13 @@ test("describeFund eksik veriyi yazmaz", () => {
 test("loadFund geçersiz kodu reddeder (yol gezintisi)", () => {
   assert.equal(loadFund("../universe"), null);
   assert.equal(loadFund(""), null);
+});
+
+test("latestFundReport etikete ve kategoriye göre en yeni raporu seçer", () => {
+  const r = (slug, tag, at, category = "fon") => ({ slug, category, tags: ["Fon Raporu", tag], publishedAt: at });
+  const list = [r("eski", FUND_REPORT_TAGS.weekly, "2026-11-28T06:00:00Z"), r("yeni", FUND_REPORT_TAGS.weekly, "2026-12-05T06:00:00Z"),
+    r("ay", FUND_REPORT_TAGS.monthly, "2026-12-02T06:00:00Z"), r("baska", FUND_REPORT_TAGS.weekly, "2026-12-06T06:00:00Z", "bist")];
+  assert.equal(latestFundReport(list, FUND_REPORT_TAGS.weekly)?.slug, "yeni");
+  assert.equal(latestFundReport(list, FUND_REPORT_TAGS.monthly)?.slug, "ay");
+  assert.equal(latestFundReport([], FUND_REPORT_TAGS.weekly), null);
 });

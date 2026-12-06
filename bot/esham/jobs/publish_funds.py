@@ -172,6 +172,12 @@ def run_funds(limit: int = 200, codes: list[str] | None = None, min_interval: fl
     if not funds:
         return 0
     _merge_universe(funds, medians, partial=bool(codes), chosen={c['code'] for c in chosen})
+    try:  # fon raporlarının net giriş-çıkış bölümü için günlük pay adedi görüntüsü (zorunlu değil)
+        from .fund_history import write_snapshots
+
+        write_snapshots(funds, DATA_DIR)
+    except OSError as exc:
+        log.warning("Fon geçmişi yazılamadı: %s", exc)
     log.info("Fon verisi yazıldı: %d/%d", len(funds), len(chosen))
     return len(funds)
 

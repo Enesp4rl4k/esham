@@ -127,6 +127,7 @@ export async function TickerBand() {
     gundem:    "text-amber-400",
     kripto:    "text-orange-300",
     teknoloji: "text-pink-400",
+    fon:       "text-emerald-400",
   };
 
   return (
