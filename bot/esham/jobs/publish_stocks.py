@@ -232,7 +232,9 @@ NODATA_REASON = "Yahoo Finance (.IS) finansal tablo/özet döndürmedi"
 #: Zamanlanmış CI adımı `stocks --workers 3` (bayraksız) çalıştırır; adım ~11 dk'lık kalan süreye sığmalı
 #: (kap-financials 11 dk + stocks, toplam adım zaman aşımı 22 dk). Varsayılan bütçe bu yüzden 8 dk.
 DEFAULT_BUDGET_SECONDS = 480.0
-DEFAULT_MAX_TICKERS = 700
+#: Ölçüm (6 Ara 2026, yerel, workers 3): ~0,85 sn/hisse. 400 hisse/koşu ≈ 6 dk; 626 hisse ≈ 2 koşuda bir tur (en yaşlı satır
+#: ≤ ~4 gün < 120 sa eşiği, hafta sonu dahil) ve Yahoo'ya yük ~560 hisse/koşudan düşük (o hızda 401 engeli görüldü).
+DEFAULT_MAX_TICKERS = 400
 
 
 def load_nodata(path: Path | None = None) -> dict[str, dict[str, str]]:

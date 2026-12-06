@@ -567,7 +567,7 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--workers", type=int, default=4)
     st.add_argument("--no-prices", action="store_true", help="Fiyat geçmişini atla")
     st.add_argument("--max-tickers", type=int, default=None,
-                    help="Bu koşuda en çok kaç hisse (en eskiden başlayarak; --tickers yoksa varsayılan 700)")
+                    help="Bu koşuda en çok kaç hisse (en eskiden başlayarak; --tickers yoksa varsayılan 400)")
     st.add_argument("--budget-seconds", type=float, default=None,
                     help="Süre bütçesi (sn): bitince yeni hisseye başlanmaz, kalanlar eski satırlarıyla korunur "
                          "(--tickers yoksa varsayılan 480; 0 = sınırsız)")
