@@ -137,13 +137,17 @@ def fx_to_try(currency: str) -> float | None:
     cur = (currency or "TRY").upper()
     if cur == "TRY":
         return 1.0
-    if cur not in _FX_CACHE:
-        try:
-            import yfinance as yf
+    if cur in _FX_CACHE:
+        return _FX_CACHE[cur]
+    try:
+        import yfinance as yf
 
-            h = yf.Ticker(f"{cur}TRY=X").history(period="5d")
-            _FX_CACHE[cur] = float(h["Close"].dropna().iloc[-1])
-        except Exception as exc:
-            log.warning("Kur alınamadı %sTRY: %s", cur, exc)
-            _FX_CACHE[cur] = None
+        h = yf.Ticker(f"{cur}TRY=X").history(period="5d")
+        _FX_CACHE[cur] = float(h["Close"].dropna().iloc[-1])
+    except Exception as exc:
+        # 401/429 "kur yok" DEĞİLDİR: çarpanlar boş yayınlanırdı. Engel yukarı çıkar; başarısızlık ÖNBELLEĞE ALINMAZ.
+        if is_rate_limited(exc):
+            raise SourceBlocked(f"Yahoo hız sınırı/engel (kur {cur}TRY): {exc}") from exc
+        log.warning("Kur alınamadı %sTRY: %s", cur, exc)
+        return None
     return _FX_CACHE[cur]

@@ -16,6 +16,10 @@ export interface UniverseStock {
   updated_at?: string;
   /** bot: son turda alınamadı, önceki turdan taşındı */
   stale?: boolean;
+  /** bot: Alt Pazar / Yakın İzleme / PÖİP → sayfası var, medyan/tarama/karşılaştırmaya girmez */
+  watch?: boolean;
+  /** KAP pazarı: Yıldız Pazar | Ana Pazar | Alt Pazar | Yakın İzleme Pazarı | Piyasa Öncesi İşlem Platformu */
+  market?: string | null;
   suspect?: boolean; // bot: uç değer / Yahoo çapraz kontrol bayrağı → liderlik tablolarından elenir
   market_cap: number | null;
   pe: number | null;
@@ -70,7 +74,7 @@ export interface Leaderboard {
 
 /** Ana sayfa liderlik tabloları: anlamsız/uç değerler ve küçük şirketler elenir. */
 export function buildLeaderboards(u: Universe, n = 5): Leaderboard[] {
-  const big = u.stocks.filter((s) => (s.market_cap ?? 0) >= 5e9 && !s.suspect && !isStale(s)); // ≥ 5 milyar TL: illikit/uç değerleri ele
+  const big = u.stocks.filter((s) => (s.market_cap ?? 0) >= 5e9 && !s.suspect && !s.watch && !isStale(s)); // ≥ 5 milyar TL: illikit/uç değerleri ele
   const pick = (
     title: string,
     hint: string,

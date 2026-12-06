@@ -165,7 +165,7 @@ def test_one_stale_threshold_shared_by_rows_status_health_and_web():
     from esham.freshness import STOCK_ROW_STALE_HOURS
     from esham.jobs import health, publish_stocks
 
-    assert publish_stocks.STALE_ROW_HOURS == STOCK_ROW_STALE_HOURS == 120
+    assert publish_stocks.STALE_ROW_HOURS == STOCK_ROW_STALE_HOURS == 192
     assert health.STOCK_ROW_STALE_HOURS == STOCK_ROW_STALE_HOURS
     ts = (Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "programmatic.ts").read_text(encoding="utf-8")
     assert int(re.search(r"STALE_ROW_HOURS = (\d+);", ts).group(1)) == STOCK_ROW_STALE_HOURS

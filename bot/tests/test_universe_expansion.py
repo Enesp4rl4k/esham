@@ -320,3 +320,235 @@ def test_yahoo_auth_and_rate_limit_errors_are_blocks_not_no_data(msg, blocked):
     from esham.sources.financials import is_rate_limited
 
     assert is_rate_limited(RuntimeError(msg)) is blocked
+
+
+# =========================================================================== inceleme düzeltmeleri (tur 2)
+
+def test_fx_block_raises_and_failure_is_never_cached(monkeypatch):
+    import sys
+    import types as _t
+
+    from esham.sources import financials as F
+
+    state = {"err": RuntimeError("HTTP Error 401: ")}
+
+    class _T:
+        def __init__(self, *_a, **_k): ...
+
+        def history(self, **_k):
+            if state["err"]:
+                raise state["err"]
+            import pandas as pd
+            return pd.DataFrame({"Close": [30.0, 31.0]})
+
+    monkeypatch.setitem(sys.modules, "yfinance", _t.SimpleNamespace(Ticker=_T))
+    F._FX_CACHE.clear()
+    with pytest.raises(SourceBlocked):
+        F.fx_to_try("USD")
+    assert "USD" not in F._FX_CACHE
+    state["err"] = RuntimeError("some parse problem")  # engel değil: None döner ama önbelleğe ALINMAZ
+    assert F.fx_to_try("USD") is None and "USD" not in F._FX_CACHE
+    state["err"] = None
+    assert F.fx_to_try("USD") == 31.0 and F._FX_CACHE["USD"] == 31.0
+    F._FX_CACHE.clear()
+
+
+@pytest.mark.parametrize("n,attempted,blocked,code", [
+    (0, 0, "429", 1),     # tamamen engelli koşu: kırmızı
+    (0, 5, None, 1),      # denenip hiçbiri alınamadı
+    (0, 0, None, None),   # denenecek hisse yok: hata değil
+    (120, 130, "401", None),  # kısmi ilerleme commit'lenmeli: çıkış 0
+])
+def test_stocks_command_exit_codes(monkeypatch, capsys, n, attempted, blocked, code):
+    import argparse
+
+    from esham import main as M
+
+    monkeypatch.setattr(PS, "run_stocks", lambda **_k: n)
+    PS.last_report = PS.RunReport(attempted=attempted, blocked=blocked)
+    args = argparse.Namespace(tickers=None, workers=3, no_prices=False, max_tickers=None, budget_seconds=None)
+    if code is None:
+        M._cmd_stocks(args)
+    else:
+        with pytest.raises(SystemExit) as e:
+            M._cmd_stocks(args)
+        assert e.value.code == code
+    assert ("::warning" in capsys.readouterr().out) is bool(blocked)
+
+
+def test_stale_threshold_exceeds_worst_rotation_interval_and_failing_ticker_does_not_starve():
+    from esham.freshness import FUND_ROW_STALE_HOURS, STOCK_ROW_STALE_HOURS
+
+    n, cap = 626, PS.DEFAULT_MAX_TICKERS
+    uni = [{"ticker": f"T{i:03d}"} for i in range(n)]
+    start = datetime(2026, 12, 7, 15, 45, tzinfo=timezone.utc)  # Pazartesi
+    missed = {start + timedelta(days=14)}  # bir Pazartesi koşusu kaçtı
+
+    def simulate(missed_runs, failing):
+        rows = {u["ticker"]: {"updated_at": (start - timedelta(days=1)).isoformat()} for u in uni}
+        worst, attempts = 0.0, collections.Counter()
+        for day in range(70):
+            now = start + timedelta(days=day)
+            if day >= 14:  # ısınma sonrası: koşudan hemen ÖNCEKİ yaş (hafta sonu dahil her gün) en kötü andır
+                ages = [(now - datetime.fromisoformat(r["updated_at"])).total_seconds() / 3600
+                        for t, r in rows.items() if t not in failing]
+                worst = max(worst, max(ages))
+            if now.weekday() >= 5 or now in missed_runs:
+                continue
+            order, _cool = PS.order_for_refresh(uni, rows, {}, now)
+            for u in order[:cap]:
+                t = u["ticker"]
+                attempts[t] += 1
+                if t in failing:
+                    rows[t]["last_fail"] = now.isoformat()
+                else:
+                    rows[t] = {"updated_at": now.isoformat()}
+        return worst, attempts
+
+    worst, attempts = simulate(missed, {"T000"})
+    assert worst < STOCK_ROW_STALE_HOURS, f"en yaşlı satır {worst:.0f} sa >= eşik {STOCK_ROW_STALE_HOURS}"
+    assert STOCK_ROW_STALE_HOURS - worst >= 24  # en az bir günlük pay
+    nominal, _ = simulate(set(), {"T000"})
+    assert nominal <= 96
+    assert attempts["T000"] <= 70 // PS.FAIL_BACKOFF_DAYS + 2  # hep başarısız hisse her koşuda slot yemez
+    assert FUND_ROW_STALE_HOURS == 120  # fon eşiği gevşemedi
+
+
+def test_web_threshold_in_sync():
+    import re
+
+    from esham.freshness import STOCK_ROW_STALE_HOURS
+
+    ts = (Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "programmatic.ts").read_text(encoding="utf-8")
+    assert int(re.search(r"STALE_ROW_HOURS = (\d+);", ts).group(1)) == STOCK_ROW_STALE_HOURS
+
+
+def test_outlier_flags_make_absurd_values_suspect_without_touching_values():
+    from esham import ratios as R
+
+    assert "oran_asiri_deger" in R.SUSPECT_FLAGS
+    cases = [{"net_margin": -1324438.0}, {"net_margin": 5830.0}, {"pe": 9070.0}, {"ev_ebitda": 485.0}, {"pb": 50.7}]
+    for ratios in cases:
+        before = dict(ratios)
+        assert "oran_asiri_deger" in R.outlier_flags(ratios, None, "TRY")
+        assert ratios == before
+    sane = {"net_margin": 45.0, "pe": 120.0, "ev_ebitda": 60.0, "pb": 12.0}
+    assert "oran_asiri_deger" not in R.outlier_flags(sane, None, "TRY")
+
+
+def _mk_stock(t, sector="S", **ratios):
+    return {"ticker": t, "name": t, "sector": sector, "financial": False, "currency": "TRY", "quality": [], "suspect": False,
+            "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "ratios": ratios}
+
+
+def test_recompute_committed_flags_suspects_and_rebuilds_medians(tmp_path, monkeypatch):
+    monkeypatch.setattr(PS, "load_universe", lambda: [
+        {"ticker": t, "name": f"N{t}", "sector": "S", "financial": False, "watch": t == "W", "market": "Alt Pazar" if t == "W" else "Ana Pazar"}
+        for t in ("A", "B", "C", "D", "W")])
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    vals = {"A": 4.0, "B": 6.0, "C": 8.0, "D": 9000.0, "W": 3.0}
+    (tmp_path / "stocks").mkdir()
+    rows = []
+    for t, pe in vals.items():
+        s = _mk_stock(t, pe=pe, pb=1.0, net_margin=10.0, market_cap=100)
+        (tmp_path / "stocks" / f"{t}.json").write_text(json.dumps(s), encoding="utf-8")
+        rows.append({"ticker": t, "name": "x", "sector": "S", "financial": False, "updated_at": now, "suspect": False,
+                     "stale": True, "pe": pe, "pb": 1.0, "market_cap": 100})
+    (tmp_path / "universe.json").write_text(json.dumps({"updated_at": now, "count": 5, "sector_median": {}, "stocks": rows}), encoding="utf-8")
+    summary = PS.recompute_committed(tmp_path)
+    assert summary["suspect"] == 1 and summary["newly_suspect"] == 1 and summary["stale"] == 0
+    uni = json.loads((tmp_path / "universe.json").read_text(encoding="utf-8"))
+    by = {r["ticker"]: r for r in uni["stocks"]}
+    assert by["D"]["suspect"] is True and by["D"]["pe"] == 9000.0  # ham değer değişmedi
+    assert by["W"]["watch"] is True and by["W"]["market"] == "Alt Pazar" and by["A"]["name"] == "NA"
+    assert uni["sector_median"]["S"]["pe"] == 6.0  # yalnız A, B, C (D şüpheli, W watch)
+    st = json.loads((tmp_path / "stocks" / "D.json").read_text(encoding="utf-8"))
+    assert st["suspect"] and "oran_asiri_deger" in st["quality"] and st["sector_median"]["pe"] == 6.0
+
+
+def test_legacy_watch_rows_carry_market_segment():
+    by = {u["ticker"]: u for u in U.load_universe()}
+    for t in ("QNBTR", "GLBMD", "KONTR"):
+        assert by[t]["watch"] is True and by[t]["market"] in ("Alt Pazar", "Yakın İzleme Pazarı", "Piyasa Öncesi İşlem Platformu")
+    assert by["THYAO"]["watch"] is False and by["THYAO"]["market"] == "Yıldız Pazar"
+
+
+def test_committed_rows_absurd_values_are_suspect_and_markets_present():
+    uni = json.loads((PS.DATA_DIR / "universe.json").read_text(encoding="utf-8"))
+    for r in uni["stocks"]:
+        absurd = (abs(r.get("net_margin") or 0) > 500 or (r.get("pe") or 0) > 300 or (r.get("ev_ebitda") or 0) > 200 or (r.get("pb") or 0) > 50)
+        assert not absurd or r["suspect"], r["ticker"]
+        assert r.get("market"), r["ticker"]
+        assert r["watch"] is (r["market"] in ("Alt Pazar", "Yakın İzleme Pazarı", "Piyasa Öncesi İşlem Platformu"))
+
+
+def test_run_writes_incrementally_and_survives_mid_run_abort(sandbox, monkeypatch):
+    monkeypatch.setattr(PS, "BATCH_SIZE", 2)
+    uni = [{"ticker": f"X{i}", "name": f"X{i}", "sector": "S", "financial": False, "watch": False} for i in range(6)]
+    monkeypatch.setattr(PS, "load_universe", lambda: uni)
+    real = PS.build_stock
+
+    def boom(meta):
+        if meta["ticker"] == "X4":
+            raise KeyboardInterrupt  # adım zaman aşımı / çökme benzetimi (3. partide)
+        return real(meta)
+
+    monkeypatch.setattr(PS, "build_stock", boom)
+    with pytest.raises(KeyboardInterrupt):
+        PS.run_stocks(workers=1)
+    doc = json.loads((sandbox["dir"] / "universe.json").read_text(encoding="utf-8"))  # geçerli JSON
+    assert {r["ticker"] for r in doc["stocks"]} == {"X0", "X1", "X2", "X3"}
+    assert all((sandbox["dir"] / "stocks" / f"X{i}.json").exists() for i in range(4))
+    assert not list(sandbox["dir"].rglob("*.tmp"))
+
+
+def test_unexpected_error_is_not_no_data_and_does_not_stop_run(sandbox, monkeypatch):
+    real = PS.build_stock
+    monkeypatch.setattr(PS, "build_stock", lambda m: (_ for _ in ()).throw(ValueError("bug")) if m["ticker"] == "CCC" else real(m))
+    assert PS.run_stocks(workers=1) == 5
+    assert PS.last_report.errors == ["CCC"]
+    assert not (sandbox["dir"] / "stocks-nodata.json").exists()
+
+
+def test_failing_published_ticker_backs_off_then_retries(sandbox):
+    _seed(sandbox["dir"], {"AAA": _iso(3)})
+    sandbox["dead"].add("AAA")
+    PS.run_stocks(workers=1)  # AAA alınamadı → last_fail damgası; diğerleri alındı
+    rows = {r["ticker"]: r for r in json.loads((sandbox["dir"] / "universe.json").read_text(encoding="utf-8"))["stocks"]}
+    assert rows["AAA"].get("last_fail") and rows["AAA"]["updated_at"] == _iso(3).replace("+00:00", "+00:00") or rows["AAA"]["last_fail"]
+    sandbox["calls"].clear()
+    PS.run_stocks(workers=1)
+    assert "AAA" not in sandbox["calls"] and "AAA" in PS.last_report.cooling  # geri çekilmede
+    now = datetime.now(timezone.utc)
+    assert PS.in_fail_backoff({"last_fail": (now - timedelta(days=PS.FAIL_BACKOFF_DAYS + 1)).isoformat()}, now) is False
+
+
+def test_nodata_retry_now_is_due_immediately_and_unknown_tickers_are_pruned(sandbox):
+    today = datetime.now(timezone.utc).date().isoformat()
+    PS.save_nodata({"CCC": {"since": today, "last_try": today, "reason": "x", "retry_now": True},
+                    "GONE": {"since": today, "last_try": today, "reason": "x"}}, datetime.now(timezone.utc))
+    PS.run_stocks(workers=1)
+    assert "CCC" in sandbox["calls"]  # bugün denenmiş olsa da retry_now → hemen
+    assert "GONE" not in PS.load_nodata()  # evrende olmayan girdi atıldı
+    assert "CCC" not in PS.load_nodata()  # alındı → listeden çıktı
+
+
+def test_committed_nodata_entries_are_marked_for_immediate_retry():
+    nd = json.loads(PS.NODATA_PATH.read_text(encoding="utf-8"))["tickers"]
+    assert nd and all(v.get("retry_now") for v in nd.values())
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("QUA GRANITE HAYAL YAPI VE ÜRÜNLERİ SANAYİ TİCARET A.Ş.", "QUA Granite Hayal Yapı ve Ürünleri Sanayi Ticaret"),
+    ("GSD DENİZCİLİK GAYRİMENKUL İNŞAAT SANAYİ VE TİCARET A.Ş.", "GSD Denizcilik Gayrimenkul İnşaat Sanayi ve Ticaret"),
+    ("A.V.O.D. KURUTULMUŞ GIDA VE TARIM ÜRÜNLERİ A.Ş.", "A.V.O.D. Kurutulmuş Gıda ve Tarım Ürünleri"),
+    ("ISITMA VE YALITIM A.Ş.", "Isıtma ve Yalıtım"),
+    ("ACISELSAN ACIPAYAM SELÜLOZ SANAYİ VE TİCARET A.Ş.", "Acıselsan Acıpayam Selüloz Sanayi ve Ticaret"),
+])
+def test_display_name_keeps_acronyms_and_foreign_words(title, expected):
+    assert U.display_name(title) == expected
+
+
+def test_display_names_are_not_truncated_or_mangled_in_universe():
+    for u in U.load_universe()[110:]:
+        assert u["name"] and not u["name"].endswith(("A.Ş.", "A.Ş")), u["ticker"]

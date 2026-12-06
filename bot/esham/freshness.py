@@ -25,7 +25,14 @@ TR_TZ = timezone(timedelta(hours=3))
 
 #: TEK eşik: hisse/fon verisi bu kadar saatten eskiyse hem satır "bayat" işaretlenir hem data-status "eski" der.
 #: (web/src/lib/stocks.ts içindeki STALE_ROW_HOURS ile aynı olmak zorunda; test denetler.)
-STOCK_ROW_STALE_HOURS = 120
+#: Hisse satırı eşiği DÖNEN yenilemeyle uyumlu olmak zorunda: 626 hisse / koşu başı 400 = 2 koşuda bir tur; hafta sonu
+#: ve kaçırılmış bir koşu dahil en yaşlı satır ~120 saate çıkar (test: test_universe_expansion simülasyonu). Eşik bunun
+#: üstünde, ~1 hafta+: 192 sa.
+STOCK_ROW_STALE_HOURS = 192
+#: Fon verisi (günlük, dönmeyen) eskisi gibi 120 sa.
+FUND_ROW_STALE_HOURS = 120
+#: universe.json DOSYASININ tarama zamanı için eşik (satır eşiğinden bağımsız): günlük koşu 5 gün hiç yazmadıysa alarm.
+FILE_STALE_HOURS = 120
 
 
 # --------------------------------------------------------------------------------------------
@@ -252,7 +259,7 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
 
     uni = _read_json(data_dir / "universe.json")
     s = _ts_status(now, "stocks", "Hisse oranları", "Fiyat/piyasa değeri: Yahoo Finance; finansal tablolar: KAP (birincil) / Yahoo (yedek)",
-                   "https://www.kap.org.tr", (uni or {}).get("updated_at"), STOCK_ROW_STALE_HOURS)
+                   "https://www.kap.org.tr", (uni or {}).get("updated_at"), FILE_STALE_HOURS)
     stale_rows = 0
     if isinstance(uni, dict):
         for r in uni.get("stocks", []):
@@ -274,7 +281,7 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
     if funds_path.exists():
         funds = _read_json(funds_path)
         out.append(_ts_status(now, "funds", "TEFAS fonları", "TEFAS (tefas.gov.tr)", "https://www.tefas.gov.tr",
-                              (funds or {}).get("updated_at") if isinstance(funds, dict) else None, STOCK_ROW_STALE_HOURS))
+                              (funds or {}).get("updated_at") if isinstance(funds, dict) else None, FUND_ROW_STALE_HOURS))
 
     out.extend(_kap_event_sections(now, data_dir))
 

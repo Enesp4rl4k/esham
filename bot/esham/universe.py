@@ -107,11 +107,40 @@ def _tr_upper_first(w: str) -> str:
     return head + w[1:]
 
 
+#: Kısa (≤4 harf) Türkçe sözcükler: bunlar kısaltma sayılmaz, normal yazılır. Listede olmayan ≤4 harfli büyük harfli
+#: sözcük (GSD, QNB, ICBC, ADEL...) kısaltma/marka sayılıp BÜYÜK kalır.
+_TR_SHORT = frozenset((
+    "AĞIR ARAÇ ATA BAK BANK BATI BESİ BİRA BORU BOYA CAM DERİ DIŞ DOĞU ECZA EMEK ET EV EŞYA FİLO FREN GAZ GEMİ GIDA GRUP "
+    "HALI HALK HAVA ISI IŞIK JANT KART KENT KOLA MALT MALİ MAVİ OTEL PARK PRES SAAT SU SUNİ SÜT TANI UN UNLU UZAY VANA "
+    "VİNÇ YAPI YEM YENİ ÇATI ÇAY ÇİT ÖZEL ÜSTÜ İLAÇ İÇ İŞ İŞÇİ ŞİŞE TAŞ TÜRK ORMA ODAŞ AKİŞ AKIN KOÇ SÖKE ÖMER ÖZSU ÖZAK "
+    "ÜÇAY ÜNLÜ TURK VE İLE").split())
+#: "I" içeren ama Türkçe olmayan sözcükler (ünlü uyumu bozuk yabancı/marka): ı yerine i, düz büyük/küçük harf.
+_FOREIGN = frozenset("AKTIENGESELLSCHAFT CARRIER CREDITWEST GIPTA GRAINTURK GRANITE INGRAM INVEO INVESTCO ISUZU MARTI WIND".split())
+
+
+def _case_word(w: str, first: bool) -> str:
+    if w in _SMALL_WORDS_UP and not first:
+        return w.lower().replace("İ", "i")
+    if "." in w or any(ch.isdigit() for ch in w) or "&" in w:
+        return w  # A.V.O.D., T.A.O., ÇAN2, 1000: olduğu gibi
+    letters = [ch for ch in w if ch.isalpha()]
+    if len(letters) <= 4 and w not in _TR_SHORT:
+        return w  # kısaltma/marka
+    if w in _FOREIGN or any(ch in w for ch in "QWX"):
+        return w[:1].upper() + w[1:].lower()
+    low = _tr_lower(w)
+    return _tr_upper_first(low)
+
+
+_SMALL_WORDS_UP = {"VE", "İLE"}
+
+
 def display_name(title: str) -> str:
-    """KAP ünvanı ("AKBANK T.A.Ş.") → site adı ("Akbank"): hukuki ek atılır, Türkçe baş harf büyütme uygulanır."""
+    """KAP ünvanı ("AKBANK T.A.Ş.") → site adı: hukuki ek atılır; KAP yalnızca BÜYÜK HARF verdiği için kısaltmalar
+    (≤4 harf, noktalı, rakamlı) büyük kalır, Türkçe sözcükler Türkçe kurallarla ("I"→ı, "İ"→i), yabancı sözcükler
+    düz kuralla yazılır. Ad kırpılmaz."""
     t = _LEGAL_SUFFIX.sub("", title.strip())
-    words = [_tr_lower(w) for w in t.split()]
-    return " ".join(w if (i and w in _SMALL_WORDS) else _tr_upper_first(w) for i, w in enumerate(words))
+    return " ".join(_case_word(w, i == 0) for i, w in enumerate(t.split()))
 
 
 @functools.cache

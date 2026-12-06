@@ -329,7 +329,11 @@ def _cmd_stocks(args: argparse.Namespace) -> None:
     n = run_stocks(tickers=args.tickers, workers=args.workers, with_prices=not args.no_prices,
                    max_tickers=args.max_tickers, budget_seconds=args.budget_seconds)
     print(f"{n} hisse için veri yazıldı.")
-    if n == 0 and ps.last_report.attempted > 0:  # hiçbiri alınamadıysa hata; denenecek hisse yoksa (hepsi beklemede) değil
+    rep = ps.last_report
+    if rep.blocked:
+        print(f"::warning title=Yahoo engeli::Hisse koşusu engel/429 nedeniyle erken durdu ({n} hisse yenilendi): {rep.blocked}")
+    # Hiçbiri alınamadıysa hata (engel dahil); kısmi ilerleme (n>0) commit'lenmeli → çıkış 0. Denenecek hisse yoksa hata değil.
+    if n == 0 and (rep.attempted > 0 or rep.blocked):
         sys.exit(1)
 
 
@@ -570,7 +574,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Bu koşuda en çok kaç hisse (en eskiden başlayarak; --tickers yoksa varsayılan 400)")
     st.add_argument("--budget-seconds", type=float, default=None,
                     help="Süre bütçesi (sn): bitince yeni hisseye başlanmaz, kalanlar eski satırlarıyla korunur "
-                         "(--tickers yoksa varsayılan 480; 0 = sınırsız)")
+                         "(--tickers yoksa varsayılan 420; 0 = sınırsız)")
     st.set_defaults(func=_cmd_stocks)
 
     fd = sub.add_parser("funds", help="TEFAS fonları (web/public/data/funds + universe-funds.json) üret")
