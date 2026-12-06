@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { PERIODS, categoryGroups, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
 import { getFundCodes, loadFund, loadFundUniverse } from "@/lib/funds-data";
 import { PriceChart, type ChartRange } from "@/components/PriceChart";
+import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
 
 type Params = { kod: string };
@@ -114,6 +115,12 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
         <h1 className="text-3xl md:text-4xl font-display font-bold">
           <span className="font-mono">{code}</span> <span className="text-zinc-300 text-xl md:text-2xl font-semibold block md:inline">{f.name}</span>
         </h1>
+        {isNitelikli(f) && (
+          <div className="mt-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-3 text-sm text-zinc-200 max-w-3xl" data-nitelikli-notice>
+            <p className="font-medium">{NITELIKLI_LINE}</p>
+            <p className="text-xs text-zinc-400 mt-1">{NITELIKLI_WHO} {accessExplain(f)}</p>
+          </div>
+        )}
         {f.as_of && <p className="text-xs text-zinc-400 mt-2">Son fiyat tarihi: {new Date(f.as_of).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}</p>}
       </header>
 
@@ -221,6 +228,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
               <li key={p.code}>
                 <Link href={`/fon/${p.code}`} className="block rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 hover:border-zinc-600 min-h-[44px]">
                   <span className="font-mono font-bold text-white">{p.code}</span>
+                  {isNitelikli(p) && <span title={accessExplain(p)} className="ml-2 px-1.5 py-0.5 rounded border border-zinc-600 text-[11px] text-zinc-200 whitespace-nowrap">Nitelikli</span>}
                   <span className="block font-mono text-xs text-zinc-300 tabular-nums mt-1">{fmtSigned(p.r1y)} (1Y)</span>
                 </Link>
               </li>
