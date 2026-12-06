@@ -36,6 +36,12 @@ FUNDS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _fixture_holiday(monkeypatch):
+    """Sabit verideki 06.11.2026 tatili gerçek tabloda yok; yalnız testler için tabloya eklenir."""
+    monkeypatch.setitem(FR.HOLIDAYS, date(2026, 11, 6), "Test tatili")
+
+
 def _weekdays(start: date, end: date):
     d = start
     while d <= end:
@@ -90,7 +96,7 @@ def test_holiday_week_uses_dates_not_row_counts(tmp_path):
     assert rep is not None
     # Cuma 06.11 tatil: bitiş Perşembe 05.11, başlangıç dönemden önceki son işlem günü 30.10
     assert (rep.start, rep.end) == ("2026-10-30", "2026-11-05")
-    assert "30.10.2026" in rep.body and "05.11.2026" in rep.body and "06.11.2026" not in rep.body
+    assert "30.10.2026" in rep.body and "05.11.2026" in rep.body and "Dönemde resmî tatil: 06.11.2026 (Test tatili)" in rep.body
     assert rep.title == "Haftalık Fon Raporu — 2 – 5 Kasım 2026 haftası"
     assert "| 1 | [AAA](/fon/AAA) | AAA PORTFÖY FONU | Hisse | +%10,00 |" in rep.body
     assert "-%5,00" in rep.body  # CCC
@@ -131,13 +137,13 @@ def test_category_table_needs_three_funds_and_has_best_worst(tmp_path):
 
 # --------------------------------------------------------------- aylık
 def test_monthly_is_calendar_month_first_to_last_trading_day(tmp_path):
-    data = _build(tmp_path, oct_prices={"AAA": 120.0, "BBB": 90.0})
+    data = _build(tmp_path, oct_prices={"AAA": 114.0, "BBB": 90.0})
     d = FR.load_fund_data(data)
     rep = FR.build_report(FR.monthly_period(2026, 10), d, {}, datetime(2026, 11, 2, 9, 0, tzinfo=TR_TZ))
     assert rep is not None
     assert (rep.start, rep.end) == ("2026-09-30", "2026-10-30")
     assert rep.title == "Aylık Fon Raporu — Ekim 2026"
-    assert "+%20,00" in rep.body and "-%10,00" in rep.body
+    assert "+%14,00" in rep.body and "-%10,00" in rep.body
     assert "dönemin ilk işlem günü 01.10.2026" in rep.body and "son işlem günü 30.10.2026" in rep.body
     assert rep.slug_base == "fon-aylik-2026-10"
     assert "kıyası bu raporda yok" in rep.body and "12 aylık" in rep.body  # eşleşmeyen kıyas yazılmaz
@@ -305,3 +311,106 @@ def test_fund_job_writes_snapshot(tmp_path, monkeypatch):
     monkeypatch.setattr(P, "_merge_universe", lambda *a, **k: None)
     assert P.run_funds(limit=1) == 1
     assert (tmp_path / H.HISTORY_DIRNAME / "2026-11-05.json").exists()
+
+
+# --------------------------------------------------------------- sıçrama koruması
+def _set_series(data: Path, code: str, series: dict[str, float]) -> None:
+    f = data / "funds" / f"{code}.json"
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    doc["prices"] = [[d, series.get(d, p)] for d, p in doc["prices"]]
+    f.write_text(json.dumps(doc), encoding="utf-8")
+
+
+def test_single_day_jump_fund_is_left_out_of_rankings_but_stays_in_coverage(tmp_path):
+    data = _build(tmp_path)
+    _set_series(data, "CCC", {"2026-11-05": 80.0})  # 04.11'de 100, 05.11'de 80: tek günde -%20
+    rep = _weekly(data)
+    assert rep is not None
+    assert rep.stats["covered"] == 8 and rep.stats["ranked"] == 7 and rep.stats["flagged"] == 1
+    assert "Olağandışı tek günlük fiyat hareketi nedeniyle sıralamaya alınmadı: 1 fon (CCC)" in rep.body
+    assert "[CCC](/fon/CCC)" not in rep.body  # tablolarda ve kategori en düşük hücresinde yok
+    assert "Hisse | 3 | +%5,00" in rep.body  # AAA 10, BBB 5, DDD 0 -> medyan 5; CCC medyana girmedi
+    assert "kâr payı dağıtımı, pay bölünmesi ya da birleşme" in rep.body
+    assert "-%20,00" not in rep.body
+
+
+def test_gradual_fall_without_big_single_day_stays_in(tmp_path):
+    data = _build(tmp_path)
+    days = [d.isoformat() for d in _weekdays(date(2026, 10, 16), date(2026, 10, 30))]  # on işlem günü
+    assert len(days) == 11
+    price = {d: round(100 * (0.8 ** ((i + 1) / 10)), 4) for i, d in enumerate(days[1:])}  # 100 -> 80, günlük ~%2,2
+    price = {d: p for d, p in price.items()}
+    _set_series(data, "DDD", price)
+    rep = FR.build_report(FR.monthly_period(2026, 10), FR.load_fund_data(data), {}, datetime(2026, 11, 2, 9, 0, tzinfo=TR_TZ))
+    assert rep is not None and rep.stats["flagged"] == 0
+    assert "[DDD](/fon/DDD)" in rep.body and "-%20,00" in rep.body
+
+
+# --------------------------------------------------------------- tazelik / tatil tablosu
+def test_missing_friday_that_is_not_a_listed_holiday_cancels(tmp_path, monkeypatch):
+    monkeypatch.delitem(FR.HOLIDAYS, date(2026, 11, 6))
+    assert _weekly(_build(tmp_path)) is None  # TEFAS Cuma fiyatını henüz yayımlamamış olabilir
+
+
+def test_listed_holiday_friday_ends_report_on_thursday_and_says_so(tmp_path):
+    rep = _weekly(_build(tmp_path))
+    assert rep is not None and rep.end == "2026-11-05"
+    assert "Dönemde resmî tatil: 06.11.2026" in rep.body
+
+
+def test_unknown_year_fails_closed(monkeypatch):
+    monkeypatch.setitem(FR.HOLIDAYS, date(2028, 1, 7), "Test")
+    p = FR.weekly_period(date(2028, 1, 5))
+    assert FR.is_fresh(p, ["2028-01-05", "2028-01-06"], None, datetime(2028, 1, 8, 9, tzinfo=TR_TZ)) is False
+
+
+def _build_december(tmp_path: Path) -> Path:
+    data = tmp_path / "data"
+    (data / "funds").mkdir(parents=True)
+    rows = []
+    for i, k in enumerate("ABCDEF"):
+        series = [[d.isoformat(), 100.0 + i + (d.day % 3)] for d in _weekdays(date(2026, 11, 25), date(2026, 12, 31))]
+        (data / "funds" / f"{k}XX.json").write_text(json.dumps({"prices": series}), encoding="utf-8")
+        rows.append({"code": f"{k}XX", "name": f"{k} FON", "category": "Hisse", "aum": 1e9, "as_of": "2026-12-31", "investors": 1})
+    (data / "universe-funds.json").write_text(json.dumps({"updated_at": "2027-01-02T06:00:00+03:00", "funds": rows}), encoding="utf-8")
+    return data
+
+
+def test_run_on_2027_01_02_gives_new_year_week_and_december_month(tmp_path):
+    data = _build_december(tmp_path)  # 01.01.2027 Cuma yılbaşı tatili (gerçek tabloda)
+    now = datetime(2027, 1, 2, 9, 0, tzinfo=TR_TZ)
+    out = tmp_path / "out"
+    w = FR.run_fund_weekly_report(False, dry_run=True, out_dir=out, data_dir=data, now=now)
+    m = FR.run_fund_monthly_report(False, dry_run=True, out_dir=out, data_dir=data, now=now)
+    assert w == "fon-haftalik-2026-12-31-2027-01-02" and m == "fon-aylik-2026-12-2027-01-02"
+    wd = json.loads((out / "2027-01-02-fon-haftalik-2026-12-31.json").read_text(encoding="utf-8"))
+    md = json.loads((out / "2027-01-02-fon-aylik-2026-12.json").read_text(encoding="utf-8"))
+    assert wd["title"] == "Haftalık Fon Raporu — 28 – 31 Aralık 2026 haftası"
+    assert "Dönemde resmî tatil: 01.01.2027 (Yılbaşı)" in wd["body"] and "28.12.2026 – 03.01.2027" in wd["body"]
+    assert md["title"] == "Aylık Fon Raporu — Aralık 2026"
+    assert "30.11.2026 (dönemden önceki son işlem günü)" in md["body"] and "son işlem günü 31.12.2026" in md["body"]
+
+
+# --------------------------------------------------------------- büyüklük sütunu
+def test_size_shown_only_when_fund_as_of_matches_header_date(tmp_path):
+    data = _build(tmp_path)
+    u = data / "universe-funds.json"
+    doc = json.loads(u.read_text(encoding="utf-8"))
+    next(r for r in doc["funds"] if r["code"] == "AAA")["as_of"] = "2026-11-04"
+    u.write_text(json.dumps(doc), encoding="utf-8")
+    rep = _weekly(data)
+    assert "Büyüklük (05.11.2026)" in rep.body
+    assert "| 1 | [AAA](/fon/AAA) | AAA PORTFÖY FONU | Hisse | +%10,00 | — |" in rep.body
+    assert "1 fonun büyüklük verisi farklı tarihli olduğu için gösterilmedi." in rep.body
+
+
+def test_size_column_dropped_when_size_date_is_long_after_period_end(tmp_path):
+    data = _build(tmp_path)
+    u = data / "universe-funds.json"
+    doc = json.loads(u.read_text(encoding="utf-8"))
+    for r in doc["funds"]:
+        r["as_of"] = "2026-11-20"
+    u.write_text(json.dumps(doc), encoding="utf-8")
+    rep = FR.build_report(FR.monthly_period(2026, 10), FR.load_fund_data(data), {}, datetime(2026, 11, 10, 9, 0, tzinfo=TR_TZ))
+    assert rep is not None and "Büyüklük (" not in rep.body
+    assert "Büyüklük sütunu gösterilmedi" in rep.body
