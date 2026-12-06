@@ -86,7 +86,7 @@ class SourceBlocked(RuntimeError):
 def is_rate_limited(exc: BaseException) -> bool:
     """429 / yfinance YFRateLimitError / 401-403 (Yahoo çerez-crumb engeli) → engel; "veri yok" ile karıştırılmaz."""
     text = f"{type(exc).__name__} {exc}".lower()
-    return bool(re.search(r"ratelimit|too many requests|unauthorized|forbidden|invalid crumb|(401|403|429)", text))
+    return bool(re.search(r"ratelimit|too many requests|unauthorized|forbidden|invalid crumb|(?<![0-9])(401|403|429)(?![0-9])", text))
 
 
 def fetch_financials(ticker: str) -> dict[str, Any] | None:
