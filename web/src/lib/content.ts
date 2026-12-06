@@ -29,7 +29,7 @@ export {
 
 import { getUniverseTickers } from "./stocks";
 import type { CategorySlug, IpoMeta, Report } from "./content-utils";
-import { CATEGORIES } from "./content-utils";
+import { CATEGORIES, tickerPageList } from "./content-utils";
 import { isIndexable } from "./thin-content";
 import { disambiguateLegacyTitles, legacyView } from "./neutral";
 
@@ -242,5 +242,6 @@ export function getAllTickers(): string[] {
       }
     }
   }
-  return Array.from(set).slice(0, 160); // Cloudflare Pages 20.000 dosya sınırını aşmamak için üst sınır
+  // Evrendeki her hisse sayfa alır; yalnız evren dışı kodlar sınırlanır (bkz. content-utils.tickerPageList).
+  return tickerPageList(getUniverseTickers(), set);
 }
