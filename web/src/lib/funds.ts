@@ -8,6 +8,11 @@ export interface FundRow {
   /** Satırın kendi veri zamanı; bot son turda alamadıysa `stale: true` */
   updated_at?: string;
   stale?: boolean;
+  /** YAT = menkul kıymet yatırım fonu, BYF = borsa yatırım fonu (emeklilik fonları kapsam dışı). */
+  fund_type?: "YAT" | "BYF";
+  /** Yalnızca `true` ise `/fon/<KOD>` sayfası ve `funds/<KOD>.json` vardır; liste düzeyi satırlarda fiyat/oynaklık gibi alanlar null'dır. */
+  detail?: boolean;
+  detail_at?: string | null;
   code: string;
   name: string;
   category: string;
@@ -37,6 +42,9 @@ export interface FundUniverse {
   updated_at: string;
   source: string;
   count: number;
+  count_by_type?: Record<string, number>;
+  detail_count?: number;
+  detail_top_n?: number;
   category_median_1y: Record<string, number>;
   funds: FundRow[];
 }
@@ -73,6 +81,11 @@ const fold = (s: string) =>
 export const fundSlug = (s: string) => fold(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 export const MIN_CATEGORY_FUNDS = 3;
+
+/** Ayrıntı sayfası (ve veri dosyası) yalnızca `detail: true` satırlarda vardır. */
+export const hasDetail = (f: Pick<FundRow, "detail">): boolean => f.detail === true;
+export const detailRows = (funds: FundRow[]): FundRow[] => funds.filter(hasDetail);
+export const NO_DETAIL_HINT = "ayrıntı sayfası yok";
 
 export interface FundCategory {
   name: string;

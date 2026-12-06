@@ -31,6 +31,10 @@ TR_TZ = timezone(timedelta(hours=3))
 STOCK_ROW_STALE_HOURS = 192
 #: Fon verisi (günlük, dönmeyen) eskisi gibi 120 sa.
 FUND_ROW_STALE_HOURS = 120
+#: Fon AYRINTI dosyaları (fiyat serisi, risk ölçüleri) dönerek yenilenir: liste satırı her koşuda tazelenir, ayrıntı
+#: ~1000 fon / koşu başı <=200 ile ~5 koşuda (hafta sonu dahil ~7 gün) bir tur atar. En yaşlı ayrıntı bu kadar saati aşarsa döngü bozuk demektir.
+#: Evrenin en büyük N'inden düşen fonun ayrıntısı da en çok bu kadar saat saklanır, sonra ``detail`` kalkar.
+FUND_DETAIL_STALE_HOURS = 240
 #: universe.json DOSYASININ tarama zamanı için eşik (satır eşiğinden bağımsız): günlük koşu 5 gün hiç yazmadıysa alarm.
 FILE_STALE_HOURS = 120
 
@@ -177,6 +181,16 @@ def _ts_status(now: datetime, sid: str, label: str, source: str, url: str, ts: A
                          "fresh" if ok else "stale", f"{age_h:.1f} saat önce (sınır {limit_h:.0f} saat)")
 
 
+def oldest_fund_detail(rows: list[Any]) -> datetime | None:
+    """``detail: true`` satırların en eski ``detail_at`` zamanı; ayrıntılı satır yoksa (ya da alan eski şemada yoksa) None."""
+    times = []
+    for r in rows:
+        if isinstance(r, dict) and r.get("detail") is True:
+            t = _parse_ts(r.get("detail_at"))
+            times.append(t if t else datetime.min.replace(tzinfo=timezone.utc))
+    return min(times) if times else None
+
+
 def newest_report_time(reports_dir: Path) -> datetime | None:
     best: datetime | None = None
     for f in sorted(reports_dir.glob("*.json"), reverse=True)[:12]:
@@ -282,6 +296,13 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
         funds = _read_json(funds_path)
         out.append(_ts_status(now, "funds", "TEFAS fonları", "TEFAS (tefas.gov.tr)", "https://www.tefas.gov.tr",
                               (funds or {}).get("updated_at") if isinstance(funds, dict) else None, FUND_ROW_STALE_HOURS))
+        # dönen ayrıntı dosyaları: liste satırı taze olsa da en yaşlı ayrıntı sınırı aşmışsa uyar
+        old = oldest_fund_detail(funds.get("funds", []) if isinstance(funds, dict) else [])
+        if old is not None:
+            dh = (now - old).total_seconds() / 3600
+            out[-1].detail += f"; en yaşlı fon ayrıntısı {dh:.0f} saat önce (sınır {FUND_DETAIL_STALE_HOURS} saat)"
+            if dh > FUND_DETAIL_STALE_HOURS and out[-1].status == "fresh":
+                out[-1].status = "stale"
 
     out.extend(_kap_event_sections(now, data_dir))
 

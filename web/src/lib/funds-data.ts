@@ -25,5 +25,6 @@ export function loadFund(code: string): FundDetail | null {
   }
 }
 
-export const getFundCodes = (): string[] => loadFundUniverse()?.funds.map((f) => f.code) ?? [];
+/** Yalnızca ayrıntı sayfası olan (`detail: true`) fonlar: liste düzeyindeki fonlar için `/fon/<KOD>` üretilmez. */
+export const getFundCodes = (): string[] => (loadFundUniverse()?.funds ?? []).filter((f) => f.detail === true).map((f) => f.code);
 

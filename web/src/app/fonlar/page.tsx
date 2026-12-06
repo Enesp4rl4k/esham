@@ -4,13 +4,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FundScreener } from "@/components/FundScreener";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
-import { categoryGroups, fmtPct, topBy } from "@/lib/funds";
+import { categoryGroups, fmtPct, hasDetail, topBy } from "@/lib/funds";
 import { loadFundUniverse } from "@/lib/funds-data";
 
 export const metadata: Metadata = {
   title: "Yatırım Fonları Tarayıcı — Getiri, Risk, Büyüklük",
   description:
-    "TEFAS'ta işlem gören en büyük yatırım fonlarını getiri, reel getiri, oynaklık, maksimum düşüş ve yönetim ücretine göre sıralayın. Yatırım tavsiyesi değildir.",
+    "TEFAS'ta işlem gören yatırım fonlarını getiri, reel getiri, oynaklık, maksimum düşüş ve yönetim ücretine göre sıralayın. Yatırım tavsiyesi değildir.",
   alternates: { canonical: `${SITE_URL}/fonlar` },
 };
 
@@ -24,8 +24,8 @@ export default function FonlarPage() {
       <header className="mb-8 max-w-2xl">
         <h1 className="text-3xl md:text-4xl font-display font-bold mb-3">Fon Tarayıcı</h1>
         <p className="text-sm text-zinc-400 leading-relaxed">
-          {u ? `TEFAS'ta işlem gören en büyük ${u.count} yatırım fonu` : "TEFAS fonları"}: getiri, reel getiri, oynaklık ve maksimum düşüş. Başlıklara
-          tıklayarak sıralayın, kategoriyle daraltın, fonun adına tıklayıp ayrıntısına gidin.
+          {u ? `TEFAS'ta işlem gören ${u.count} yatırım fonu` : "TEFAS fonları"}: getiri, reel getiri, oynaklık ve maksimum düşüş. Başlıklara
+          tıklayarak sıralayın, kategoriyle daraltın, en büyük fonların adına tıklayıp ayrıntısına gidin (küçük fonlar yalnızca listede yer alır).
         </p>
       </header>
 
@@ -45,7 +45,12 @@ export default function FonlarPage() {
               {leaders.map((l, i) => (
                 <span key={l.code}>
                   {i > 0 && ", "}
-                  <Link href={`/fon/${l.code}`} className="font-mono text-zinc-200 hover:text-white underline-offset-2 hover:underline">{l.code}</Link> {fmtPct(l.r1y)}
+                  {hasDetail(l) ? (
+                    <Link href={`/fon/${l.code}`} className="font-mono text-zinc-200 hover:text-white underline-offset-2 hover:underline">{l.code}</Link>
+                  ) : (
+                    <span className="font-mono text-zinc-200">{l.code}</span>
+                  )}{" "}
+                  {fmtPct(l.r1y)}
                 </span>
               ))}
               . Geçmiş getiri gelecekteki getiriyi garanti etmez.

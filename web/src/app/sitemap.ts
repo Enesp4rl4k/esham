@@ -2,7 +2,7 @@ import { SITE_URL } from "@/lib/config";
 import type { MetadataRoute } from "next";
 import { loadUniverse } from "@/lib/stocks";
 import { MIN_INDEXABLE, SCANS, comparePairs, runScan, sectorGroups } from "@/lib/programmatic";
-import { MIN_CATEGORY_FUNDS, categoryGroups } from "@/lib/funds";
+import { MIN_CATEGORY_FUNDS, categoryGroups, detailRows } from "@/lib/funds";
 import { loadFundUniverse } from "@/lib/funds-data";
 import { getAllReports, getAllTickers, isIndexableReport, CATEGORIES, type CategorySlug } from "@/lib/content";
 import { veriSitemap } from "@/lib/veri";
@@ -155,7 +155,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         ...categoryGroups(fu.funds)
           .filter((c) => c.funds.length >= MIN_CATEGORY_FUNDS)
           .map((c) => ({ url: `${SITE_URL}/fonlar/kategori/${c.slug}`, lastModified: fundDate, changeFrequency: "daily" as const, priority: 0.75 })),
-        ...fu.funds.map((f) => ({ url: `${SITE_URL}/fon/${f.code}`, lastModified: fundDate, changeFrequency: "daily" as const, priority: 0.7 })),
+        ...detailRows(fu.funds).map((f) => ({ url: `${SITE_URL}/fon/${f.code}`, lastModified: fundDate, changeFrequency: "daily" as const, priority: 0.7 })),
       ]
     : [];
 

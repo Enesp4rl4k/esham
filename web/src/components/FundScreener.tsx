@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { fmtMoney, fmtPct, sortBy, type FundRow } from "@/lib/funds";
+import { NO_DETAIL_HINT, fmtMoney, fmtPct, hasDetail, sortBy, type FundRow } from "@/lib/funds";
 import { fold } from "@/lib/fold";
 
 type SortKey = "code" | "aum" | "r1m" | "r3m" | "ytd" | "r1y" | "real_1y" | "vol" | "mdd" | "fee";
@@ -108,10 +108,15 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
             {rows.map((f) => (
               <tr key={f.code} className="hover:bg-zinc-900/50">
                 <td className="px-3 py-2 min-w-[14rem]">
-                  <Link href={`/fon/${f.code}`} className="font-mono font-bold text-white hover:text-amber-300">
-                    {f.code}
-                  </Link>
+                  {hasDetail(f) ? (
+                    <Link href={`/fon/${f.code}`} className="font-mono font-bold text-white hover:text-amber-300">
+                      {f.code}
+                    </Link>
+                  ) : (
+                    <span className="font-mono font-bold text-white">{f.code}</span>
+                  )}
                   <span className="block text-xs text-zinc-400 line-clamp-1">{f.name}</span>
+                  {!hasDetail(f) && <span className="block text-xs text-zinc-400" data-no-detail>{NO_DETAIL_HINT}</span>}
                   {f.stale && <span className="block text-xs text-amber-400" data-stale-row>{`bayat — son veri: ${f.updated_at ? f.updated_at.slice(0, 10) : "bilinmiyor"}`}</span>}
                 </td>
                 {COLS.map((c) => {

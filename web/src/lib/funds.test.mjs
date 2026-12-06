@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtSigned, riskLabel } from "./funds.ts";
+import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, hasDetail, detailRows, NO_DETAIL_HINT } from "./funds.ts";
+import fs from "node:fs";
 import { loadFund } from "./funds-data.ts";
 
 const row = (o) => ({ code: "X", name: "X", category: "Hisse Senedi", risk: 6, price: 1, daily: 0, aum: 1e9, investors: 1, fee: 2, as_of: "2026-11-20",
@@ -57,4 +58,35 @@ test("describeFund eksik veriyi yazmaz", () => {
 test("loadFund geçersiz kodu reddeder (yol gezintisi)", () => {
   assert.equal(loadFund("../universe"), null);
   assert.equal(loadFund(""), null);
+});
+
+// ---- liste düzeyi (ayrıntı sayfası olmayan) fonlar: yalnızca sentetik satırlar
+const listOnly = (o) => row({ detail: false, fund_type: "YAT", price: null, daily: null, investors: null, as_of: null, real_1y: null, vol: null, mdd: null, sharpe: null, ...o });
+
+test("yalnızca detail:true satırların ayrıntı sayfası vardır (bayrağı olmayan eski satır da dahil değil)", () => {
+  const f = [row({ code: "A", detail: true }), listOnly({ code: "B" }), row({ code: "C" })];
+  assert.deepEqual(detailRows(f).map((x) => x.code), ["A"]);
+  assert.equal(hasDetail(listOnly({})), false);
+  assert.equal(NO_DETAIL_HINT, "ayrıntı sayfası yok");
+});
+
+test("liste düzeyi satırlar sıralanır, gruplanır ve boş alanlar NaN yazdırmaz", () => {
+  const f = [listOnly({ code: "A", r1y: 5, aum: 10 }), listOnly({ code: "B", r1y: null, aum: null, vol: null }), row({ code: "C", detail: true, r1y: 20, vol: 3 })];
+  assert.deepEqual(sortBy(f, "vol", -1).map((x) => x.code), ["C", "A", "B"]);
+  assert.deepEqual(sortBy(f, "aum", -1).map((x) => x.code), ["C", "A", "B"]);
+  assert.deepEqual(topBy(f, "r1y", 5).map((x) => x.code), ["C", "A"]);
+  assert.equal(categoryGroups(f)[0].funds.length, 3);
+  for (const k of ["price", "vol", "mdd", "sharpe", "real_1y", "investors", "aum"]) {
+    const out = [fmtPct(f[1][k]), fmtMoney(f[1][k]), fmtPrice(f[1][k]), fmtSigned(f[1][k])].join(" ");
+    assert.doesNotMatch(out, /NaN|undefined|null/);
+  }
+});
+
+test("kaynak: ayrıntı sayfası/yol/site haritası yalnızca detail satırlardan üretilir", () => {
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
+  assert.match(read("./funds-data.ts"), /getFundCodes.*detail === true/);
+  assert.match(read("../app/sitemap.ts"), /detailRows\(fu\.funds\)\.map\(\(f\) => \(\{ url: `\$\{SITE_URL\}\/fon\//);
+  assert.match(read("../components/FundScreener.tsx"), /hasDetail\(f\) \?/);
+  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /hasDetail\(f\) \?/);
+  assert.match(read("../app/fon/[kod]/page.tsx"), /detailRows\(u\.funds\)/);
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
-import { PERIODS, categoryGroups, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
+import { PERIODS, categoryGroups, detailRows, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
 import { getFundCodes, loadFund, loadFundUniverse } from "@/lib/funds-data";
 import { PriceChart, type ChartRange } from "@/components/PriceChart";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
@@ -58,7 +58,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
   if (!f) notFound();
 
   const u = loadFundUniverse();
-  const peers = u ? topBy(u.funds.filter((x) => x.category === f.category && x.code !== f.code), "r1y", 5) : [];
+  const peers = u ? topBy(detailRows(u.funds).filter((x) => x.category === f.category && x.code !== f.code), "r1y", 5) : [];
   const catSlug = u ? categoryGroups(u.funds).find((c) => c.name === f.category)?.slug : undefined;
   const paragraphs = describeFund(f);
   const medianByPeriod = f.category_median_1y;
