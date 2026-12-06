@@ -17,13 +17,16 @@ test("bayat: bot bayrağı, eşik aşımı ve tarihsiz satır", () => {
 });
 
 test("bayat satır sıralama ve tarama sonuçlarına girmez, sektör medyanını bozmaz", () => {
-  const u = { updated_at: new Date().toISOString(), count: 3, sector_median: {}, stocks: [row("A"), row("B", { stale: true, pe: 1 }), row("C", { pe: 9 })] };
+  // runScan/sectorStats/freshOnly gerçek saati kullanır; satırlar sabit NOW'a göre değil ŞİMDİ'ye göre taze olmalı
+  // (aksi halde test, NOW + STALE_ROW_HOURS geçince kendiliğinden kırılır ve yayın kapısını kapatır).
+  const t = { updated_at: new Date().toISOString() };
+  const u = { updated_at: t.updated_at, count: 3, sector_median: {}, stocks: [row("A", t), row("B", { ...t, stale: true, pe: 1 }), row("C", { ...t, pe: 9 })] };
   const sc = { ...SCANS[0], metric: "pe", dir: 1, test: () => true };
   assert.deepEqual(runScan(u, sc).map((s) => s.ticker).sort(), ["A", "C"]);
   const st = sectorStats(u.stocks);
   assert.equal(st.staleCount, 1);
   assert.equal(st.pe, 7); // A(5) ve C(9); bayat B(1) medyana girmez (dahil olsaydı 5 çıkardı)
-  assert.deepEqual(freshOnly([row("A"), row("B", { stale: true })]).map((s) => s.ticker), ["A"]);
+  assert.deepEqual(freshOnly([row("A", t), row("B", { ...t, stale: true })]).map((s) => s.ticker), ["A"]);
 });
 
 test("her görünümde bayat işareti kodda var (screener, sektör/tarama tablosu, karşılaştırma, fon, takvim)", () => {
