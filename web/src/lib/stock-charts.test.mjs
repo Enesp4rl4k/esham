@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { pctChange, changeRow, changeCell, ppChange, periodRefs, periodChanges, bandTipRows, diffLine, quarterlySection, annualSection, normalizeStock } from "./stock-page.ts";
 
-// Yalnızca küçük, elle yazılmış sentetik veri: canlı public/data dosyaları okunmaz.
+// Yalnızca küçük, elle yazılmış sentetik veri: canlı veri dosyaları okunmaz.
 const money = (v) => `${v} TL`;
 
 test("pctChange: pozitif tabanda yüzde, işaret güvenli", () => {
