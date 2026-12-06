@@ -7,8 +7,6 @@ import { promises as fs } from "fs";
 import path from "path";
 import {
   ArrowLeft,
-  TrendingUp,
-  TrendingDown,
   Building2,
   FileText,
   Activity,
@@ -42,6 +40,10 @@ import { RatiosCard, type StockRatiosData } from "@/components/RatiosCard";
 import { getStockName, loadUniverse } from "@/lib/stocks";
 import { SectorPeersCard } from "@/components/SectorPeersCard";
 import { RatioTrendCharts } from "@/components/RatioTrendCharts";
+import { StockGrid } from "@/components/stock/StockSections";
+import { Sparkline } from "@/components/stock/Sparkline";
+import { Empty, Stat } from "@/components/stock/ui";
+import { currencyLabel, money, monYear, normalizePrices, normalizeStock, qlabel, sparkline } from "@/lib/stock-page";
 
 type Params = { ticker: string };
 
@@ -234,26 +236,13 @@ export default async function TickerPage({
   })();
   const prices = await loadPrices(cleanTicker);
   const navData = await loadNav(cleanTicker);
-  const r = stockRatios?.ratios;
-  const fmtX = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`);
-  const fmtP = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `%${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-  const fmtMcap = (v: number | null | undefined) => (!v ? "—" : v >= 1e9 ? `${(v / 1e9).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} Mr ₺` : `${(v / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 0 })} Mn ₺`);
   const last52 = prices ? prices.slice(-52).map((p) => p[1]) : [];
   const headerPrice: number | null = stockRatios?.price ?? (prices ? prices[prices.length - 1][1] : null);
-  const summary: { label: string; value: string; range?: { lo: number; hi: number; cur: number } }[] = stockRatios && r
-    ? [
-        { label: "Piyasa Değeri", value: fmtMcap(r.market_cap) },
-        { label: "F/K", value: fmtX(r.pe) },
-        { label: "PD/DD", value: fmtX(r.pb) },
-        { label: "FD/FAVÖK", value: stockRatios.financial ? "—" : fmtX(r.ev_ebitda) },
-        { label: "Temettü Verimi", value: fmtP(r.dividend_yield) },
-        {
-          label: "52 Hafta (kapanış)",
-          value: last52.length ? `${Math.min(...last52).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} – ${Math.max(...last52).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺` : "—",
-          range: last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : undefined,
-        },
-      ]
-    : [{ label: "Kapsamdaki Rapor", value: `${reports.length} Analiz & Bildirim` }];
+  const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
+  // Tasarım kartları için güvenli (null'a düşen) veri modeli; dosya yoksa kartlar hiç çizilmez.
+  const sd = stockRatios ? normalizeStock(stockRatios) : null;
+  const normPrices = normalizePrices(prices ?? []);
+  const spark = sparkline(normPrices);
 
   const stockRow = universe?.stocks.find((s) => s.ticker === cleanTicker) ?? null;
   const peersNode =
@@ -282,7 +271,17 @@ export default async function TickerPage({
       content: (
         <>
           <PriceChart ticker={cleanTicker} />
-          <StockCorporateActionsCard ticker={cleanTicker} dividends={dividendsDoc} buybacks={buybacksDoc} />
+          {sd ? (
+            <div className="sp">
+              <div className="sp-grid">
+                <StockGrid d={sd} prices={normPrices} sectorMedian={universe?.sector_median[sd.sector]} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
+              </div>
+            </div>
+          ) : (
+            <div className="sp">
+              <Empty reason="bu hisse için finansal veri dosyası henüz yok; kartlar çizilmedi" />
+            </div>
+          )}
         </>
       ),
     },
@@ -379,6 +378,9 @@ export default async function TickerPage({
       label: `KAP & Haberler (${reports.length})`,
       content: (
         <div>
+          <div className="mb-8">
+            <StockCorporateActionsCard ticker={cleanTicker} dividends={dividendsDoc} buybacks={buybacksDoc} />
+          </div>
           <div className="flex items-center gap-2 mb-6">
             <Activity className="w-4 h-4 text-cyan-400" />
             <h2 className="text-lg font-display font-bold text-white">{cleanTicker} İstihbarat & Analiz Arşivi</h2>
@@ -468,14 +470,11 @@ export default async function TickerPage({
         <span className="text-zinc-300 font-mono font-semibold">${cleanTicker}</span>
       </div>
 
-      {/* Şirket başlığı: yalnızca veriden gelen bilgiler (sektör, fiyat, çarpanlar) */}
-      <div
-        className="rounded-2xl border p-6 md:p-8 mb-8"
-        style={{ background: "linear-gradient(145deg, var(--surface) 0%, rgba(15, 23, 42, 0.4) 100%)", borderColor: "var(--border)" }}
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Şirket başlığı: yalnızca veriden gelen bilgiler (sektör, fiyat, piyasa değeri, 5 yıllık kapanış çizgisi) */}
+      <div className="sp mb-8">
+        <header className="card hero">
           <div>
-            <div className="flex flex-wrap items-center gap-3 mb-2">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="text-2xl md:text-3xl font-mono font-bold tracking-tight text-white">${cleanTicker}</span>
               {stockRatios && (
                 <Link
@@ -487,46 +486,56 @@ export default async function TickerPage({
               )}
               <WatchlistDrawer currentTicker={cleanTicker} />
             </div>
-            <h1 className="text-base md:text-lg font-medium text-zinc-300">{companyName}</h1>
-          </div>
-
-          <div className="flex items-center gap-4 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4 self-start lg:self-auto min-w-[200px]">
-            <div>
-              <p className="text-xs uppercase font-bold tracking-wider text-zinc-400">
-                {liveQuote?.value ? "Anlık Fiyat" : "Son Fiyat"}
-              </p>
-              <p className="text-2xl font-mono font-bold text-white mt-0.5 tabular-nums">
-                {livePrice !== null
-                  ? `${livePrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
-                  : headerPrice !== null
-                    ? `${headerPrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
-                    : "—"}
-              </p>
-            </div>
-            {liveQuote?.change && (
-              <div
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${
-                  liveQuote.up
-                    ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                    : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
-                }`}
-              >
-                {liveQuote.up ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                {liveQuote.change}
+            <h1>{companyName}</h1>
+            {sd?.financial && <p className="meta">finansal şirket</p>}
+            <div className="stats">
+              <div className="stat">
+                <span>{liveQuote?.value ? "Anlık fiyat" : "Son fiyat"}</span>
+                <b>
+                  {livePrice !== null
+                    ? `${livePrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
+                    : headerPrice !== null
+                      ? `${headerPrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
+                      : "—"}
+                </b>
+                {liveQuote?.change && (
+                  <span className={liveQuote.up ? "text-emerald-400" : "text-rose-400"}>
+                    {liveQuote.up ? "▲ " : "▼ "}
+                    {liveQuote.change}
+                  </span>
+                )}
               </div>
+              {sd && sd.ratios.market_cap != null && <Stat label="Piyasa değeri" value={`${money(sd.ratios.market_cap)} TL`} tip={`${Math.round(sd.ratios.market_cap).toLocaleString("tr-TR")} TL`} />}
+              {sd && <Stat label="Sektör" value={sd.sector} />}
+              {range52 && (
+                <div className="stat" style={{ minWidth: 150 }}>
+                  <span>52 hafta (kapanış)</span>
+                  <b>
+                    {range52.lo.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} – {range52.hi.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺
+                  </b>
+                  <RangeBar {...range52} />
+                </div>
+              )}
+            </div>
+            {sd && (
+              <p className="src">
+                Veri: KAP · dönem {monYear(sd.asOf)} ({qlabel(sd.asOf)}) · TTM (son 12 ay){currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
+              </p>
             )}
           </div>
-        </div>
-
-        <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-8 pt-6 border-t border-zinc-800/80 text-sm">
-          {summary.map((m) => (
-            <div key={m.label}>
-              <dt className="text-zinc-400 mb-1 text-xs">{m.label}</dt>
-              <dd className="font-mono font-semibold text-zinc-100 tabular-nums">{m.value}</dd>
-              {m.range && <RangeBar {...m.range} />}
-            </div>
-          ))}
-        </dl>
+          <div>
+            {spark && normPrices.length > 1 ? (
+              <>
+                <div className="cap">
+                  Haftalık kapanış, {monYear(normPrices[0][0])} – {monYear(normPrices[normPrices.length - 1][0])} · en düşük ve en yüksek işaretli
+                </div>
+                <Sparkline spark={spark} />
+              </>
+            ) : (
+              <Empty reason="haftalık fiyat geçmişi yok" />
+            )}
+          </div>
+        </header>
       </div>
 
       <StockTabs tabs={tabs} />

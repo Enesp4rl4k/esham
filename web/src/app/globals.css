@@ -30,6 +30,14 @@
   --color-up:   #22c55e;  /* green-500 */
   --color-down: #ef4444;  /* red-500   */
 
+  /* Hisse sayfası grafik serileri (şekil + renk birlikte kullanılır; renk tek sinyal değil) */
+  --chart-1: #38bdf8;
+  --chart-2: #a78bfa;
+  --chart-3: #2dd4bf;
+  --chart-track: #1c1c1c;
+  --chart-axis: #3a3a3a;
+  --chart-grid: #1d1d1d;
+
   /* Typography scale */
   --font-display: "Outfit", sans-serif;
   --font-body:    "Inter", sans-serif;
@@ -230,6 +238,12 @@ html[data-theme="light"] {
   --accent-glow: #b4530912;
   --color-up: #0b7a4b;
   --color-down: #b42318;
+  --chart-1: #0369a1;
+  --chart-2: #6d28d9;
+  --chart-3: #0f766e;
+  --chart-track: #e8edf3;
+  --chart-axis: #8a95a8;
+  --chart-grid: #e9edf2;
   --header-bg: rgba(255, 255, 255, 0.88);
   --overlay-strong: rgba(14, 23, 38, 0.55);
   --overlay-chip: rgba(255, 255, 255, 0.85);
@@ -265,3 +279,80 @@ html[data-theme="light"] {
 }
 html[data-theme="light"] .text-white { color: var(--text-primary); }
 html[data-theme="light"] .container .shadow-2xl { box-shadow: 0 10px 30px rgba(14, 23, 38, 0.12); }
+
+/* ─── Hisse sayfası kartları (components/stock) ──────────────────────────────
+   Her kural .sp altında kapsanır; renkler site token'larından gelir (koyu + açık tema). */
+.sp {
+  --surface2: var(--surface-2); --tp: var(--text-primary); --ts: var(--text-secondary); --tmu: var(--text-muted);
+  --up: var(--color-up); --down: var(--color-down); --c0: var(--text-secondary); --c1: var(--chart-1); --c2: var(--chart-2); --c3: var(--chart-3);
+  --track: var(--chart-track); --axis: var(--chart-axis); --grid: var(--chart-grid);
+  font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums;
+}
+.sp .sp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; grid-auto-flow: row dense; align-items: stretch; }
+.sp .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 16px; min-width: 0; }
+.sp .span2 { grid-column: span 2; } .sp .span3 { grid-column: span 3; }
+.sp .card h2 { font-size: 16px; font-weight: 600; letter-spacing: .1px; line-height: 1.25; }
+.sp .card .sub { margin: 2px 0 0; color: var(--tmu); font-size: 12px; }
+.sp .card > h2 + * { margin-top: 12px; } .sp .card > h2 + .sub { margin-top: 2px; } .sp .card > .sub + * { margin-top: 12px; }
+.sp .inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px 22px; }
+.sp .inner > * { min-width: 0; }
+.sp .stack { display: grid; gap: 18px; }
+.sp figure { margin: 0; } .sp figcaption { font-size: 12.5px; color: var(--ts); margin: 0 0 4px; font-weight: 500; }
+.sp .chart { display: block; width: 100%; height: auto; overflow: visible; }
+.sp .c1 { fill: var(--c1); stroke: none; } .sp .c2 { fill: var(--c2); stroke: none; } .sp .c3 { fill: var(--c3); stroke: none; } .sp .c0 { fill: var(--c0); }
+.sp polyline.ln { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.sp polyline.c1 { stroke: var(--c1); } .sp polyline.c2 { stroke: var(--c2); } .sp polyline.c3 { stroke: var(--c3); } .sp polyline.c0 { stroke: var(--c0); stroke-width: 1.6; }
+.sp .m.c1 { fill: var(--c1); } .sp .m.c2 { fill: var(--c2); } .sp .m.c3 { fill: var(--c3); } .sp .m.c0 { fill: var(--c0); } .sp .m { stroke: var(--surface); stroke-width: 1.2; }
+.sp .zero { stroke: var(--axis); stroke-width: 1.2; }
+.sp line.gl { stroke: var(--grid); stroke-width: 1; }
+.sp line.dash { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 4 3; } .sp line.med2 { stroke: var(--tp); stroke-width: 1.4; }
+.sp .t { fill: var(--ts); } .sp .tm { fill: var(--tmu); } .sp .tv { fill: var(--tp); font-weight: 600; } .sp .up { fill: var(--up); } .sp .down { fill: var(--down); }
+.sp .track { fill: var(--track); }
+.sp .med { stroke: var(--tp); stroke-width: 2.4; } .sp .medf { fill: var(--tp); }
+.sp .note { margin: 12px 0 0; color: var(--tmu); font-size: 11.5px; line-height: 1.5; }
+.sp .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 99px; color: var(--tmu); font-size: 10.5px; font-weight: 500; vertical-align: 1px; white-space: nowrap; }
+.sp .empty { margin: 6px 0; padding: 14px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--tmu); font-size: 12.5px; background: var(--surface2); }
+.sp .empty b { color: var(--ts); }
+.sp .placeholder { margin: 12px 0 0; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px; color: var(--tmu); font-size: 12px; font-style: italic; }
+.sp .hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px 28px; align-items: center; }
+.sp .hero h1 { font-size: 30px; line-height: 1.15; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; }
+.sp .tick { display: inline-block; margin-left: 8px; padding: 2px 10px; border: 1px solid var(--axis); border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--ts); vertical-align: 5px; }
+.sp .meta { margin: 4px 0 0; color: var(--ts); }
+.sp .stats { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 16px; }
+.sp .stat { display: flex; flex-direction: column; gap: 2px; } .sp .stat span { font-size: 12px; color: var(--tmu); }
+.sp .stat b { font-size: 22px; font-weight: 600; font-family: var(--font-display); }
+.sp .stat.inl { flex-direction: row; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); } .sp .stat.inl b { font-size: 18px; }
+.sp .src { margin: 14px 0 0; color: var(--tmu); font-size: 12.5px; }
+.sp .hero .cap { font-size: 11.5px; color: var(--tmu); margin-bottom: 4px; }
+.sp .banner { font-size: 13px; color: var(--ts); background: var(--surface2); padding: 12px 16px; } .sp .banner b { color: var(--tp); }
+.sp .mrow { padding: 10px 0; border-bottom: 1px solid var(--border); } .sp .mrow:last-of-type { border-bottom: 0; } .sp .mrow:first-child { padding-top: 0; }
+.sp .mrow-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; gap: 8px; }
+.sp .mn { font-weight: 600; } .sp .mn small { font-weight: 400; color: var(--tmu); margin-left: 4px; font-size: 11.5px; } .sp .mv { font-weight: 600; font-size: 16px; }
+.sp .mt-note { margin: 4px 0 0; font-size: 12px; color: var(--ts); line-height: 1.5; } .sp .mt-note i { color: var(--tmu); }
+.sp .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; } .sp .c1k { background: var(--c1); } .sp .mk { background: var(--tp); width: 3px; height: 12px; border-radius: 1px; }
+.sp .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ts); margin: 2px 0 4px; } .sp .lg { display: inline-flex; align-items: center; gap: 4px; } .sp .lg .m { stroke: none; }
+.sp .mt { table-layout: fixed; width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; color: var(--ts); }
+.sp .mt th, .sp .mt td { padding: 3px 2px; text-align: right; font-weight: 400; border-top: 1px solid var(--border); } .sp .mt th:first-child { text-align: left; color: var(--tmu); white-space: normal; width: 26%; padding-right: 6px; }
+.sp .mt thead th { border-top: 0; color: var(--tmu); }
+.sp .dupont { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); } .sp .dupont h3, .sp .kap h3 { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; letter-spacing: 0; line-height: 1.3; }
+.sp .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .sp .chips i { font-style: normal; color: var(--tmu); font-size: 16px; }
+.sp .chip { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface2); min-width: 84px; }
+.sp .chip span { font-size: 11px; color: var(--tmu); } .sp .chip b { font-size: 15px; font-weight: 600; } .sp .chip.res { border-color: var(--axis); } .sp .chip.na b { color: var(--tmu); font-weight: 400; font-size: 12.5px; }
+.sp .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.sp .tile { padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface2); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sp .tk { font-size: 11.5px; color: var(--tmu); } .sp .tvv { font-size: 16px; font-weight: 600; font-family: var(--font-display); overflow-wrap: anywhere; } .sp .tc { font-size: 10.5px; color: var(--tmu); line-height: 1.3; }
+.sp .kap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--ts); } .sp .kap p { margin: 0 0 8px; line-height: 1.55; }
+.sp .kap a, .sp .mt-note a { text-decoration: underline; }
+.sp .score { font-size: 15px; margin: 0 0 10px; } .sp .score b { font-size: 22px; font-family: var(--font-display); }
+.sp .chk { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 22px; }
+.sp .chk li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.sp .chk .ico { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 1px solid var(--axis); }
+.sp .chk .ok .ico { color: var(--up); border-color: var(--up); } .sp .chk .no .ico { color: var(--down); border-color: var(--down); } .sp .chk .na .ico { color: var(--tmu); }
+.sp .chk b { display: block; font-weight: 600; font-size: 13px; } .sp .chk small { display: block; color: var(--tmu); font-size: 11.5px; margin-top: 1px; }
+.sp .chk em { font-style: normal; font-size: 11.5px; color: var(--ts); white-space: nowrap; }
+.sp .foot { font-size: 12px; color: var(--tmu); } .sp .foot p { margin: 0 0 6px; } .sp .foot b { color: var(--ts); }
+@media (max-width: 1000px) { .sp .sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp .span3 { grid-column: span 2; } .sp .hero { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .sp .sp-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .sp .span2, .sp .span3 { grid-column: span 1; }
+  .sp .card { padding: 14px 14px 12px; } .sp .hero h1 { font-size: 25px; } .sp .inner { grid-template-columns: minmax(0, 1fr); } .sp .chk { grid-template-columns: minmax(0, 1fr); } .sp .stat b { font-size: 19px; }
+}
