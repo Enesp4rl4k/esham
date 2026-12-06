@@ -303,6 +303,22 @@ html[data-theme="light"] .container .shadow-2xl { box-shadow: 0 10px 30px rgba(1
 .sp polyline.ln { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 .sp polyline.c1 { stroke: var(--c1); } .sp polyline.c2 { stroke: var(--c2); } .sp polyline.c3 { stroke: var(--c3); } .sp polyline.c0 { stroke: var(--c0); stroke-width: 1.6; }
 .sp .m.c1 { fill: var(--c1); } .sp .m.c2 { fill: var(--c2); } .sp .m.c3 { fill: var(--c3); } .sp .m.c0 { fill: var(--c0); } .sp .m { stroke: var(--surface); stroke-width: 1.2; }
+/* Etkileşimli grafik katmanı (ChartOverlay): JS kapalıyken hiç çizilmez. */
+.sp .cf { position: relative; }
+.sp .ovr { position: absolute; inset: 0; pointer-events: none; }
+.sp .ov { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sp .ov .hit { fill: transparent; pointer-events: all; cursor: pointer; touch-action: pan-y; outline: none; -webkit-tap-highlight-color: transparent; }
+.sp .ov .hit:focus-visible { stroke: var(--tp); stroke-width: 1; stroke-dasharray: 2 2; }
+.sp .ov .hlr { fill: var(--tp); fill-opacity: .08; stroke: var(--tp); stroke-width: 1.6; }
+.sp .ov .hlc { fill: none; stroke: var(--tp); stroke-width: 2; }
+.sp .ov .hll { stroke: var(--tp); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.sp .tt { position: absolute; z-index: 6; width: max-content; max-width: min(17rem, 100%); box-sizing: border-box; pointer-events: none; padding: 8px 10px; border: 1px solid var(--axis); border-radius: 8px;
+  background: var(--surface2); color: var(--tp); font-size: 12px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); overflow-wrap: anywhere; }
+.sp .tt b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+.sp .tt .ind { padding-left: 10px; color: var(--ts); font-size: 11.5px; }
+.sp .tt i { display: block; margin-top: 4px; color: var(--tmu); font-size: 11px; }
+@media (prefers-reduced-motion: no-preference) { .sp .tt { animation: tt-in .12s ease-out; } }
+@keyframes tt-in { from { opacity: 0; } to { opacity: 1; } }
 .sp .zero { stroke: var(--axis); stroke-width: 1.2; }
 .sp line.gl { stroke: var(--grid); stroke-width: 1; }
 .sp line.dash { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 4 3; } .sp line.med2 { stroke: var(--tp); stroke-width: 1.4; }

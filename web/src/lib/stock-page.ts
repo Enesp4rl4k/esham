@@ -168,12 +168,153 @@ export interface BarItem {
   sub?: string | null;
   subDir?: -1 | 0 | 1;
   tip: string;
+  /** Etkileşimli ipucu: tam duyarlıklı, birimli değer (yoksa grafiğin biçimleyicisi kullanılır) */
+  valueText?: string;
+  /** Hesaplanan değerin formül etiketi (ipucunda gösterilir) */
+  formula?: string;
+  /** Çubuk altındaki görünür değişim satırları (yıllık / çeyreklik) */
+  chg?: BarChg;
+  /** İpucundaki değişim satırları (karşılaştırılan dönem ve taban değeriyle) */
+  lines?: string[];
 }
 export interface LineSeries { name: string; vals: Num[]; cls: "c1" | "c2" | "c3"; shape: 0 | 1 | 2 }
+
+// ------------------------------------------------------------------ değişim hesabı (yüzde / puan / kelime)
+/** profit: kâr/zarar sözcükleri; flow: nakit akışı vb. için pozitif/negatif */
+export type ChangeKind = "profit" | "flow";
+export interface Change {
+  /** Yüzde değişim; taban ≤ 0, işaret değişimi veya veri yoksa null */
+  pct: Num;
+  dir: -1 | 0 | 1;
+  /** İşaret değişiminde yüzde yerine sözcük ("kârdan zarara") */
+  words: string | null;
+  /** Yüzde neden yok ("önceki dönem ≤ 0", "önceki dönem verisi yok") */
+  why: string | null;
+  /** Yüzde KAP verisindeki growth_pct'ten geldi (hesaplanan değil) */
+  fromData?: boolean;
+}
+export interface BarChg { yoy: Change; qoq: Change | null }
+
+const noChange = (why: string): Change => ({ pct: null, dir: 0, words: null, why });
+/** (bu ÷ önceki − 1) × 100; yalnızca önceki > 0 ve bu ≥ 0 iken. Taban ≤ 0 veya işaret değişimi yüzde üretmez. */
+export function pctChange(cur: Num, prev: Num, kind: ChangeKind = "flow"): Change {
+  if (cur === null) return noChange("bu dönem verisi yok");
+  if (prev === null) return noChange("önceki dönem verisi yok");
+  if (prev <= 0) {
+    if (prev < 0 && cur > 0) return { pct: null, dir: 1, words: kind === "profit" ? "zarardan kâra" : "negatiften pozitife", why: null };
+    return noChange("önceki dönem ≤ 0");
+  }
+  if (cur < 0) return { pct: null, dir: -1, words: kind === "profit" ? "kârdan zarara" : "pozitiften negatife", why: null };
+  const p = (cur / prev - 1) * 100;
+  return { pct: p, dir: p >= 0 ? 1 : -1, words: null, why: null };
+}
+const arrow = (dir: -1 | 0 | 1) => (dir >= 0 ? "▲ " : "▼ ");
+/** Çubuk altı satır metni. level 0: ▲ +%12,3 · 1: ▲ +%12 · 2: +%12 (dar alanda); yüzde yoksa "—" */
+export function changeRow(c: Change, level: 0 | 1 | 2 = 0): string {
+  if (c.pct === null) return "—";
+  return (level < 2 ? arrow(c.dir) : "") + (spct(c.pct, level === 0 ? 1 : 0) as string);
+}
+/** Tablo / ekran okuyucu hücresi: yüzde, sözcük ya da "—" */
+export function changeCell(c: Change | null): string {
+  if (!c) return "—";
+  return c.pct !== null ? arrow(c.dir) + (spct(c.pct, 1) as string) : c.words ?? "—";
+}
+function changeLine(name: string, baseLabel: string | null, baseVal: string | null, c: Change): string {
+  const base = baseLabel ? ` (${baseLabel}${baseVal ? `: ${baseVal}` : ""})` : "";
+  if (c.pct !== null) return `${name}${base}: ${arrow(c.dir)}${spct(c.pct, 1)}${c.fromData ? " — KAP verisindeki growth_pct" : ""}`;
+  if (c.words) return `${name}${base}: ${c.words}`;
+  return `${name}${base}: — (${c.why ?? "veri yok"})`;
+}
+/** Oran/marj (zaten %) değişimi: yüzde değil "puan". null → null */
+export function ppChange(cur: Num, prev: Num): { pp: Num; dir: -1 | 0 | 1; text: string | null } {
+  if (cur === null || prev === null) return { pp: null, dir: 0, text: null };
+  const d = cur - prev;
+  const body = num(Math.abs(d), 1, 1) as string;
+  if (!/[1-9]/.test(body)) return { pp: d, dir: 0, text: `${body} puan` };
+  return { pp: d, dir: d > 0 ? 1 : -1, text: `${d > 0 ? "▲ +" : "▼ " + MINUS}${body} puan` };
+}
+
+/** Oran serilerinde (yüzde değil, kat) önceki yıla mutlak fark; taban ≤ 0 sorunu olmadığından yüzde yerine fark. */
+export function diffLine(name: string, labels: string[], vals: Num[], i: number, unit: string): string {
+  const prev = i > 0 ? vals[i - 1] : null, cur = vals[i];
+  if (i === 0) return `${name}: — (önceki dönem bu seride yok)`;
+  if (cur === null || prev === null) return `${name} (${labels[i - 1]}): — (veri yok)`;
+  const d = cur - prev;
+  const body = num(Math.abs(d), 2, 2) as string;
+  const sign = !/[1-9]/.test(body) ? "" : d > 0 ? "▲ +" : "▼ " + MINUS;
+  return `${name} (${labels[i - 1]}: ${ratio(prev)}${unit}): ${sign}${body}${unit}`;
+}
+
+export interface PeriodRef { idx: number | null; label: string | null }
+/** Etiketlerden (yıl: "2025"; çeyrek: "2025/6") bir önceki yıl ve bir önceki çeyrek referansları. */
+export function periodRefs(labels: string[], mode: "year" | "quarter"): { yoy: PeriodRef; qoq: PeriodRef }[] {
+  const find = (l: string | null): PeriodRef => ({ idx: l === null ? null : labels.indexOf(l) >= 0 ? labels.indexOf(l) : null, label: l });
+  return labels.map((lab) => {
+    if (mode === "year") {
+      const y = /^\d{4}$/.test(lab) ? Number(lab) : null;
+      return { yoy: find(y === null ? null : String(y - 1)), qoq: { idx: null, label: null } };
+    }
+    const m = /^(\d{4})\/(\d{1,2})$/.exec(lab);
+    if (!m) return { yoy: find(null), qoq: find(null) };
+    const y = Number(m[1]), mo = Number(m[2]);
+    return { yoy: find(`${y - 1}/${mo}`), qoq: find(mo > 3 ? `${y}/${mo - 3}` : `${y - 1}/${mo + 9}`) };
+  });
+}
+
+export interface PeriodChanges { chg: BarChg[]; lines: string[][]; discrepancies: { label: string; computed: number; data: number }[] }
+/**
+ * Bir zaman serisinin yıllık ve (çeyrekte) çeyreklik değişimleri; yalnızca serinin kendi değerlerinden.
+ * dataYoy verilirse (KAP growth_pct) ve hesaplanabilir yüzde varsa VERİDEKİ değer korunur; fark 0,06 puanı aşarsa discrepancies'e yazılır.
+ * Taban yoksa ama veride growth_pct varsa veri değeri "KAP verisindeki growth_pct" etiketiyle gösterilir.
+ */
+export function periodChanges(a: {
+  labels: string[]; vals: Num[]; mode: "year" | "quarter"; kind: ChangeKind; money: (v: number) => string; dataYoy?: Num[];
+}): PeriodChanges {
+  const refs = periodRefs(a.labels, a.mode);
+  const names = a.mode === "quarter" ? { yoy: "Geçen yılın aynı çeyreği", qoq: "Önceki çeyrek" } : { yoy: "Önceki yıl", qoq: "" };
+  const discrepancies: PeriodChanges["discrepancies"] = [];
+  const chg: BarChg[] = [], lines: string[][] = [];
+  a.labels.forEach((lab, i) => {
+    const cur = a.vals[i];
+    const r = refs[i];
+    const baseOf = (p: PeriodRef): Num => (p.idx !== null ? a.vals[p.idx] : null);
+    const yb = baseOf(r.yoy);
+    let yoy = r.yoy.idx === null ? noChange("karşılaştırma dönemi bu seride yok") : pctChange(cur, yb, a.kind);
+    const dy = a.dataYoy?.[i] ?? null;
+    if (dy !== null) {
+      if (yoy.pct !== null) {
+        if (Math.abs(yoy.pct - dy) > 0.06) discrepancies.push({ label: lab, computed: yoy.pct, data: dy });
+        yoy = { pct: dy, dir: dy >= 0 ? 1 : -1, words: null, why: null, fromData: false };
+      } else if (yoy.words === null && (r.yoy.idx === null || yb === null) && cur !== null && cur >= 0) {
+        yoy = { pct: dy, dir: dy >= 0 ? 1 : -1, words: null, why: null, fromData: true };
+      }
+    }
+    const qoq = a.mode === "quarter" ? (r.qoq.idx === null ? noChange("karşılaştırma dönemi bu seride yok") : pctChange(cur, baseOf(r.qoq), a.kind)) : null;
+    chg.push({ yoy, qoq });
+    const ls = [changeLine(names.yoy, r.yoy.label, yb !== null ? a.money(yb) : r.yoy.idx !== null ? "veri yok" : null, yoy)];
+    if (qoq) ls.push(changeLine(names.qoq, r.qoq.label, baseOf(r.qoq) !== null ? a.money(baseOf(r.qoq) as number) : r.qoq.idx !== null ? "veri yok" : null, qoq));
+    lines.push(ls);
+  });
+  return { chg, lines, discrepancies };
+}
+
+/** Bant grafiği ipucu satırları: tarih, değer ve medyana göre konum (hesaplanan). */
+export function bandTipRows(name: string, date: string, value: number, median: number): { title: string; rows: string[]; note: string } {
+  const pos = median > 0
+    ? (Math.abs((value / median - 1) * 100) < 0.05 ? "medyanla aynı düzeyde" : `medyanın %${num(Math.abs((value / median - 1) * 100), 1, 1)} ${value > median ? "üstünde" : "altında"}`)
+    : "—";
+  return {
+    title: dmy(date),
+    rows: [`${name}: ${ratio(value)}`, `Medyana göre: ${pos} (medyan ${ratio(median)})`],
+    note: "hesaplanan: değer ÷ medyan − 1",
+  };
+}
 
 export const hasValues = (items: { v: Num }[]) => items.some((i) => i.v !== null);
 export const seriesHas = (s: { vals: Num[] }) => s.vals.some((v) => v !== null);
 
+
+/** Verideki growth_pct'in düz metni (geriye dönük alan; grafikte görünür satır artık `chg` ile çizilir). */
 function yoySub(g: Num): { sub: string | null; subDir: -1 | 0 | 1 } {
   if (g === null) return { sub: null, subDir: 0 };
   return { sub: (g >= 0 ? "▲ " : "▼ ") + spct(g), subDir: g >= 0 ? 1 : -1 };
@@ -185,25 +326,26 @@ export interface QuarterlySection { revenue: BarItem[]; ebitda: BarItem[] | null
 export function quarterlySection(d: StockData): QuarterlySection {
   const cur = currencyLabel(d);
   const qh = new Map(d.quarterlyHistory.map((q) => [String(q.date), q]));
-  const rows = (src: GrowthPoint[], name: string): BarItem[] =>
-    src.slice(-6).map((r) => {
-      const { sub, subDir } = yoySub(r.growth_pct);
-      return {
-        label: qlabel(r.date), v: r.value, sub, subDir,
-        tip: `${name} · ${qlabel(r.date)}: ${r.value !== null ? full(r.value, cur) : "veri yok"}` + (r.growth_pct !== null ? ` · YoY ${spct(r.growth_pct)}` : ""),
-      };
-    });
+  const rows = (src: GrowthPoint[], name: string, kind: ChangeKind = "profit"): BarItem[] => {
+    const pts = src.slice(-6);
+    const pc = periodChanges({ labels: pts.map((r) => qlabel(r.date)), vals: pts.map((r) => r.value), mode: "quarter", kind, money: (v) => full(v, cur) as string, dataYoy: pts.map((r) => r.growth_pct) });
+    return pts.map((r, i) => ({
+      label: qlabel(r.date), v: r.value, ...yoySub(r.growth_pct), chg: pc.chg[i], lines: pc.lines[i], valueText: r.value !== null ? (full(r.value, cur) as string) : undefined,
+      tip: `${name} · ${qlabel(r.date)}: ${r.value !== null ? full(r.value, cur) : "veri yok"}` + (r.growth_pct !== null ? ` · YoY ${spct(r.growth_pct)}` : ""),
+    }));
+  };
   const revName = d.financial ? "Hasılat" : "Satışlar";
-  const revenue = rows(d.growth.quarterlyRevenue, revName);
+  const revenue = rows(d.growth.quarterlyRevenue, revName, "flow");
   let ebitda: BarItem[] | null = null;
   if (!d.financial) {
-    ebitda = d.growth.quarterlyRevenue.slice(-6).map((r) => {
+    const pts = d.growth.quarterlyRevenue.slice(-6).map((r) => {
       const m = nv(qh.get(r.date), "ebitda_margin");
-      const v = m !== null && r.value !== null ? (r.value * m) / 100 : null;
-      return {
-        label: qlabel(r.date), v,
-        tip: v !== null ? `hesaplanan: FAVÖK marjı %${num(m, 2)} × satışlar ${full(r.value, cur)} = ${full(v, cur)}` : `${qlabel(r.date)}: FAVÖK marjı veya satış verisi yok`,
-      };
+      return { r, m, v: m !== null && r.value !== null ? (r.value * m) / 100 : null };
+    });
+    const pc = periodChanges({ labels: pts.map((p) => qlabel(p.r.date)), vals: pts.map((p) => p.v), mode: "quarter", kind: "profit", money: (v) => full(v, cur) as string });
+    ebitda = pts.map(({ r, m, v }, i) => {
+      const tip = v !== null ? `hesaplanan: FAVÖK marjı %${num(m, 2)} × satışlar ${full(r.value, cur)} = ${full(v, cur)}` : `${qlabel(r.date)}: FAVÖK marjı veya satış verisi yok`;
+      return { label: qlabel(r.date), v, chg: pc.chg[i], lines: pc.lines[i], valueText: v !== null ? (full(v, cur) as string) : undefined, formula: v !== null ? tip : undefined, tip };
     });
   }
   return { revenue, ebitda, netIncome: rows(d.growth.quarterlyNetIncome, "Net kâr") };
@@ -212,15 +354,14 @@ export function quarterlySection(d: StockData): QuarterlySection {
 export interface AnnualSection { revenue: BarItem[]; netIncome: BarItem[]; cagr: Num }
 export function annualSection(d: StockData): AnnualSection {
   const cur = currencyLabel(d);
-  const rows = (src: GrowthPoint[], name: string): BarItem[] =>
-    src.map((r) => {
-      const { sub, subDir } = yoySub(r.growth_pct);
-      return {
-        label: r.date.slice(0, 4), v: r.value, sub, subDir,
-        tip: `${name} ${r.date.slice(0, 4)}: ${r.value !== null ? full(r.value, cur) : "veri yok"}` + (r.growth_pct !== null ? ` · yıllık değişim ${spct(r.growth_pct)}` : ""),
-      };
-    });
-  return { revenue: rows(d.growth.annualRevenue, d.financial ? "Hasılat" : "Satışlar"), netIncome: rows(d.growth.annualNetIncome, "Net kâr"), cagr: d.growth.revenueCagr3y };
+  const rows = (src: GrowthPoint[], name: string, kind: ChangeKind): BarItem[] => {
+    const pc = periodChanges({ labels: src.map((r) => r.date.slice(0, 4)), vals: src.map((r) => r.value), mode: "year", kind, money: (v) => full(v, cur) as string, dataYoy: src.map((r) => r.growth_pct) });
+    return src.map((r, i) => ({
+      label: r.date.slice(0, 4), v: r.value, ...yoySub(r.growth_pct), chg: pc.chg[i], lines: pc.lines[i], valueText: r.value !== null ? (full(r.value, cur) as string) : undefined,
+      tip: `${name} ${r.date.slice(0, 4)}: ${r.value !== null ? full(r.value, cur) : "veri yok"}` + (r.growth_pct !== null ? ` · yıllık değişim ${spct(r.growth_pct)}` : ""),
+    }));
+  };
+  return { revenue: rows(d.growth.annualRevenue, d.financial ? "Hasılat" : "Satışlar", "flow"), netIncome: rows(d.growth.annualNetIncome, "Net kâr", "profit"), cagr: d.growth.revenueCagr3y };
 }
 
 // ------------------------------------------------------------------ 4. değerleme çarpanları
@@ -279,10 +420,10 @@ export function yields(d: StockData): YieldsSection {
   const pe = d.ratios.pe ?? null;
   const ey = pe !== null && pe > 0 ? 100 / pe : null;
   const items: BarItem[] = [
-    { label: "Kazanç verimi", v: ey, sub: "1 ÷ F/K", tip: `hesaplanan: 100 ÷ F/K (${ratio(pe)}) = ${ey !== null ? pct(ey, 2) : "—"}` },
+    { label: "Kazanç verimi", v: ey, sub: "1 ÷ F/K", tip: `hesaplanan: 100 ÷ F/K (${ratio(pe)}) = ${ey !== null ? pct(ey, 2) : "—"}`, formula: `hesaplanan: 100 ÷ F/K (${ratio(pe)})` },
   ];
   const omit: YieldsSection["fcfOmitted"] = d.financial ? "bank" : d.isHolding ? "holding" : null;
-  if (!omit) items.push({ label: "SNA verimi", v: d.ratios.fcf_yield ?? null, sub: "SNA ÷ PD", tip: "ratios.fcf_yield (serbest nakit akışı ÷ piyasa değeri)" });
+  if (!omit) items.push({ label: "SNA verimi", v: d.ratios.fcf_yield ?? null, sub: "SNA ÷ PD", tip: "ratios.fcf_yield (serbest nakit akışı ÷ piyasa değeri)", formula: "serbest nakit akışı ÷ piyasa değeri (veride hazır)" });
   // Verim 0 görünürken TTM'de temettü ödemesi varsa 0 olgu değil, kaynakta verim satırı yok demektir.
   const dy = d.ratios.dividend_yield ?? null;
   const paid = d.ttm.dividends_paid ?? null;
@@ -336,8 +477,8 @@ export interface CapitalReturns {
 export function capitalReturns(d: StockData): CapitalReturns {
   const R = d.ratios;
   const bars: BarItem[] = [
-    { label: "ROE", v: R.roe ?? null, tip: "ratios.roe (TTM net kâr ÷ özkaynak)" },
-    { label: "ROA", v: R.roa ?? null, tip: "ratios.roa (TTM net kâr ÷ aktif)" },
+    { label: "ROE", v: R.roe ?? null, tip: "ratios.roe (TTM net kâr ÷ özkaynak)", formula: "TTM net kâr ÷ özkaynak (veride hazır)" },
+    { label: "ROA", v: R.roa ?? null, tip: "ratios.roa (TTM net kâr ÷ aktif)", formula: "TTM net kâr ÷ aktif (veride hazır)" },
   ];
   if (!d.financial) bars.push({ label: "ROIC", v: R.roic ?? null, tip: "ratios.roic" });
   const hist = trimmedHistory(d);
@@ -397,7 +538,9 @@ export function debt(d: StockData): DebtSection {
     label, v, sub: (v ?? 0) < 0 ? "net nakit" : null,
     tip: `Net borç/FAVÖK ${label}: ${v !== null ? ratio(v) : "veri yok"}`,
   });
-  const netDebtBars = [...trimmedHistory(d).map((h) => bar(String(h.date).slice(0, 4), nv(h, "net_debt_ebitda"))), bar("TTM", R.net_debt_ebitda ?? null)];
+  const hy = trimmedHistory(d);
+  const ndLabels = hy.map((h) => String(h.date).slice(0, 4)), ndVals = hy.map((h) => nv(h, "net_debt_ebitda"));
+  const netDebtBars = [...hy.map((h, i) => ({ ...bar(ndLabels[i], ndVals[i]), lines: [diffLine("Önceki yıla göre fark", ndLabels, ndVals, i, "×")] })), { ...bar("TTM", R.net_debt_ebitda ?? null), lines: [TTM_NOTE] }];
   return { bank: false, tiles, netDebtBars, leverageSeries: [], quarterLabels };
 }
 
@@ -409,6 +552,7 @@ export interface CashQuality {
   fcf: BarItem[];
   chips: { label: string; value: string | null }[];
 }
+const TTM_NOTE = "TTM: son 12 ay; mali yıllarla farklı dönem olduğundan değişim hesaplanmadı";
 export function cashQuality(d: StockData): CashQuality {
   const cur = currencyLabel(d);
   const per = d.annual.slice(-4).map((a) => {
@@ -416,15 +560,21 @@ export function cashQuality(d: StockData): CashQuality {
     return { y: String(a.date).slice(0, 4), ni: nv(a, "net_income"), cfo, fcf: cfo !== null && capex !== null ? cfo - Math.abs(capex) : null };
   });
   per.push({ y: "TTM", ni: d.ttm.net_income ?? null, cfo: d.ttm.cfo ?? null, fcf: d.ratios.fcf ?? null });
-  const mk = (name: string, pick: (p: (typeof per)[number]) => Num, tipf?: (p: (typeof per)[number]) => string): BarItem[] =>
-    per.map((p) => ({ label: p.y, v: pick(p), tip: tipf ? tipf(p) : `${name} ${p.y}: ${pick(p) !== null ? full(pick(p), cur) : "veri yok"}` }));
+  const mk = (name: string, pick: (p: (typeof per)[number]) => Num, tipf?: (p: (typeof per)[number]) => string, kind: ChangeKind = "flow"): BarItem[] => {
+    const pc = periodChanges({ labels: per.map((p) => p.y), vals: per.map(pick), mode: "year", kind, money: (v) => full(v, cur) as string });
+    return per.map((p, i) => ({
+      label: p.y, v: pick(p), valueText: pick(p) !== null ? (full(pick(p), cur) as string) : undefined,
+      lines: p.y === "TTM" ? [TTM_NOTE] : pc.lines[i], formula: tipf && pick(p) !== null ? tipf(p) : undefined,
+      tip: tipf ? tipf(p) : `${name} ${p.y}: ${pick(p) !== null ? full(pick(p), cur) : "veri yok"}`,
+    }));
+  };
   const chips = per.map((p) => ({
     label: p.y,
     value: p.ni !== null && p.cfo !== null && p.ni > 0 ? `${ratio(p.cfo / p.ni)}×` : null,
   }));
   return {
     labels: per.map((p) => p.y),
-    netIncome: mk("Net kâr", (p) => p.ni),
+    netIncome: mk("Net kâr", (p) => p.ni, undefined, "profit"),
     cfo: mk("İşletme nakit akışı", (p) => p.cfo),
     fcf: mk("SNA", (p) => p.fcf, (p) => `${p.y !== "TTM" ? "hesaplanan: işletme nakit akışı − |yatırım harcaması|" : "ratios.fcf (işletme nakit akışı − yatırım harcaması)"} · ${p.y}: ${p.fcf !== null ? full(p.fcf, cur) : "veri yok"}`),
     chips,
@@ -467,10 +617,12 @@ export function dividends(d: StockData, doc: DividendDoc | null | undefined): Di
   const mine = (doc?.items ?? []).filter((i) => i.ticker === d.ticker).sort((a, b) => (a.publishedAt < b.publishedAt ? -1 : a.publishedAt > b.publishedAt ? 1 : 0));
   const nd = (doc?.noDividend ?? []).filter((i) => i.ticker === d.ticker).sort((a, b) => (a.publishedAt < b.publishedAt ? -1 : 1));
   const hasKap = mine.length > 0 || nd.length > 0;
-  const items: BarItem[] = d.annual.slice(-5).map((a) => {
-    const v = nv(a, "dividends_paid");
-    const abs = v !== null ? Math.abs(v) : null;
-    return { label: String(a.date).slice(0, 4), v: abs, tip: `Ödenen temettü ${String(a.date).slice(0, 4)} (nakit akış tablosu): ${abs !== null ? full(abs, cur) : "veri yok"}` };
+  const ann = d.annual.slice(-5);
+  const absDiv = ann.map((a) => { const v = nv(a, "dividends_paid"); return v !== null ? Math.abs(v) : null; });
+  const dpc = periodChanges({ labels: ann.map((a) => String(a.date).slice(0, 4)), vals: absDiv, mode: "year", kind: "flow", money: (v) => full(v, cur) as string });
+  const items: BarItem[] = ann.map((a, i) => {
+    const abs = absDiv[i];
+    return { label: String(a.date).slice(0, 4), v: abs, lines: dpc.lines[i], valueText: abs !== null ? (full(abs, cur) as string) : undefined, tip: `Ödenen temettü ${String(a.date).slice(0, 4)} (nakit akış tablosu): ${abs !== null ? full(abs, cur) : "veri yok"}` };
   });
   const dpd = d.ttm.dividends_paid ?? null, ni = d.ttm.net_income ?? null;
   return {
