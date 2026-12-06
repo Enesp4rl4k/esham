@@ -8,6 +8,13 @@ export interface FundRow {
   /** Satırın kendi veri zamanı; bot son turda alamadıysa `stale: true` */
   updated_at?: string;
   stale?: boolean;
+  /** YAT = menkul kıymet yatırım fonu, BYF = borsa yatırım fonu (emeklilik fonları kapsam dışı). */
+  fund_type?: "YAT" | "BYF";
+  /** Yalnızca `true` ise `/fon/<KOD>` sayfası ve `funds/<KOD>.json` vardır; liste düzeyi satırlarda fiyat/oynaklık gibi alanlar null'dır. */
+  /** TEFAS'ın verdiği değer: false = TEFAS üzerinden alınıp satılamıyor; null/yok = TEFAS değer vermedi (BYF). Tahmin edilmez. */
+  tefas_open?: boolean | null;
+  detail?: boolean;
+  detail_at?: string | null;
   code: string;
   name: string;
   category: string;
@@ -37,6 +44,9 @@ export interface FundUniverse {
   updated_at: string;
   source: string;
   count: number;
+  count_by_type?: Record<string, number>;
+  detail_count?: number;
+  detail_top_n?: number;
   category_median_1y: Record<string, number>;
   funds: FundRow[];
 }
@@ -74,6 +84,28 @@ export const fundSlug = (s: string) => fold(s).replace(/[^a-z0-9]+/g, "-").repla
 
 export const MIN_CATEGORY_FUNDS = 3;
 
+/** Ayrıntı sayfası (ve veri dosyası) yalnızca `detail: true` satırlarda vardır. */
+export const hasDetail = (f: Pick<FundRow, "detail">): boolean => f.detail === true;
+export const detailRows = (funds: FundRow[]): FundRow[] => funds.filter(hasDetail);
+export const NO_DETAIL_HINT = "ayrıntı sayfası yok";
+
+/** TEFAS'ta işlem görmeyen (kapalı) fon: listede kalır, "en iyi/sıralama" listelerine ve kategori medyanına girmez. */
+export const isTefasClosed = (f: Pick<FundRow, "tefas_open">): boolean => f.tefas_open === false;
+export const TEFAS_CLOSED_LABEL = "TEFAS'ta işlem görmüyor";
+export const TEFAS_CLOSED_NOTICE = "Bu fon TEFAS üzerinden alınıp satılamıyor; yalnızca kurucusu/dağıtıcısı aracılığıyla işlem görür.";
+export const BYF_NOTICE = "Borsa yatırım fonu: Borsa İstanbul'da hisse gibi alınıp satılır.";
+
+export type TefasFilter = "" | "acik" | "kapali";
+/** "acik" = TEFAS'ta işlem gören (true), "kapali" = işlem görmeyen (false); değeri olmayan (null) yalnız "Tümü"nde. */
+export function filterByTefas<T extends Pick<FundRow, "tefas_open">>(funds: T[], f: TefasFilter): T[] {
+  if (f === "acik") return funds.filter((x) => x.tefas_open === true);
+  if (f === "kapali") return funds.filter(isTefasClosed);
+  return funds;
+}
+export function tefasCounts(funds: Pick<FundRow, "tefas_open">[]): Record<TefasFilter, number> {
+  return { "": funds.length, acik: funds.filter((x) => x.tefas_open === true).length, kapali: funds.filter(isTefasClosed).length };
+}
+
 export interface FundCategory {
   name: string;
   slug: string;
@@ -103,7 +135,7 @@ export function sortBy(funds: FundRow[], key: keyof FundRow, dir: 1 | -1 = -1): 
 }
 
 export function topBy(funds: FundRow[], key: ReturnKey, n = 10): FundRow[] {
-  return sortBy(funds.filter((f) => f[key] !== null), key, -1).slice(0, n);
+  return sortBy(funds.filter((f) => f[key] !== null && !isTefasClosed(f)), key, -1).slice(0, n);
 }
 
 /** Ortalama ± getiri tablosunda gösterilen dönemler. */

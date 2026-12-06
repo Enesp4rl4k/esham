@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
-import { MIN_CATEGORY_FUNDS, categoryGroups, fmtMoney, fmtPct, fmtSigned, sortBy, topBy } from "@/lib/funds";
+import { MIN_CATEGORY_FUNDS, categoryGroups, fmtMoney, fmtPct, fmtSigned, hasDetail, isTefasClosed, NO_DETAIL_HINT, TEFAS_CLOSED_LABEL, sortBy, topBy } from "@/lib/funds";
 import { loadFundUniverse } from "@/lib/funds-data";
 import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
@@ -44,7 +44,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
 
   const median = u.category_median_1y[c.name];
   const best = topBy(c.funds, "r1y", 1)[0];
-  const worst = sortBy(c.funds.filter((f) => f.r1y !== null), "r1y", 1)[0];
+  const worst = sortBy(c.funds.filter((f) => f.r1y !== null && !isTefasClosed(f)), "r1y", 1)[0];
   const rows = sortBy(c.funds, "r1y", -1);
 
   return (
@@ -57,7 +57,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       <header className="mb-6 max-w-3xl">
         <h1 className="text-3xl md:text-4xl font-display font-bold mb-3">{c.name} fonları</h1>
         <p className="text-sm text-zinc-300 leading-relaxed">
-          Esham&apos;ın izlediği en büyük fonlar arasında {c.funds.length} {c.name.toLocaleLowerCase("tr")} fonu var.
+          TEFAS&apos;ta listelenen fonlar arasında {c.funds.length} {c.name.toLocaleLowerCase("tr")} fonu var.
           {median !== undefined && ` Bu fonların medyan 1 yıllık getirisi ${fmtPct(median)}.`}
           {best && worst && best.code !== worst.code && ` Son 1 yılda en yüksek getiriyi ${best.code} (${fmtPct(best.r1y)}), en düşük getiriyi ${worst.code} (${fmtPct(worst.r1y)}) sağladı.`}{" "}
           Sıralama geçmiş getiriye göredir ve fon önerisi değildir; getiri, risk ve ücret birlikte değerlendirilmelidir.
@@ -87,9 +87,14 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
               <tr key={f.code} className="hover:bg-zinc-900/50">
                 <td className="px-3 py-2 text-zinc-400 tabular-nums">{i + 1}</td>
                 <td className="px-3 py-2 min-w-[14rem]">
-                  <Link href={`/fon/${f.code}`} className="font-mono font-bold text-white hover:text-amber-300">{f.code}</Link>
+                  {hasDetail(f) ? (
+                    <Link href={`/fon/${f.code}`} className="font-mono font-bold text-white hover:text-amber-300">{f.code}</Link>
+                  ) : (
+                    <span className="font-mono font-bold text-white">{f.code}</span>
+                  )}
                   {isNitelikli(f) && <span title={accessExplain(f)} aria-label={`Nitelikli yatırımcıya özel. ${accessExplain(f)}`} className="ml-2 px-1.5 py-0.5 rounded border border-zinc-600 text-[11px] text-zinc-200 whitespace-nowrap">Nitelikli</span>}
-                  <span className="block text-xs text-zinc-400 line-clamp-1">{f.name}</span>
+                  {isTefasClosed(f) && <span className="ml-2 px-1.5 py-0.5 rounded border border-zinc-600 text-[11px] text-zinc-200 whitespace-nowrap">{TEFAS_CLOSED_LABEL}</span>}
+                  <span className="block text-xs text-zinc-400 line-clamp-1">{f.name}{!hasDetail(f) && ` · ${NO_DETAIL_HINT}`}</span>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{fmtSigned(f.r1y)}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums text-zinc-200">{fmtPct(f.real_1y)}</td>

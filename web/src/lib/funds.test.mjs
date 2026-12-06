@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtSigned, riskLabel } from "./funds.ts";
+import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, hasDetail, detailRows, NO_DETAIL_HINT, isTefasClosed, filterByTefas, tefasCounts, TEFAS_CLOSED_LABEL, TEFAS_CLOSED_NOTICE, BYF_NOTICE } from "./funds.ts";
+import fs from "node:fs";
 import { loadFund } from "./funds-data.ts";
 
 const row = (o) => ({ code: "X", name: "X", category: "Hisse Senedi", risk: 6, price: 1, daily: 0, aum: 1e9, investors: 1, fee: 2, as_of: "2026-11-20",
@@ -57,4 +58,88 @@ test("describeFund eksik veriyi yazmaz", () => {
 test("loadFund geçersiz kodu reddeder (yol gezintisi)", () => {
   assert.equal(loadFund("../universe"), null);
   assert.equal(loadFund(""), null);
+});
+
+// ---- liste düzeyi (ayrıntı sayfası olmayan) fonlar: yalnızca sentetik satırlar
+const listOnly = (o) => row({ detail: false, fund_type: "YAT", price: null, daily: null, investors: null, as_of: null, real_1y: null, vol: null, mdd: null, sharpe: null, ...o });
+
+test("yalnızca detail:true satırların ayrıntı sayfası vardır (bayrağı olmayan eski satır da dahil değil)", () => {
+  const f = [row({ code: "A", detail: true }), listOnly({ code: "B" }), row({ code: "C" })];
+  assert.deepEqual(detailRows(f).map((x) => x.code), ["A"]);
+  assert.equal(hasDetail(listOnly({})), false);
+  assert.equal(NO_DETAIL_HINT, "ayrıntı sayfası yok");
+});
+
+test("liste düzeyi satırlar sıralanır, gruplanır ve boş alanlar NaN yazdırmaz", () => {
+  const f = [listOnly({ code: "A", r1y: 5, aum: 10 }), listOnly({ code: "B", r1y: null, aum: null, vol: null }), row({ code: "C", detail: true, r1y: 20, vol: 3 })];
+  assert.deepEqual(sortBy(f, "vol", -1).map((x) => x.code), ["C", "A", "B"]);
+  assert.deepEqual(sortBy(f, "aum", -1).map((x) => x.code), ["C", "A", "B"]);
+  assert.deepEqual(topBy(f, "r1y", 5).map((x) => x.code), ["C", "A"]);
+  assert.equal(categoryGroups(f)[0].funds.length, 3);
+  for (const k of ["price", "vol", "mdd", "sharpe", "real_1y", "investors", "aum"]) {
+    const out = [fmtPct(f[1][k]), fmtMoney(f[1][k]), fmtPrice(f[1][k]), fmtSigned(f[1][k])].join(" ");
+    assert.doesNotMatch(out, /NaN|undefined|null/);
+  }
+});
+
+test("kaynak: ayrıntı sayfası/yol/site haritası yalnızca detail satırlardan üretilir", () => {
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
+  assert.match(read("./funds-data.ts"), /getFundCodes.*detail === true/);
+  assert.match(read("../app/sitemap.ts"), /detailRows\(fu\.funds\)\.map\(\(f\) => \(\{ url: `\$\{SITE_URL\}\/fon\//);
+  assert.match(read("../components/FundScreener.tsx"), /hasDetail\(f\) \?/);
+  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /hasDetail\(f\) \?/);
+  assert.match(read("../app/fon/[kod]/page.tsx"), /detailRows\(u\.funds\)/);
+});
+
+test("erişim sınıflaması liste düzeyi satırlar için de çalışır (ad + kategori yeterli)", async () => {
+  const { fundAccess, accessCounts } = await import("./fund-access.ts");
+  const rows = [listOnly({ code: "S1", category: "Serbest", name: "X SERBEST FON" }), listOnly({ code: "H1", category: "Hisse Senedi", name: "Y HİSSE FONU" }),
+    listOnly({ code: "S2", category: "Değişken", name: "Z SERBEST (DÖVİZ) ÖZEL FON" })];
+  assert.deepEqual(rows.map(fundAccess), ["nitelikli", "genel", "nitelikli"]);
+  assert.deepEqual(accessCounts(rows), { all: 3, nitelikli: 2, genel: 1 });
+});
+
+test("kaynak: ayrıntı sayfası olmayan fona /fon/<kod> bağlantısı yazılmaz (statik dışa aktarımda 404 olurdu)", () => {
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
+  for (const p of ["../components/FundScreener.tsx", "../app/fonlar/kategori/[slug]/page.tsx", "../app/fonlar/page.tsx"]) {
+    const lines = read(p).split("\n");
+    lines.forEach((ln, i) => {
+      if (!/href=\{`\/fon\/\$\{/.test(ln)) return;
+      const ctx = lines.slice(Math.max(0, i - 3), i).join("\n");
+      assert.match(ctx, /hasDetail\(/, `${p}:${i + 1} hasDetail koruması yok`);
+    });
+  }
+  const page = read("../app/fon/[kod]/page.tsx");
+  const peerLine = page.split("\n").findIndex((l) => l.includes("/fon/${p.code}"));
+  assert.ok(peerLine > 0 && /detailRows\(u\.funds\)/.test(page));
+});
+
+// ---- TEFAS'ta işlem görmeyen (kapalı) fonlar: yalnız sentetik satırlar
+test("TEFAS filtresi: acik/kapali/tümü ve sayılar; null (BYF) yalnız Tümü'nde", () => {
+  const f = [row({ code: "A", tefas_open: true }), row({ code: "B", tefas_open: false }), row({ code: "C", tefas_open: null, fund_type: "BYF" }), row({ code: "D" })];
+  assert.deepEqual(filterByTefas(f, "acik").map((x) => x.code), ["A"]);
+  assert.deepEqual(filterByTefas(f, "kapali").map((x) => x.code), ["B"]);
+  assert.equal(filterByTefas(f, "").length, 4);
+  assert.deepEqual(tefasCounts(f), { "": 4, acik: 1, kapali: 1 });
+  assert.equal(isTefasClosed(f[2]), false);
+});
+
+test("kapalı fon en iyi/sıralama listelerine girmez ama ana tabloda (sortBy) ve kategori gruplarında kalır", () => {
+  const f = [row({ code: "A", r1y: 10, tefas_open: true }), row({ code: "B", r1y: 99, tefas_open: false }), row({ code: "C", r1y: 5, tefas_open: null })];
+  assert.deepEqual(topBy(f, "r1y", 5).map((x) => x.code), ["A", "C"]);
+  assert.deepEqual(sortBy(f, "r1y", -1).map((x) => x.code), ["B", "A", "C"]);
+  assert.equal(categoryGroups(f)[0].funds.length, 3);
+});
+
+test("metinler nötr; rozet/bildirim kaynakta bağlı", () => {
+  assert.equal(TEFAS_CLOSED_LABEL, "TEFAS'ta işlem görmüyor");
+  assert.match(TEFAS_CLOSED_NOTICE, /alınıp satılamıyor/);
+  assert.doesNotMatch(`${TEFAS_CLOSED_NOTICE} ${BYF_NOTICE}`, /öneriyoruz|tavsiye|satın al|fırsat/i);
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
+  assert.match(read("../components/FundScreener.tsx"), /isTefasClosed\(f\) && .*data-tefas-closed/);
+  assert.match(read("../components/FundScreener.tsx"), /params\.get\("tefas"\)/);
+  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /isTefasClosed\(f\) && /);
+  const page = read("../app/fon/[kod]/page.tsx");
+  assert.match(page, /isTefasClosed\(listRow\)/);
+  assert.match(page, /listRow\?\.fund_type === "BYF"/);
 });

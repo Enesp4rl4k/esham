@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
-import { PERIODS, categoryGroups, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
+import { BYF_NOTICE, PERIODS, TEFAS_CLOSED_NOTICE, categoryGroups, detailRows, isTefasClosed, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
 import { getFundCodes, loadFund, loadFundUniverse } from "@/lib/funds-data";
 import { PriceChart, type ChartRange } from "@/components/PriceChart";
 import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
@@ -59,8 +59,9 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
   if (!f) notFound();
 
   const u = loadFundUniverse();
-  const peers = u ? topBy(u.funds.filter((x) => x.category === f.category && x.code !== f.code), "r1y", 5) : [];
+  const peers = u ? topBy(detailRows(u.funds).filter((x) => x.category === f.category && x.code !== f.code), "r1y", 5) : [];
   const catSlug = u ? categoryGroups(u.funds).find((c) => c.name === f.category)?.slug : undefined;
+  const listRow = u?.funds.find((x) => x.code === f.code);
   const paragraphs = describeFund(f);
   const medianByPeriod = f.category_median_1y;
 
@@ -120,6 +121,12 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
             <p className="font-medium">{NITELIKLI_LINE}</p>
             <p className="text-xs text-zinc-400 mt-1">{NITELIKLI_WHO} {accessExplain(f)}</p>
           </div>
+        )}
+        {listRow && isTefasClosed(listRow) && (
+          <p className="mt-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-3 text-sm text-zinc-200 max-w-3xl" data-tefas-closed-notice>{TEFAS_CLOSED_NOTICE}</p>
+        )}
+        {listRow?.fund_type === "BYF" && (
+          <p className="mt-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-3 text-sm text-zinc-200 max-w-3xl" data-byf-notice>{BYF_NOTICE}</p>
         )}
         {f.as_of && <p className="text-xs text-zinc-400 mt-2">Son fiyat tarihi: {new Date(f.as_of).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}</p>}
       </header>

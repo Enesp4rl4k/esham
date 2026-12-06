@@ -17,7 +17,7 @@ from typing import Any
 import requests
 
 from ..config import get_logger
-from ..freshness import FILE_STALE_HOURS, FUND_ROW_STALE_HOURS, STOCK_ROW_STALE_HOURS
+from ..freshness import FILE_STALE_HOURS, FUND_DETAIL_STALE_HOURS, FUND_ROW_STALE_HOURS, STOCK_ROW_STALE_HOURS, oldest_fund_detail
 
 log = get_logger(__name__)
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,6 +53,7 @@ def evaluate(
     offline: bool = False,
     funds_updated: datetime | None = None,
     check_funds: bool = False,
+    fund_detail_oldest: datetime | None = None,
 ) -> list[Check]:
     checks: list[Check] = []
 
@@ -69,6 +70,8 @@ def evaluate(
     fresh("Hisse verisi (universe.json) tazeliği", universe_updated, FILE_STALE_HOURS)
     if check_funds:  # fon verisi henüz hiç üretilmediyse (eski depo/ilk kurulum) alarm verme
         fresh("Fon verisi (universe-funds.json) tazeliği", funds_updated, FUND_ROW_STALE_HOURS)
+        if fund_detail_oldest is not None:  # ayrıntı dosyaları döner: liste taze olsa da en yaşlı ayrıntı ayrıca ölçülür
+            fresh("Fon ayrıntı dosyaları (dönen) tazeliği", fund_detail_oldest, FUND_DETAIL_STALE_HOURS)
 
     if offline:
         checks.append(Check("Canlı site erişimi", True, "atlandı (--offline)"))
@@ -118,8 +121,11 @@ def run_health(site: str, offline: bool = False, now: datetime | None = None) ->
     except (OSError, ValueError):
         universe = None
     funds_path = DATA / "universe-funds.json"
+    detail_oldest: datetime | None = None
     try:
-        funds = _parse(_read_json(funds_path).get("updated_at")) if funds_path.exists() else None
+        fdoc = _read_json(funds_path) if funds_path.exists() else None
+        funds = _parse(fdoc.get("updated_at")) if fdoc else None
+        detail_oldest = oldest_fund_detail(fdoc.get("funds", [])) if fdoc else None
     except (OSError, ValueError):
         funds = None
     try:
@@ -142,7 +148,8 @@ def run_health(site: str, offline: bool = False, now: datetime | None = None) ->
                 prod_has = requests.get(f"{site.rstrip('/')}/rapor/{slug}", timeout=20, headers={"User-Agent": "esham-health/1.0"}).status_code == 200
             except requests.RequestException:
                 prod_has = None
-    return evaluate(now, newest, universe, ticker, status, prod_has, offline=offline, funds_updated=funds, check_funds=funds_path.exists())
+    return evaluate(now, newest, universe, ticker, status, prod_has, offline=offline, funds_updated=funds, check_funds=funds_path.exists(),
+                    fund_detail_oldest=detail_oldest)
 
 
 def report(checks: list[Check]) -> int:

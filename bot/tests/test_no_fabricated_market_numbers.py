@@ -259,11 +259,24 @@ def _top_level_data_files():
     return sorted(p for p in DATA_DIR.glob("*.json"))
 
 
+#: Kaynağından satır satır çekilen toplu tablolar (binlerce gerçek fon/hisse değeri). Uydurma sayılar eskiden yalnızca
+#: piyasa/makro dosyalarına (VİOP baz farkı, CDS, kur, Brent…) gömülmüştü, bu tablolara hiç girmedi; satırlardaki gerçek bir
+#: değerin (ör. bir fonun 254,0 getirisi) uydurma sayıyla tesadüfen eşit olması ihlal değildir. Satır dizileri atlanır,
+#: dosya düzeyindeki alanlar yine taranır.
+ROW_TABLE_KEYS = {"universe-funds.json": ("funds",), "universe.json": ("stocks",)}
+
+
+def _scannable(name, doc):
+    skip = ROW_TABLE_KEYS.get(name, ())
+    return {k: v for k, v in doc.items() if k not in skip} if skip and isinstance(doc, dict) else doc
+
+
 def test_committed_data_files_contain_no_known_fabricated_numbers():
     """Eskiden elle gömülmüş sayılar (VİOP baz farkı, CDS, rezerv, kur çiftleri) veri dosyalarına geri dönmesin."""
     bad = {}
     for p in _top_level_data_files():
-        hit = set(FABRICATED) & set(_all_numbers(json.loads(p.read_text(encoding="utf-8"))))
+        doc = _scannable(p.name, json.loads(p.read_text(encoding="utf-8")))
+        hit = set(FABRICATED) & set(_all_numbers(doc))
         if hit:
             bad[p.name] = sorted(hit)
     assert not bad, bad
@@ -326,3 +339,10 @@ def test_every_corrected_report_is_listed_and_carries_the_visible_correction_not
         assert rep["slug"] == c["slug"]
         assert rep["body"].rstrip().endswith(note), c["file"]  # sayfada görünür (gövde metni), kod yorumu değil
         assert "Et-Yem Paritesi" not in rep["body"]
+
+
+def test_row_tables_are_skipped_but_other_files_and_file_level_fields_are_still_scanned():
+    doc = {"updated_at": "x", "count": 254.0, "funds": [{"code": "A", "aum": 254.0, "r1y": 158.4}]}
+    assert set(_all_numbers(_scannable("universe-funds.json", doc))) == {254.0}  # dosya düzeyi alan hâlâ taranır
+    assert 158.4 not in set(_all_numbers(_scannable("universe-funds.json", doc)))
+    assert 158.4 in set(_all_numbers(_scannable("viop-basis.json", doc)))  # başka dosyada satır olsa da taranır

@@ -340,8 +340,9 @@ def _cmd_stocks(args: argparse.Namespace) -> None:
 def _cmd_funds(args: argparse.Namespace) -> None:
     from .jobs.publish_funds import run_funds
 
-    n = run_funds(limit=args.limit, codes=args.codes, min_interval=args.interval)
-    print(f"{n} fon için veri yazıldı.")
+    n = run_funds(limit=args.limit, codes=args.codes, min_interval=args.interval, top_n=args.top_n,
+                  budget_seconds=args.budget_seconds)
+    print(f"{n} fon satırı yazıldı.")
     if n == 0:
         sys.exit(1)
 
@@ -578,7 +579,10 @@ def build_parser() -> argparse.ArgumentParser:
     st.set_defaults(func=_cmd_stocks)
 
     fd = sub.add_parser("funds", help="TEFAS fonları (web/public/data/funds + universe-funds.json) üret")
-    fd.add_argument("--limit", type=int, default=200, help="En büyük kaç fon (varsayılan 200, üst sınır 2000)")
+    fd.add_argument("--limit", type=int, default=200, help="Koşu başına en çok kaç fonun AYRINTISI yenilenir (en eskiden; fon başına 2 istek). "
+                    "Liste satırları her koşuda TÜM fonlar için tazelenir")
+    fd.add_argument("--top-n", type=int, default=None, help="Ayrıntı sayfası olan fon sayısı (portföy büyüklüğüne göre ilk N; varsayılan publish_funds.DETAIL_TOP_N)")
+    fd.add_argument("--budget-seconds", type=float, default=None, help="Ayrıntı döngüsü süre bütçesi (sn; --codes yoksa varsayılan 840; 0 = sınırsız)")
     fd.add_argument("--codes", nargs="*", help="Sadece bu fon kodları (mevcut evreni bozmaz)")
     fd.add_argument("--interval", type=float, default=0.4, help="İstekler arası saniye (TEFAS hız sınırı için)")
     fd.set_defaults(func=_cmd_funds)

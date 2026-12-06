@@ -119,7 +119,8 @@ def normalize_return_row(row: dict[str, Any]) -> dict[str, Any]:
         "code": str(row["fonKodu"]).upper(),
         "name": str(row.get("fonUnvan") or "").strip(),
         "category": str(row.get("fonTurAciklama") or "").replace(" Şemsiye Fonu", "").strip() or "Diğer",
-        "tradable": bool(row.get("tefasDurum", True)),
+        # True/False: TEFAS'ın verdiği değer (False = TEFAS üzerinden alınıp satılamıyor); null (BYF): TEFAS değer vermedi, tahmin edilmez
+        "tefas_open": row["tefasDurum"] if isinstance(row.get("tefasDurum"), bool) else None,
         "risk": int(r) if (r := _num(row.get("riskDegeri"))) else None,
         "returns": {
             "1m": _num(row.get("getiri1a")), "3m": _num(row.get("getiri3a")), "6m": _num(row.get("getiri6a")),
@@ -222,7 +223,7 @@ def fetch_return_table(client: TefasClient, fund_type: str = "YAT") -> list[dict
         "bitTarih": None, "calismaTipi": 2, "getiriOrani": "1",
     }
     rows = [normalize_return_row(r) for r in client.post("fonGetiriBazliBilgiGetir", body) if r.get("fonKodu")]
-    return [r for r in rows if r["tradable"]]
+    return [{**r, "fund_type": fund_type} for r in rows]  # TEFAS'ta işlem görmeyen fonlar da kalır (``tefas_open``=False)
 
 
 def fetch_sizes(client: TefasClient, fund_type: str = "YAT", lookback_days: int = 7) -> dict[str, dict[str, float | None]]:
