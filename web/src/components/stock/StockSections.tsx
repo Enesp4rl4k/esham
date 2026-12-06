@@ -19,7 +19,7 @@ function QuarterlyCard({ d }: { d: StockData }) {
   const cur = currencyLabel(d);
   const revName = d.financial ? "Hasılat" : "Satışlar";
   const note =
-    "mr = milyar, mn = milyon " + cur + ". Alt satır: aynı çeyreğin bir önceki yıla göre değişimi (KAP verisindeki growth_pct); önceki yıl verisi olmayan çeyrekte gösterilmez. " +
+    "mr = milyar, mn = milyon " + cur + ". Alt satırlar: yıllık = aynı çeyreğin bir önceki yıla göre değişimi (KAP verisindeki growth_pct; yoksa serideki değerlerden hesaplanır), çeyreklik = bir önceki çeyreğe göre (serideki değerlerden hesaplanır). Karşılaştırma dönemi seride yoksa, önceki dönem ≤ 0 ise ya da kâr/zarar işaret değiştiyse yüzde gösterilmez (—; işaret değişimi imleç/dokunma ipucunda sözcükle yazılır). " +
     (d.financial ? "" : "FAVÖK = çeyreklik FAVÖK marjı × çeyreklik satışlar (hesaplanan); KAP’tan doğrudan çeyreklik FAVÖK tutarı gelmiyor.");
   return (
     <StockCard id="ceyreklik" title={"Çeyreklik " + (d.financial ? "hasılat / net kâr" : "satışlar / FAVÖK / net kâr")} sub="Son 6 çeyrek, tek çeyreklik tutarlar (kümülatif değil)" span={3}>
@@ -56,7 +56,7 @@ function AnnualCard({ d }: { d: StockData }) {
         </Figure>
       </div>
       <Note>
-        Alt satır: bir önceki yıla göre değişim. Veri olmayan yıl boş bırakıldı, tahmin edilmedi.
+        Alt satır (yıllık): bir önceki yıla göre değişim; önceki yıl ≤ 0 ya da kâr/zarar işaret değiştirdiyse yüzde yerine — (ipucunda sözcükle). Veri olmayan yıl boş bırakıldı, tahmin edilmedi.
         {a.cagr !== null && ` 3 yıllık hasılat bileşik büyüme (CAGR): ${pct(a.cagr)} (veride hazır).`}
       </Note>
     </StockCard>
@@ -118,13 +118,13 @@ function BandCard({ d, prices }: { d: StockData; prices: Price[] | null }) {
 
 function MarginCard({ d }: { d: StockData }) {
   const m = margins(d);
-  const part = (title: string, series: typeof m.yearSeries, labels: string[]) => {
+  const part = (title: string, series: typeof m.yearSeries, labels: string[], period: "year" | "quarter") => {
     const have = series.filter(seriesHas);
     if (!have.length) return <Figure caption={title}><Empty reason="marj verisi yok" /></Figure>;
     return (
       <figure>
         <figcaption>{title}</figcaption>
-        <LineChart series={have} labels={labels} caption={title} labelPoints={have.length === 1} legend table />
+        <LineChart series={have} labels={labels} caption={title} labelPoints={have.length === 1} legend table period={period} />
       </figure>
     );
   };
@@ -133,8 +133,8 @@ function MarginCard({ d }: { d: StockData }) {
   return (
     <StockCard id="karlilik" title="Kârlılık trendi" span={2}>
       <Inner>
-        {part("Yıllık (5 yıl)", m.yearSeries, m.yearLabels)}
-        {part("Çeyreklik (6 çeyrek, tek çeyrek marjı)", m.quarterSeries, m.quarterLabels)}
+        {part("Yıllık (5 yıl)", m.yearSeries, m.yearLabels, "year")}
+        {part("Çeyreklik (6 çeyrek, tek çeyrek marjı)", m.quarterSeries, m.quarterLabels, "quarter")}
       </Inner>
       <Note>Marjlar yüzde (%). Çizgi/işaret şekilleri farklıdır (● ■ ▲), renge bağımlı okuma gerekmez. Boş dönemde çizgi kırılır.{ex}</Note>
     </StockCard>
@@ -153,7 +153,7 @@ function CapitalCard({ d }: { d: StockData }) {
         {c.roeRoaSeries.length ? (
           <figure>
             <figcaption>Yıllık ROE / ROA</figcaption>
-            <LineChart series={c.roeRoaSeries} labels={c.yearLabels} caption="Yıllık ROE ve ROA" legend />
+            <LineChart series={c.roeRoaSeries} labels={c.yearLabels} caption="Yıllık ROE ve ROA" legend period="year" />
           </figure>
         ) : <Empty reason="yıllık ROE/ROA yok" />}
       </Inner>
@@ -186,7 +186,7 @@ function DebtCard({ d }: { d: StockData }) {
       <StockCard id="borc" title={`Sermaye yapısı (${financeNoun(d)})`}>
         <div className="tiles">{x.tiles.map((t) => <Tile key={t.k} {...t} />)}</div>
         <Figure caption="Çeyreklik yükümlülük / aktif (kaynakta “leverage”)">
-          {s.some(seriesHas) ? <LineChart series={s} labels={x.quarterLabels} caption="Çeyreklik yükümlülük / aktif" labelPoints /> : <Empty reason="çeyreklik kaldıraç yok" />}
+          {s.some(seriesHas) ? <LineChart series={s} labels={x.quarterLabels} caption="Çeyreklik yükümlülük / aktif" labelPoints period="quarter" /> : <Empty reason="çeyreklik kaldıraç yok" />}
         </Figure>
         <Note>{isBank(d) ? "Banka" : "Finansal şirket"} için net borç/FAVÖK, faiz karşılama ve cari oran uygulanmaz.</Note>
       </StockCard>

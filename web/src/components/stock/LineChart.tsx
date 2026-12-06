@@ -1,4 +1,5 @@
-import { num, type LineSeries, pct } from "@/lib/stock-page";
+import { num, type LineSeries, pct, periodRefs, ppChange } from "@/lib/stock-page";
+import { ChartOverlay, type OvPoint } from "./ChartOverlay";
 import { SrTable } from "./ui";
 
 function niceStep(rng: number, target = 4): number {
@@ -52,9 +53,11 @@ export function MiniTable({ series, labels, fmt = (v: number) => num(v, 1) ?? ""
  * `table`: true ise görünür özet tablo eklenir; false ise gizli (ekran okuyucu) tablo.
  */
 export function LineChart({
-  series, labels, caption, W = 360, H = 200, labelPoints = false, fmt = (v: number) => pct(v, 1) ?? "", table = false, legend = false,
+  series, labels, caption, W = 360, H = 200, labelPoints = false, fmt = (v: number) => pct(v, 1) ?? "", table = false, legend = false, period,
 }: {
   series: LineSeries[]; labels: string[]; caption: string; W?: number; H?: number; labelPoints?: boolean; fmt?: (v: number) => string; table?: boolean; legend?: boolean;
+  /** Etiketler yıl ("2025") ya da çeyrek ("2025/6") ise ipucunda puan değişimi (önceki yıl / önceki çeyrek) gösterilir */
+  period?: "year" | "quarter";
 }) {
   const allv = series.flatMap((s) => s.vals).filter((v): v is number => v !== null);
   if (!allv.length) return null;
@@ -70,9 +73,40 @@ export function LineChart({
   const Y = (v: number) => T + ((t1 - v) / (t1 - t0)) * (H - T - B);
   const ticks: number[] = [];
   for (let tv = t0, k = 0; tv <= t1 + step * 1e-6 && k <= 12; tv += step, k++) ticks.push(tv);
+  // Etkileşim: her etiket (dönem) bir sütun; ipucu o dönemde tüm serilerin değerini ve puan değişimini gösterir.
+  const refs = period ? periodRefs(labels, period) : null;
+  const colW = cnt > 1 ? (W - L - R) / (cnt - 1) : W - L - R;
+  const exact = (v: number) => pct(v, 2) ?? "";
+  const points: OvPoint[] = labels.map((lab, i) => {
+    const rows: string[] = [];
+    const hl: OvPoint["hl"] = [["l", X(i), T, H - B]];
+    let top = H - B;
+    for (const s of series) {
+      const v = s.vals[i];
+      if (v === null) { rows.push(`${s.name}: veri yok`); continue; }
+      rows.push(`${s.name}: ${exact(v)}`);
+      hl.push(["c", X(i), Y(v), 7]);
+      top = Math.min(top, Y(v));
+      if (refs) {
+        const cmp = (name: string, idx: number | null, bl: string | null) => {
+          const pv = idx !== null ? s.vals[idx] : null;
+          const c = ppChange(v, pv);
+          rows.push(`  ${name} (${bl ?? "?"}${pv !== null ? `: ${exact(pv)}` : ""}): ${c.text ?? `— (${idx === null ? "bu seride yok" : "veri yok"})`}`);
+        };
+        cmp(period === "quarter" ? "Geçen yılın aynı çeyreği" : "Önceki yıl", refs[i].yoy.idx, refs[i].yoy.label);
+        if (period === "quarter") cmp("Önceki çeyrek", refs[i].qoq.idx, refs[i].qoq.label);
+      }
+    }
+    return {
+      x: X(i), ay: top - 12, hit: [X(i) - colW / 2, 0, colW, H], title: lab, rows,
+      note: refs ? "değişim = puan farkı (oranlar zaten %)" : undefined,
+      aria: `${lab}: ${rows.map((r) => r.trim()).join("; ")}`, hl,
+    };
+  });
   return (
     <>
       {legend && <Legend series={series} />}
+      <div className="cf">
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" aria-hidden="true" focusable="false">
         {ticks.map((tv, k) => {
           const yy = Y(tv);
@@ -106,6 +140,8 @@ export function LineChart({
           );
         })}
       </svg>
+      <ChartOverlay W={W} H={H} caption={caption} points={points} />
+      </div>
       {table ? <MiniTable series={series} labels={labels} fmt={(v) => num(v, 1) ?? ""} /> : (
         <SrTable caption={caption} head={["Seri", ...labels]} rows={series.map((s) => [s.name, ...s.vals.map((v) => (v === null ? "veri yok" : fmt(v)))])} />
       )}

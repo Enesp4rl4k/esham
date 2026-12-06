@@ -1,4 +1,5 @@
 import { dmy, num, ratio, splitSegments, type BandSeries } from "@/lib/stock-page";
+import { ChartOverlay, type ScanData } from "./ChartOverlay";
 import { SrTable } from "./ui";
 
 const W = 360, H = 190, L = 40, R = 92, T = 14, B = 26;
@@ -22,8 +23,14 @@ export function BandChart({ s }: { s: BandSeries }) {
   // Etiketler üstten alta en az 12 px arayla yerleşir (çizgi konumu değişmez, yalnızca yazı kayar).
   let prevY = -Infinity;
   const labelY = refs.map(([, v]) => { const y = Math.max(Y(v) + 3.5, prevY + 12); prevY = y; return y; });
+  const scan: ScanData = {
+    plot: [L, 0, W - L - R, H], name: s.name, median,
+    xs: pts.map((p) => Number(X(p.date).toFixed(1))), ys: pts.map((p) => Number(Y(p.value).toFixed(1))),
+    dates: pts.map((p) => p.date), vals: pts.map((p) => Number(p.value.toFixed(4))), guide: [T, H - B],
+  };
   return (
     <>
+      <div className="cf">
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" aria-hidden="true" focusable="false">
         {refs.map(([lab, v, cls], k) => (
           <g key={lab}>
@@ -39,6 +46,8 @@ export function BandChart({ s }: { s: BandSeries }) {
         })}
         <text x={L} y={H - 8} textAnchor="start" className="tm" fontSize={10}>{dmy(pts[0].date)}</text>
       </svg>
+      <ChartOverlay W={W} H={H} caption={`${s.name} geçmişi`} scan={scan} />
+      </div>
       <SrTable
         caption={`${s.name} geçmişi (haftalık, hesaplanan)`}
         head={["Gösterge", "Değer", "Tarih"]}
