@@ -80,7 +80,7 @@ export function LineChart({
           return (
             <g key={k}>
               <line x1={L} x2={W - R} y1={yy.toFixed(1)} y2={yy.toFixed(1)} className={zero ? "zero" : "gl"} />
-              <text x={L - 6} y={(yy + 3.5).toFixed(1)} textAnchor="end" className="tm" fontSize={10}>{num(tv, 1)}</text>
+              <text x={L - 6} y={(yy + 3.5).toFixed(1)} textAnchor="end" className="tm" fontSize={10}>{num(tv, step < 1 ? 2 : 1)}</text>
             </g>
           );
         })}

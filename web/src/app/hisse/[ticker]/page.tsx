@@ -236,12 +236,12 @@ export default async function TickerPage({
   })();
   const prices = await loadPrices(cleanTicker);
   const navData = await loadNav(cleanTicker);
-  const last52 = prices ? prices.slice(-52).map((p) => p[1]) : [];
-  const headerPrice: number | null = stockRatios?.price ?? (prices ? prices[prices.length - 1][1] : null);
+  const normPrices = normalizePrices(prices ?? []);
+  const last52 = normPrices.slice(-52).map((p) => p[1]);
+  const headerPrice: number | null = stockRatios?.price ?? (normPrices.length ? normPrices[normPrices.length - 1][1] : null);
   const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   // Tasarım kartları için güvenli (null'a düşen) veri modeli; dosya yoksa kartlar hiç çizilmez.
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
-  const normPrices = normalizePrices(prices ?? []);
   const spark = sparkline(normPrices);
 
   const stockRow = universe?.stocks.find((s) => s.ticker === cleanTicker) ?? null;
@@ -274,7 +274,7 @@ export default async function TickerPage({
           {sd ? (
             <div className="sp">
               <div className="sp-grid">
-                <StockGrid d={sd} prices={normPrices} sectorMedian={universe?.sector_median[sd.sector]} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
+                <StockGrid d={sd} prices={normPrices} sectorMedian={universe?.sector_median[sd.sector]} sectorRows={universe?.stocks.filter((x) => x.sector === sd.sector) as unknown as Record<string, unknown>[] | undefined} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
               </div>
             </div>
           ) : (
@@ -506,7 +506,6 @@ export default async function TickerPage({
                 )}
               </div>
               {sd && sd.ratios.market_cap != null && <Stat label="Piyasa değeri" value={`${money(sd.ratios.market_cap)} TL`} tip={`${Math.round(sd.ratios.market_cap).toLocaleString("tr-TR")} TL`} />}
-              {sd && <Stat label="Sektör" value={sd.sector} />}
               {range52 && (
                 <div className="stat" style={{ minWidth: 150 }}>
                   <span>52 hafta (kapanış)</span>

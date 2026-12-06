@@ -5,7 +5,7 @@ export function ChecklistView({ data }: { data: ChecklistData }) {
   return (
     <>
       <p className="score">
-        <b>{data.passed} / {data.measured}</b> ölçülebilen madde sağlandı
+        {data.measured === 0 ? <b>ölçülebilen madde yok</b> : <><b>{data.passed} / {data.measured}</b> ölçülebilen madde sağlandı</>}
         {data.unmeasured > 0 && <span className="mt-note"> · {data.unmeasured} madde ölçülemedi veya uygulanamaz</span>}
       </p>
       <ul className="chk">
@@ -14,7 +14,8 @@ export function ChecklistView({ data }: { data: ChecklistData }) {
             <span className="ico" aria-hidden="true">{c.ok === null ? "–" : c.ok ? "✓" : "✗"}</span>
             <div>
               <b>{c.title}</b>
-              <small>{c.label === "uygulanamaz" ? c.detail : c.detail}</small>
+              <small>{c.detail}</small>
+              {c.note && <small>{c.note}</small>}
             </div>
             <em>{c.label}</em>
           </li>

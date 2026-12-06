@@ -29,22 +29,31 @@ export function num(v: Num | undefined, maxd = 2, mind = 0): string | null {
   const out = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (fp ? "," + fp : "");
   return v < 0 && /[1-9]/.test(out) ? MINUS + out : out;
 }
-export const pct = (v: Num | undefined, d = 1): string | null => (v === null || v === undefined ? null : "%" + num(v, d, d));
+/** Yüzde: eksi önde ve tutarlı ("−%4,56"); yuvarlanınca sıfıra inen değerde eksi yazılmaz. */
+export function pct(v: Num | undefined, d = 1): string | null {
+  if (v === null || v === undefined || !Number.isFinite(v)) return null;
+  const s = num(v, d, d) as string;
+  return s.startsWith(MINUS) ? MINUS + "%" + s.slice(1) : "%" + s;
+}
 export function spct(v: Num | undefined, d = 1): string | null {
-  if (v === null || v === undefined) return null;
-  return v >= 0 ? "+%" + num(v, d, d) : MINUS + "%" + num(Math.abs(v), d, d);
+  if (v === null || v === undefined || !Number.isFinite(v)) return null;
+  const s = num(Math.abs(v), d, d) as string;
+  if (!/[1-9]/.test(s)) return "%" + s;
+  return (v >= 0 ? "+%" : MINUS + "%") + s;
 }
 export const ratio = (v: Num | undefined, d = 2): string | null => (v === null || v === undefined ? null : num(v, d, 1));
 
-/** Büyük tutar: tn / mr / mn (birim TL; ham tam değer ipucunda). */
+/** Büyük tutar: tn / mr / mn (birim TL; ham tam değer ipucunda). Birim, yuvarlanmış değere göre seçilir ("1.000,0 mn" yerine "1,0 mr"). */
 export function money(v: Num | undefined, d = 1): string | null {
   if (v === null || v === undefined || !Number.isFinite(v)) return null;
   const a = Math.abs(v);
-  const sg = v < 0 ? MINUS : "";
-  if (a >= 1e12) return `${sg}${num(a / 1e12, 2, 2)} tn`;
-  if (a >= 1e9) return `${sg}${num(a / 1e9, d, d)} mr`;
-  if (a >= 1e6) return `${sg}${num(a / 1e6, d, d)} mn`;
-  return `${sg}${num(a, 0)}`;
+  const rd = (x: number, dd: number) => Number(x.toFixed(dd));
+  let body: string;
+  if (a >= 1e12 || (a >= 1e9 && rd(a / 1e9, d) >= 1000)) body = `${num(a / 1e12, 2, 2)} tn`;
+  else if (a >= 1e9 || (a >= 1e6 && rd(a / 1e6, d) >= 1000)) body = `${num(a / 1e9, d, d)} mr`;
+  else if (a >= 1e6) body = `${num(a / 1e6, d, d)} mn`;
+  else body = num(a, 0) as string;
+  return (v < 0 && /[1-9]/.test(body) ? MINUS : "") + body;
 }
 export const full = (v: Num | undefined, cur = "TL"): string | null => (v === null || v === undefined ? null : `${num(v, 0)} ${cur}`);
 
@@ -140,16 +149,13 @@ export function normalizePrices(raw: unknown): Price[] {
   return out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
+/** "banka" yalnızca Bankacılık sektöründe; diğer finansal şirketlerde (sigorta, aracı kurum) "finansal şirket". */
+export const isBank = (d: Pick<StockData, "financial" | "sector">) => d.financial && d.sector === "Bankacılık";
+export const financeNoun = (d: Pick<StockData, "financial" | "sector">) => (isBank(d) ? "banka" : "finansal şirket");
+
 /** Tutar birimi: TRY → "TL", diğerleri kendi kodu (ör. EUR). */
 export const currencyLabel = (d: Pick<StockData, "currency">) => (d.currency === "TRY" ? "TL" : d.currency);
 
-const lastNonNull = (rows: Record<string, Num | string>[], key: string): Num => {
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const v = rows[i][key];
-    if (typeof v === "number") return v;
-  }
-  return null;
-};
 const nv = (r: Record<string, Num | string> | undefined, k: string): Num => {
   const v = r?.[k];
   return typeof v === "number" ? v : null;
@@ -229,11 +235,15 @@ export interface MultipleRow {
   hasMedian: boolean;
   /** "sektör medyanının %43,0 altında" gibi; medyan yoksa null */
   statement: string | null;
+  /** Medyanın dayandığı, o sektördeki geçerli değerli şirket sayısı (şirket dahil); bilinmiyorsa null */
+  n: Num;
   /** 0..1 aralığı: şirket ve medyan çubuğunun ortak ölçeğe göre konumu */
   barFrac: number;
   medFrac: number | null;
 }
-export function multiples(d: StockData, sectorMedian: Record<string, number> | null | undefined): MultipleRow[] {
+export const MIN_SECTOR_N = 5;
+/** sectorRows: evrendeki aynı sektör satırları (çarpan anahtarlarıyla); verilirse n sayılır ve n < 5 ise karşılaştırma cümlesi kurulmaz. */
+export function multiples(d: StockData, sectorMedian: Record<string, number> | null | undefined, sectorRows?: Record<string, unknown>[] | null): MultipleRow[] {
   const defs: [string, string, string][] = [["pe", "F/K", "fiyat ÷ net kâr"], ["pb", "PD/DD", "piyasa değeri ÷ özkaynak"]];
   if (!d.financial) {
     defs.push(["ev_ebitda", "FD/FAVÖK", "firma değeri ÷ FAVÖK"], ["ev_sales", "FD/Satış", "firma değeri ÷ satışlar"], ["p_sales", "F/Satış", "piyasa değeri ÷ satışlar"]);
@@ -242,7 +252,8 @@ export function multiples(d: StockData, sectorMedian: Record<string, number> | n
   return defs.map(([key, name, formula]) => {
     const value = n(d.ratios[key]);
     const m = n(med[key]);
-    const base = { key, name, formula, value, median: m, hasMedian: false, statement: null as string | null, barFrac: 0, medFrac: null as number | null };
+    const count = sectorRows ? sectorRows.filter((r) => n(r[key]) !== null).length : null;
+    const base = { key, name, formula, value, median: m, n: count, hasMedian: false, statement: null as string | null, barFrac: 0, medFrac: null as number | null };
     if (value === null) return { ...base, status: "nodata" as const };
     if (value <= 0) return { ...base, status: "negative" as const };
     const hasMedian = m !== null && m > 0;
@@ -250,7 +261,8 @@ export function multiples(d: StockData, sectorMedian: Record<string, number> | n
     let statement: string | null = null;
     if (hasMedian) {
       const diff = (value / (m as number) - 1) * 100;
-      statement = Math.abs(diff) < 0.05 ? "sektör medyanıyla aynı düzeyde" : `sektör medyanının %${num(Math.abs(diff), 1, 1)} ${diff > 0 ? "üstünde" : "altında"}`;
+      if (count !== null && count < MIN_SECTOR_N) statement = `sektörde karşılaştırma için yeterli şirket yok (n = ${count})`;
+      else statement = Math.abs(diff) < 0.05 ? "sektör medyanıyla aynı düzeyde" : `sektör medyanının %${num(Math.abs(diff), 1, 1)} ${diff > 0 ? "üstünde" : "altında"}`;
     }
     return { ...base, status: "ok" as const, hasMedian, statement, barFrac: value / mx, medFrac: hasMedian ? (m as number) / mx : null };
   });
@@ -271,11 +283,16 @@ export function yields(d: StockData): YieldsSection {
   ];
   const omit: YieldsSection["fcfOmitted"] = d.financial ? "bank" : d.isHolding ? "holding" : null;
   if (!omit) items.push({ label: "SNA verimi", v: d.ratios.fcf_yield ?? null, sub: "SNA ÷ PD", tip: "ratios.fcf_yield (serbest nakit akışı ÷ piyasa değeri)" });
-  items.push({ label: "Temettü verimi", v: d.ratios.dividend_yield ?? null, sub: "son 12 ay", tip: "ratios.dividend_yield" });
+  // Verim 0 görünürken TTM'de temettü ödemesi varsa 0 olgu değil, kaynakta verim satırı yok demektir.
+  const dy = d.ratios.dividend_yield ?? null;
+  const paid = d.ttm.dividends_paid ?? null;
+  const dyMissingRow = dy === 0 && paid !== null && paid !== 0;
+  items.push({ label: "Temettü verimi", v: dyMissingRow ? null : dy, sub: "son 12 ay", tip: dyMissingRow ? "ratios.dividend_yield: kaynakta bu hisse için verim satırı yok" : "ratios.dividend_yield" });
   let extra = "";
   const fy = d.ratios.fcf_yield ?? null;
   if (!omit && fy !== null && fy > 50) extra = " Not: SNA verimi olağan dışı yüksek; kaynak kalemleri (işletme nakit akışı, yatırım harcaması) ayrıca kontrol edilmeli.";
-  if (omit === "bank") extra = " Serbest nakit akışı bankalar için uygulanmaz.";
+  if (omit === "bank") extra = ` Serbest nakit akışı ${isBank(d) ? "bankalar" : "finansal şirketler"} için uygulanmaz.`;
+  if (dyMissingRow) extra += " Temettü verimi: kaynakta bu hisse için verim satırı yok (son 12 ayda ödenen temettü var); 0 olarak gösterilmedi.";
   if (omit === "holding") extra = " Serbest nakit akışı verimi holdingler için gösterilmez: konsolide nakit akışı finansal iştirakleri de içerir.";
   return { items, note: "Kazanç verimi hesaplanan: 100 ÷ F/K. SNA = serbest nakit akışı. Çubuklar aynı ölçekte yan yana." + extra, fcfOmitted: omit };
 }
@@ -313,6 +330,8 @@ export interface CapitalReturns {
   yearLabels: string[];
   roeRoaSeries: LineSeries[];
   dupont: null | { netMargin: number; assetTurnover: number; leverage: number; roe: number };
+  /** dupont null ise nedeni */
+  dupontReason: string | null;
 }
 export function capitalReturns(d: StockData): CapitalReturns {
   const R = d.ratios;
@@ -328,11 +347,14 @@ export function capitalReturns(d: StockData): CapitalReturns {
   ] as LineSeries[]).filter(seriesHas);
   const { net_income: ni, revenue: rev, total_assets: ta, equity: eq } = d.ttm;
   let dupont: CapitalReturns["dupont"] = null;
-  if (ni != null && rev && ta && eq) {
+  let dupontReason: string | null = null;
+  if (ni != null && rev != null && ta != null && eq != null && eq > 0 && ta > 0 && rev > 0) {
     const netMargin = ni / rev, assetTurnover = rev / ta, leverage = ta / eq;
     dupont = { netMargin: netMargin * 100, assetTurnover, leverage, roe: netMargin * assetTurnover * leverage * 100 };
   }
-  return { bars, yearLabels: hist.map((h) => String(h.date).slice(0, 4)), roeRoaSeries: series, dupont };
+  else if (eq != null && eq <= 0) dupontReason = "özkaynak ≤ 0; kaldıraç ve ROE anlamsız";
+  else dupontReason = "net kâr, hasılat, aktif veya özkaynak eksik";
+  return { bars, yearLabels: hist.map((h) => String(h.date).slice(0, 4)), roeRoaSeries: series, dupont, dupontReason };
 }
 
 // ------------------------------------------------------------------ 8. borçluluk
@@ -391,7 +413,7 @@ export function cashQuality(d: StockData): CashQuality {
   const cur = currencyLabel(d);
   const per = d.annual.slice(-4).map((a) => {
     const cfo = nv(a, "cfo"), capex = nv(a, "capex");
-    return { y: String(a.date).slice(0, 4), ni: nv(a, "net_income"), cfo, fcf: cfo !== null && capex !== null && capex <= 0 ? cfo + capex : null };
+    return { y: String(a.date).slice(0, 4), ni: nv(a, "net_income"), cfo, fcf: cfo !== null && capex !== null ? cfo - Math.abs(capex) : null };
   });
   per.push({ y: "TTM", ni: d.ttm.net_income ?? null, cfo: d.ttm.cfo ?? null, fcf: d.ratios.fcf ?? null });
   const mk = (name: string, pick: (p: (typeof per)[number]) => Num, tipf?: (p: (typeof per)[number]) => string): BarItem[] =>
@@ -404,7 +426,7 @@ export function cashQuality(d: StockData): CashQuality {
     labels: per.map((p) => p.y),
     netIncome: mk("Net kâr", (p) => p.ni),
     cfo: mk("İşletme nakit akışı", (p) => p.cfo),
-    fcf: mk("SNA", (p) => p.fcf, (p) => `${p.y !== "TTM" ? "hesaplanan: işletme nakit akışı + yatırım harcaması" : "ratios.fcf (işletme nakit akışı − yatırım harcaması)"} · ${p.y}: ${p.fcf !== null ? full(p.fcf, cur) : "veri yok"}`),
+    fcf: mk("SNA", (p) => p.fcf, (p) => `${p.y !== "TTM" ? "hesaplanan: işletme nakit akışı − |yatırım harcaması|" : "ratios.fcf (işletme nakit akışı − yatırım harcaması)"} · ${p.y}: ${p.fcf !== null ? full(p.fcf, cur) : "veri yok"}`),
     chips,
   };
 }
@@ -504,35 +526,39 @@ export function latestBuybackPrograms(doc: BuybackDoc | null | undefined, ticker
 // ------------------------------------------------------------------ 12. kontrol listesi
 /** Holding: konsolide nakit akışı finansal iştirakleri de içerir; nakit akışı maddeleri ölçülmez. */
 export const HOLDING_CASH_NOTE = "holding için uygulanmaz: konsolide nakit akışı finansal iştirakleri de içerir";
-export interface CheckItem { title: string; ok: boolean | null; label: "sağlandı" | "sağlanmadı" | "uygulanamaz" | "veri yok"; detail: string }
+export interface CheckItem { title: string; ok: boolean | null; label: "sağlandı" | "sağlanmadı" | "uygulanamaz" | "veri yok"; detail: string; note?: string }
 export interface Checklist { items: CheckItem[]; measured: number; passed: number; unmeasured: number; fyYear: string }
+export const SHARES_NOTE = "bedelsiz sermaye artırımı da pay sayısını artırır; bu tek başına sulanma anlamına gelmez";
 export function checklist(d: StockData): Checklist {
   const R = d.ratios, T = d.ttm, cur = currencyLabel(d);
   const fy = d.annual[d.annual.length - 1];
   const fyY = fy ? String(fy.date).slice(0, 4) : "son yıl";
+  // Karşılaştırma yalnızca SON mali yıl satırıyla yapılır; o yılın değeri yoksa eski bir yıla düşülmez (etiket ile değer hep aynı yıl).
+  const fyHist = fy ? d.history.find((h) => h.date === fy.date) : undefined;
   const items: CheckItem[] = [];
   const tl = (v: number) => `${money(v)} ${cur}`;
-  const chk = (title: string, a: Num, b: Num, la: string, lb: string, fmt: (v: number) => string, rule: (a: number, b: number) => boolean, na: string | false = false) => {
+  const chk = (title: string, a: Num, b: Num, la: string, lb: string, fmt: (v: number) => string, rule: (a: number, b: number) => boolean, na: string | false = false, note?: string) => {
     if (na) return items.push({ title, ok: null, label: "uygulanamaz", detail: na });
-    if (a === null || b === null) return items.push({ title, ok: null, label: "veri yok", detail: "ölçülemedi — gerekli değerlerden biri kaynakta yok" });
+    if (a === null || b === null) return items.push({ title, ok: null, label: "veri yok", detail: "ölçülemedi — gerekli değerlerden biri kaynakta yok", note });
     const ok = rule(a, b);
-    items.push({ title, ok, label: ok ? "sağlandı" : "sağlanmadı", detail: `${la}: ${fmt(a)}  ·  ${lb}: ${fmt(b)}` });
+    items.push({ title, ok, label: ok ? "sağlandı" : "sağlanmadı", detail: `${la}: ${fmt(a)}  ·  ${lb}: ${fmt(b)}`, note });
   };
   const bank = d.financial;
-  const bankNa: string | false = bank ? "banka için uygulanmaz" : false;
-  const cfNa: string | false = bank ? "banka için uygulanmaz" : d.isHolding ? HOLDING_CASH_NOTE : false;
+  const noun = financeNoun(d);
+  const bankNa: string | false = bank ? `${noun} için uygulanmaz` : false;
+  const cfNa: string | false = bank ? `${noun} için uygulanmaz` : d.isHolding ? HOLDING_CASH_NOTE : false;
   const fyN = (k: string) => nv(fy, k);
   chk("Net kâr pozitif", T.net_income ?? null, 0, "TTM net kâr", "eşik", tl, (a) => a > 0);
   chk("İşletme nakit akışı pozitif", T.cfo ?? null, 0, "TTM işletme nakit akışı", "eşik", tl, (a) => a > 0, cfNa);
   chk("İşletme nakit akışı > net kâr", T.cfo ?? null, T.net_income ?? null, "işletme nak. akışı", "net kâr", tl, (a, b) => a > b, cfNa);
-  chk("ROA yükseliyor", R.roa ?? null, lastNonNull(d.history, "roa"), "TTM ROA", `${fyY} ROA`, (v) => pct(v, 2) as string, (a, b) => a > b);
+  chk("ROA yükseliyor", R.roa ?? null, nv(fyHist, "roa"), "TTM ROA", `${fyY} ROA`, (v) => pct(v, 2) as string, (a, b) => a > b);
   const taT = T.total_assets ?? null, taP = fyN("total_assets");
   const levT = T.total_debt != null && taT ? T.total_debt / taT : null;
   const levP = fyN("total_debt") !== null && taP ? (fyN("total_debt") as number) / taP : null;
   chk("Kaldıraç düşüyor (toplam borç ÷ aktif)", levT, levP, "TTM", fyY, (v) => pct(v * 100, 2) as string, (a, b) => a < b);
-  chk("Cari oran yükseliyor", R.current_ratio ?? null, lastNonNull(d.history, "current_ratio"), "TTM", fyY, (v) => ratio(v) as string, (a, b) => a > b, bankNa);
-  chk("Pay sayısı artmadı", T.shares ?? null, fyN("shares"), "TTM pay", `${fyY} pay`, (v) => num(v, 0) as string, (a, b) => a <= b);
-  chk("Brüt marj yükseliyor", R.gross_margin ?? null, lastNonNull(d.history, "gross_margin"), "TTM", fyY, (v) => pct(v, 2) as string, (a, b) => a > b, bankNa);
+  chk("Cari oran yükseliyor", R.current_ratio ?? null, nv(fyHist, "current_ratio"), "TTM", fyY, (v) => ratio(v) as string, (a, b) => a > b, bankNa);
+  chk("Pay sayısı artmadı", T.shares ?? null, fyN("shares"), "TTM pay", `${fyY} pay`, (v) => num(v, 0) as string, (a, b) => a <= b, false, SHARES_NOTE);
+  chk("Brüt marj yükseliyor", R.gross_margin ?? null, nv(fyHist, "gross_margin"), "TTM", fyY, (v) => pct(v, 2) as string, (a, b) => a > b, bankNa);
   const atT = T.revenue != null && taT ? T.revenue / taT : null;
   const atP = fyN("revenue") !== null && taP ? (fyN("revenue") as number) / taP : null;
   chk("Aktif devir hızı yükseliyor (hasılat ÷ aktif)", atT, atP, "TTM", fyY, (v) => ratio(v, 3) as string, (a, b) => a > b);
@@ -563,10 +589,40 @@ export function fiscalYearAsOf(years: FiscalYear[], t: string, lagDays = REPORT_
   return best;
 }
 
-export interface BandPoint { date: string; value: number }
-export interface BandStats { min: number; median: number; max: number; current: number; currentDate: string; diffPct: number; years: number }
-export interface BandSeries { name: "PD/DD" | "F/K"; points: BandPoint[]; stats: BandStats; sentence: string; formula: string }
-export type HistoricalBand = { status: "ok"; shares: number; sharesSource: "ttm" | "annual"; series: BandSeries[]; note: string } | { status: "veri yok"; reason: string };
+/** fy: o haftanın değerinde kullanılan mali yıl raporunun yılı */
+export interface BandPoint { date: string; value: number; fy: number }
+export interface BandStats { min: number; median: number; max: number; current: number; currentDate: string; diffPct: number; years: number; weeks: number }
+export interface BandSeries {
+  name: "PD/DD" | "F/K";
+  points: BandPoint[];
+  stats: BandStats;
+  sentence: string;
+  /** Başlıktaki/Değerleme kartındaki güncel (TTM) değer, kendi etiketiyle; yoksa null */
+  ttmLabel: string | null;
+  formula: string;
+  /** TMS 29 penceresi dışında bırakılan (FY2023 öncesi rapora dayanan) hafta sayısı */
+  excludedWeeks: number;
+}
+export interface HiddenBand { name: "PD/DD" | "F/K"; reason: string }
+export type HistoricalBand =
+  | { status: "ok"; shares: number; sharesSource: "ttm" | "annual"; series: BandSeries[]; hidden: HiddenBand[]; note: string }
+  | { status: "veri yok"; reason: string };
+
+/** Ardışık iki hafta arası bu günden büyükse çizgi kırılır (boşluk interpolasyonla doldurulmaz). */
+export const BAND_GAP_DAYS = 14;
+/** Noktaları, aralarında BAND_GAP_DAYS'den büyük boşluk olan yerlerden bölerek segmentlere ayırır. */
+export function splitSegments<T extends { date: string }>(pts: T[], gapDays = BAND_GAP_DAYS): T[][] {
+  const out: T[][] = [];
+  for (const p of pts) {
+    const cur = out[out.length - 1];
+    if (cur && (Date.parse(p.date) - Date.parse(cur[cur.length - 1].date)) / 86400000 <= gapDays) cur.push(p);
+    else out.push([p]);
+  }
+  return out;
+}
+
+/** TMS 29 (enflasyon muhasebesi) FY2023 raporlarıyla başladı: öncesi ve sonrası düzeyler karşılaştırılamaz. */
+export const TMS_FROM_YEAR = 2023;
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -574,50 +630,64 @@ const median = (xs: number[]) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-export function bandStats(points: BandPoint[]): BandStats {
+export function bandStats(points: { date: string; value: number }[]): BandStats {
   const vals = points.map((p) => p.value);
   const last = points[points.length - 1];
   const med = median(vals);
   const days = (Date.parse(last.date) - Date.parse(points[0].date)) / 86400000;
-  return { min: Math.min(...vals), median: med, max: Math.max(...vals), current: last.value, currentDate: last.date, diffPct: (last.value / med - 1) * 100, years: days / 365.25 };
+  return { min: Math.min(...vals), median: med, max: Math.max(...vals), current: last.value, currentDate: last.date, diffPct: (last.value / med - 1) * 100, years: days / 365.25, weeks: points.length };
 }
 
 function bandSentence(name: string, s: BandStats): string {
   const yrs = num(s.years, 1, 1);
-  if (Math.abs(s.diffPct) < 0.05) return `Bugünkü ${name} değeri (${ratio(s.current)}), son ${yrs} yılın medyanıyla aynı düzeyde.`;
-  return `Bugünkü ${name} değeri (${ratio(s.current)}), son ${yrs} yılın medyanının (${ratio(s.median)}) %${num(Math.abs(s.diffPct), 1, 1)} ${s.diffPct > 0 ? "üstünde" : "altında"}.`;
+  const span = `son ${yrs} yılın (${s.weeks} hafta)`;
+  if (Math.abs(s.diffPct) < 0.05) return `Son yıllık tabloya göre bugünkü ${name} değeri (${ratio(s.current)}), ${span} medyanıyla aynı düzeyde.`;
+  return `Son yıllık tabloya göre bugünkü ${name} değeri (${ratio(s.current)}), ${span} medyanının (${ratio(s.median)}) %${num(Math.abs(s.diffPct), 1, 1)} ${s.diffPct > 0 ? "üstünde" : "altında"}.`;
 }
 
-export function historicalBand(d: StockData, prices: Price[] | null | undefined, lagDays = REPORT_LAG_DAYS): HistoricalBand {
+export function historicalBand(d: StockData, prices: Price[] | null | undefined, lagDays = REPORT_LAG_DAYS, tmsFromYear = TMS_FROM_YEAR): HistoricalBand {
   const no = (reason: string): HistoricalBand => ({ status: "veri yok", reason });
   const px = prices ?? [];
   if (d.currency !== "TRY") return no(`şirket tutarları ${d.currency} olarak raporlanıyor; geçmiş kur verisi olmadığından TL fiyatla oranlanamadı`);
   if (px.length < BAND_MIN_WEEKS) return no(`haftalık fiyat geçmişi ${BAND_MIN_WEEKS} haftadan kısa`);
   const years: FiscalYear[] = d.annual.filter((a) => isoOk(a.date)).map((a) => ({ date: String(a.date), equity: nv(a, "equity"), netIncome: nv(a, "net_income") }));
   if (years.filter((y) => y.equity !== null).length < 2) return no("özkaynağı bilinen mali yıl sayısı 2'den az");
-  const shares = (d.ttm.shares ?? 0) > 0 ? (d.ttm.shares as number) : null;
-  const shares2 = shares ?? [...d.annual].reverse().map((a) => nv(a, "shares")).find((v): v is number => v !== null && v > 0) ?? null;
-  if (shares2 === null) return no("pay adedi kaynakta yok");
-  const pbPts: BandPoint[] = [], pePts: BandPoint[] = [];
+  const ttmShares = (d.ttm.shares ?? 0) > 0 ? (d.ttm.shares as number) : null;
+  const shares = ttmShares ?? [...d.annual].reverse().map((a) => nv(a, "shares")).find((v): v is number => v !== null && v > 0) ?? null;
+  if (shares === null) return no("pay adedi kaynakta yok");
+  const lastWeek = px[px.length - 1][0];
+  const pbAll: BandPoint[] = [], peAll: BandPoint[] = [];
   for (const [date, price] of px) {
     const eq = fiscalYearAsOf(years, date, lagDays, (y) => y.equity !== null && y.equity > 0);
-    if (eq) pbPts.push({ date, value: (price * shares2) / (eq.equity as number) });
+    if (eq) pbAll.push({ date, value: (price * shares) / (eq.equity as number), fy: Number(eq.date.slice(0, 4)) });
     const ni = fiscalYearAsOf(years, date, lagDays); // F/K: son kamuya açık TAM YIL; kârı ≤ 0 ise o hafta atlanır
-    if (ni && ni.netIncome !== null && ni.netIncome > 0) pePts.push({ date, value: (price * shares2) / ni.netIncome });
+    if (ni && ni.netIncome !== null && ni.netIncome > 0) peAll.push({ date, value: (price * shares) / ni.netIncome, fy: Number(ni.date.slice(0, 4)) });
   }
   const series: BandSeries[] = [];
-  if (pbPts.length >= BAND_MIN_POINTS) {
-    const stats = bandStats(pbPts);
-    series.push({ name: "PD/DD", points: pbPts, stats, sentence: bandSentence("PD/DD", stats), formula: "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son mali yıl sonu özkaynağı" });
-  }
-  if (pePts.length >= BAND_MIN_POINTS) {
-    const stats = bandStats(pePts);
-    series.push({ name: "F/K", points: pePts, stats, sentence: bandSentence("F/K", stats), formula: "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son tam yıl net kârı (kâr ≤ 0 ise hafta atlanır)" });
-  }
-  if (!series.length) return no("oranı hesaplanabilen hafta sayısı yetersiz (özkaynak/net kâr ≤ 0 ya da rapor tarihleri fiyat aralığının dışında)");
+  const hidden: HiddenBand[] = [];
+  const build = (name: "PD/DD" | "F/K", all: BandPoint[], formula: string, staleReason: string, ttm: Num) => {
+    if (all.length && all[all.length - 1].date !== lastWeek) return void hidden.push({ name, reason: staleReason });
+    // TMS 29 penceresi: FY2023 ve sonrası rapora dayanan haftalar; öncesi de kullanılıyorsa o haftalar çıkarılır.
+    const post = all.filter((p) => p.fy >= tmsFromYear);
+    const win = post.length && post.length < all.length ? post : all;
+    if (win.length < BAND_MIN_POINTS) return void hidden.push({ name, reason: "oranı hesaplanabilen hafta sayısı yetersiz" });
+    const stats = bandStats(win);
+    series.push({
+      name, points: win, stats, sentence: bandSentence(name, stats), formula, excludedWeeks: all.length - win.length,
+      ttmLabel: ttm !== null && ttm > 0 ? `Güncel çarpan (TTM, Değerleme kartındaki): ${ratio(ttm)}` : null,
+    });
+  };
+  const eqNow = d.ttm.equity ?? null;
+  if (eqNow !== null && eqNow <= 0) hidden.push({ name: "PD/DD", reason: "güncel özkaynak ≤ 0 olduğu için PD/DD hesaplanmıyor" });
+  else build("PD/DD", pbAll, "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son mali yıl sonu özkaynağı", "son yıllık özkaynak ≤ 0 olduğu için PD/DD hesaplanmıyor", d.ratios.pb ?? null);
+  build("F/K", peAll, "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son tam yıl net kârı (kâr ≤ 0 ise hafta atlanır)", "son yıllık net kâr ≤ 0 olduğu için F/K hesaplanmıyor", d.ratios.pe ?? null);
+  if (!series.length) return no(hidden.length ? hidden.map((h) => `${h.name}: ${h.reason}`).join("; ") : "oranı hesaplanabilen hafta sayısı yetersiz");
+  const excluded = Math.max(...series.map((x) => x.excludedWeeks));
   return {
-    status: "ok", shares: shares2, sharesSource: shares !== null ? "ttm" : "annual", series,
-    note: `Varsayım: mali yıl raporu dönem sonundan ${lagDays} gün sonra kamuya açık sayılır; bir haftanın değeri yalnızca o tarihte açık olan rapora dayanır (ileriye bakış yok). Pay adedi: ${num(shares2, 0)} — ${BAND_SHARES_NOTE}. Fiyatlar bedelsiz düzeltmelidir; bu yüzden güncel pay adedi bedelsiz artırımlarda tutarlıdır. Güncel çarpandan (son çeyrek özkaynağı/TTM kâr) birebir aynı olmayabilir.`,
+    status: "ok", shares, sharesSource: ttmShares !== null ? "ttm" : "annual", series, hidden,
+    note: `TMS 29 uyarısı: seri, enflasyon muhasebesine göre yeniden ifade edilmiş yıllık rapor önceki rakamların yerine geçtiğinde basamaklı değişir (ör. OYAKC PD/DD Mart 2024'te 4,21 → 1,97); bu tarihten önceki ve sonraki düzeyler karşılaştırılamaz. ` +
+      (excluded > 0 ? `Bu yüzden en düşük / medyan / en yüksek ve çizgi, FY${tmsFromYear} veya sonrası raporu kullanan ilk haftadan başlar (önceki ${excluded} hafta dışarıda). ` : `Pencere, FY${tmsFromYear} öncesi rapora dayanan hafta içermez. `) +
+      `Varsayım: mali yıl raporu dönem sonundan ${lagDays} gün sonra kamuya açık sayılır; bir haftanın değeri yalnızca o tarihte açık olan rapora dayanır (ileriye bakış yok). Pay adedi: ${num(shares, 0)} — ${BAND_SHARES_NOTE}. Fiyatlar bedelsiz düzeltmelidir; bu yüzden güncel pay adedi bedelsiz artırımlarda tutarlıdır. Bandın "bugünkü" değeri son yıllık tabloyla hesaplanır; Değerleme kartındaki güncel çarpan son çeyrek özkaynağı / TTM kâr kullandığından farklı olabilir.`,
   };
 }
 

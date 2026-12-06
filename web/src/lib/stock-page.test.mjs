@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  num, pct, spct, ratio, money, dmy, normalizeStock, normalizePrices, quarterlySection, annualSection, multiples, yields, margins, capitalReturns,
+  splitSegments, isBank, financeNoun, SHARES_NOTE, num, pct, spct, ratio, money, dmy, normalizeStock, normalizePrices, quarterlySection, annualSection, multiples, yields, margins, capitalReturns,
   debt, cashQuality, workingCapital, dividends, latestBuybackPrograms, checklist, HOLDING_CASH_NOTE, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
 } from "./stock-page.ts";
 
@@ -76,7 +76,9 @@ test("OYAKC: çarpanlar sektör medyanıyla; medyanı olmayan çarpan yalnız ş
 test("OYAKC: getiri, kârlılık, DuPont, borç, nakit, işletme sermayesi, temettü", () => {
   const d = stock("OYAKC");
   const y = yields(d);
-  assert.deepEqual(y.items.map((i) => pct(i.v, 2)), ["%7,67", "%2,71", "%0,00"]);
+  // verim 0 görünüp TTM'de temettü ödemesi varsa (OYAKC %72,6 dağıtım) 0 olgu değildir: "veri yok"
+  assert.deepEqual(y.items.map((i) => pct(i.v, 2)), ["%7,67", "%2,71", null]);
+  assert.match(y.note, /verim satırı yok/);
   assert.equal(y.fcfOmitted, null);
   const mg = margins(d);
   assert.deepEqual(mg.yearLabels, ["2022", "2023", "2024", "2025"]);
@@ -219,11 +221,11 @@ test("negatif değerler: negatif F/K çubuk çizmez, negatif net kâr oranı gö
   assert.equal(m[1].status, "ok");
   const y = yields(d);
   assert.equal(y.items[0].v, null); // F/K ≤ 0 → kazanç verimi yok
-  assert.equal(pct(y.items[1].v, 2), "%−4,00");
+  assert.equal(pct(y.items[1].v, 2), "−%4,00");
   const cq = cashQuality(d);
   assert.deepEqual(cq.chips.map((c) => c.value), [null, "−0,4×", null]); // net kâr ≤ 0 iken oran gösterilmez
-  assert.equal(cq.fcf[0].v, 20); // capex ≤ 0 → CFO + capex
-  assert.equal(cq.fcf[1].v, null); // capex > 0 (işaret beklenenin tersi) → türetilmez
+  assert.equal(cq.fcf[0].v, 20); // CFO − |capex|: capex işareti kaynağa göre değişir
+  assert.equal(cq.fcf[1].v, -25); // capex +5 → yine −|5|
   assert.equal(num(-0.4, 1, 1), "−0,4");
   const c = checklist(d);
   assert.equal(c.items[0].ok, false); // net kâr pozitif: sağlanmadı (veri var, ölçüldü)
@@ -296,7 +298,7 @@ const synth = (over = {}) => normalizeStock({
 
 test("çarpan bandı: PD/DD ve F/K hesabı o tarihte açık rapora dayanır, sıçrama rapor gününde olur", () => {
   const px = weekly("2022-01-03", 200, () => 100); // sabit fiyat → değer yalnızca özkaynak/kâr değişiminden gelir
-  const b = historicalBand(synth(), px);
+  const b = historicalBand(synth(), px, 75, 0);
   assert.equal(b.status, "ok");
   assert.equal(b.sharesSource, "ttm");
   const pb = b.series.find((s) => s.name === "PD/DD");
@@ -318,7 +320,8 @@ test("çarpan bandı: PD/DD ve F/K hesabı o tarihte açık rapora dayanır, sı
   // aralık ve medyan
   assert.equal(pb.stats.min, Math.min(...pb.points.map((p) => p.value)));
   assert.equal(pb.stats.max, 10);
-  assert.match(pb.sentence, /^Bugünkü PD\/DD değeri \(.+\), son \d+,\d yılın medyanının \(.+\) %\d+,\d (altında|üstünde)\.$/);
+  assert.match(pb.sentence, /^Son yıllık tabloya göre bugünkü PD\/DD değeri \(.+\), son \d+,\d yılın \(\d+ hafta\) medyanının \(.+\) %\d+,\d (altında|üstünde)\.$/);
+  assert.equal(pb.stats.weeks, pb.points.length);
   assert.match(b.note, /75 gün/);
   assert.match(b.note, /güncel pay adediyle hesaplanan; bedelli sermaye artırımı olan dönemlerde sapar/);
 });
@@ -326,7 +329,7 @@ test("çarpan bandı: PD/DD ve F/K hesabı o tarihte açık rapora dayanır, sı
 test("çarpan bandı: fiyat yeni rapordan önce olan hafta yeni özkaynağı kullanamaz (kasıtlı gelecek verisi)", () => {
   // 2024 özkaynağı çok büyük; yanlışlıkla erken kullanılırsa PD/DD düşerdi
   const px = weekly("2023-04-03", 120, () => 100);
-  const pb = historicalBand(synth(), px).series.find((s) => s.name === "PD/DD");
+  const pb = historicalBand(synth(), px, 75, 0).series.find((s) => s.name === "PD/DD");
   for (const p of pb.points) {
     const expectedEq = p.date >= "2025-03-16" ? 800 : p.date >= "2024-03-15" ? 400 : 200;
     assert.equal(p.value, 1000 / expectedEq, p.date);
@@ -338,7 +341,7 @@ test("çarpan bandı: gizleme kuralları (özkaynaklı <2 yıl, <52 hafta, para 
   assert.equal(historicalBand(synth({ annual: [{ date: "2024-12-31", equity: 5 }] }), px).status, "veri yok");
   assert.equal(historicalBand(normalizeStock({ ...JSON.parse(JSON.stringify({ ttm: { shares: 10 }, annual: [{ date: "2022-12-31", equity: 1 }, { date: "2023-12-31", equity: 2 }] })) }), weekly("2022-01-03", 51, () => 5)).status, "veri yok");
   assert.equal(historicalBand(synth(), weekly("2022-01-03", 51, () => 5)).status, "veri yok");
-  assert.equal(historicalBand(synth(), weekly("2022-01-03", 52 + 80, () => 5)).status, "ok");
+  assert.equal(historicalBand(synth(), weekly("2022-01-03", 52 + 80, () => 5), 75, 0).status, "ok");
   assert.match(historicalBand(synth({ currency: "EUR" }), px).reason, /EUR/);
   const noShares = normalizeStock({ annual: [{ date: "2021-12-31", equity: 1 }, { date: "2022-12-31", equity: 2 }] });
   assert.match(historicalBand(noShares, px).reason, /pay adedi/);
@@ -348,7 +351,7 @@ test("çarpan bandı: gizleme kuralları (özkaynaklı <2 yıl, <52 hafta, para 
 
 test("çarpan bandı: pay adedi ttm.shares yoksa son yıllık değerden gelir (kaynak etiketi 'annual')", () => {
   const d = synth({ ttm: {} });
-  const b = historicalBand(d, weekly("2022-01-03", 200, () => 100));
+  const b = historicalBand(d, weekly("2022-01-03", 200, () => 100), 75, 0);
   assert.equal(b.status, "ok");
   assert.equal(b.sharesSource, "annual");
 });
@@ -417,4 +420,156 @@ test("TL dışı raporlayan (EUR) sentetik satır: hiçbir tutar etiketinde TL y
   assert.deepEqual(strs.filter((x) => /TL/.test(x)), []);
   assert.equal(debt(d).tiles[0].v, "net nakit 86,8 mn EUR");
   assert.equal(checklist(d).items[0].detail, "TTM net kâr: 30,0 mn EUR  ·  eşik: 0 EUR");
+});
+
+// ---------------------------------------------------------------- inceleme düzeltmeleri
+test("DuPont: özkaynak ≤ 0 iken (BIZIM, TKNSA) hesaplanmaz, boş durum nedeniyle", () => {
+  for (const t of ["BIZIM", "TKNSA"]) {
+    const d = stock(t);
+    assert.ok(d.ttm.equity < 0, t);
+    const c = capitalReturns(d);
+    assert.equal(c.dupont, null, t);
+    assert.match(c.dupontReason, /özkaynak ≤ 0/);
+  }
+  const syn = normalizeStock({ ttm: { net_income: 1, revenue: 10, total_assets: -5, equity: 2 } });
+  assert.equal(capitalReturns(syn).dupont, null);
+  assert.equal(capitalReturns(stock("OYAKC")).dupontReason, null);
+});
+
+test("çarpan bandı: güncel olmayan seri gizlenir (BIZIM, TKNSA: son yıllık kâr ≤ 0; ttm.equity ≤ 0 → PD/DD yok)", () => {
+  for (const t of ["BIZIM", "TKNSA"]) {
+    const b = historicalBand(stock(t), prices(t));
+    assert.equal(b.status, "veri yok", t);
+    assert.match(b.reason, /PD\/DD: güncel özkaynak ≤ 0/);
+    assert.match(b.reason, /F\/K: son yıllık net kâr ≤ 0 olduğu için F\/K hesaplanmıyor/);
+  }
+  // sentetik: son yıllık kâr ≤ 0 → F/K serisi son haftaya ulaşmaz → gizlenir, PD/DD kalır
+  const d = synth({ annual: [
+    { date: "2021-12-31", equity: 100, net_income: 10 }, { date: "2022-12-31", equity: 200, net_income: 20 }, { date: "2023-12-31", equity: 400, net_income: -5 }] });
+  const b = historicalBand(d, weekly("2022-04-04", 200, () => 100), 75, 0);
+  assert.equal(b.status, "ok");
+  assert.deepEqual(b.series.map((x) => x.name), ["PD/DD"]);
+  assert.equal(b.hidden[0].name, "F/K");
+  for (const x of b.series) assert.equal(x.points[x.points.length - 1].date, weekly("2022-04-04", 200, () => 1).pop()[0]);
+  // ttm.equity ≤ 0 → PD/DD yok
+  const b2 = historicalBand(synth({ ttm: { shares: 10, equity: -1 } }), weekly("2022-04-04", 200, () => 100), 75, 0);
+  assert.deepEqual(b2.hidden.map((x) => x.name), ["PD/DD"]);
+});
+
+test("çarpan bandı: boşluklu seri segmentlere bölünür (SAHOL F/K iki parça); cümlede hafta sayısı", () => {
+  const b = historicalBand(stock("SAHOL"), prices("SAHOL"));
+  const pe = b.series.find((x) => x.name === "F/K");
+  assert.equal(splitSegments(pe.points).length, 2);
+  assert.ok(pe.points.length < 142); // boşluk: kâr ≤ 0 olan yıl atlandı
+  assert.match(pe.sentence, new RegExp(`\\(${pe.stats.weeks} hafta\\)`));
+  assert.equal(splitSegments(b.series.find((x) => x.name === "PD/DD").points).length, 1);
+  assert.deepEqual(splitSegments([{ date: "2024-01-01" }, { date: "2024-01-08" }, { date: "2024-01-23" }, { date: "2024-01-30" }]).map((x) => x.length), [2, 2]);
+  assert.deepEqual(splitSegments([]), []);
+});
+
+test("çarpan bandı: TMS 29 penceresi FY2023+ raporuyla başlar, not açıkça uyarır", () => {
+  const d = synth({ annual: [
+    { date: "2021-12-31", equity: 100, net_income: 10 }, { date: "2022-12-31", equity: 200, net_income: 20 },
+    { date: "2023-12-31", equity: 400, net_income: 30 }, { date: "2024-12-31", equity: 800, net_income: 80 }] });
+  const px = weekly("2022-04-04", 230, () => 100);
+  const b = historicalBand(d, px);
+  assert.equal(b.status, "ok");
+  for (const s of b.series) {
+    assert.ok(s.points[0].date >= "2024-03-15", s.name); // FY2023 raporu 2024-03-15'te açık
+    assert.ok(s.points.every((p) => p.fy >= 2023));
+    assert.ok(s.excludedWeeks > 0);
+  }
+  assert.match(b.note, /karşılaştırılamaz/);
+  assert.match(b.note, /FY2023 veya sonrası raporu kullanan ilk haftadan başlar/);
+  const all = historicalBand(d, px, 75, 0);
+  assert.ok(all.series[0].points.length > b.series[0].points.length);
+  // gerçek veri: OYAKC penceresi 2024-03'ten başlar
+  const o = historicalBand(stock("OYAKC"), prices("OYAKC"));
+  assert.ok(o.series.every((s) => s.points[0].date >= "2024-03-15"));
+});
+
+test("çarpan bandı: güncel (TTM) değer kendi etiketiyle verilir ve cümle 'son yıllık tabloya göre' der", () => {
+  const b = historicalBand(stock("SAHOL"), prices("SAHOL"));
+  const pe = b.series.find((x) => x.name === "F/K");
+  assert.match(pe.sentence, /^Son yıllık tabloya göre bugünkü F\/K/);
+  assert.equal(pe.ttmLabel, "Güncel çarpan (TTM, Değerleme kartındaki): 6,77");
+  assert.ok(pe.stats.current > 20); // yıllık kâra göre; başlıktaki 6,77 ile aynı olmak zorunda değil
+});
+
+test("yıllık SNA: CFO − |capex|; THYAO 2025 değer taşır", () => {
+  const cq = cashQuality(stock("THYAO"));
+  assert.equal(cq.labels[0], "2025");
+  assert.equal(num(cq.fcf[0].v, 0), "105.696.000.000");
+  assert.match(cq.fcf[0].tip, /− \|yatırım harcaması\|/);
+});
+
+test("kontrol listesi: karşılaştırma yalnız son mali yıl satırıyla (TCELL 2025'te boş oran → veri yok, eski yıla düşülmez)", () => {
+  const c = checklist(stock("TCELL"));
+  for (const t of ["ROA yükseliyor", "Cari oran yükseliyor", "Brüt marj yükseliyor"]) {
+    const it = c.items.find((i) => i.title === t);
+    assert.equal(it.label, "veri yok", t);
+  }
+  const o = checklist(stock("OYAKC")); // 2025 satırı dolu: etiket ve değer aynı yıl
+  assert.match(o.items.find((i) => i.title === "ROA yükseliyor").detail, /2025 ROA: %10,91/);
+});
+
+test("temettü verimi: 0 yalnız ödeme de 0/yoksa olgu; ödeme varken 0 → veri yok", () => {
+  const mk = (dpd) => normalizeStock({ ratios: { dividend_yield: 0, pe: 10 }, ttm: { dividends_paid: dpd } });
+  assert.equal(yields(mk(-5)).items.at(-1).v, null);
+  assert.equal(yields(mk(0)).items.at(-1).v, 0);
+  assert.equal(yields(mk(null)).items.at(-1).v, 0);
+  assert.equal(yields(normalizeStock({ ratios: { dividend_yield: 2 }, ttm: { dividends_paid: -5 } })).items.at(-1).v, 2);
+});
+
+test("'banka' yalnız Bankacılık sektöründe; sigorta/aracı kurum 'finansal şirket'", () => {
+  const sig = universe.stocks.find((s) => s.sector === "Sigorta").ticker;
+  const bk = checklist(stock("GARAN"));
+  const fs = checklist(stock(sig));
+  assert.equal(isBank(stock("GARAN")), true);
+  assert.equal(isBank(stock(sig)), false);
+  assert.equal(financeNoun(stock(sig)), "finansal şirket");
+  assert.ok(bk.items.some((i) => i.detail === "banka için uygulanmaz"));
+  assert.ok(fs.items.some((i) => i.detail === "finansal şirket için uygulanmaz"));
+  assert.ok(!fs.items.some((i) => /banka/.test(i.detail)));
+  assert.match(yields(stock(sig)).note, /finansal şirketler için uygulanmaz/);
+  assert.match(yields(stock("GARAN")).note, /bankalar için uygulanmaz/);
+  assert.match(debt(stock("GARAN")).tiles[0].cap, /equity_to_assets/);
+});
+
+test("sektör medyanı: n sayılır (şirket dahil); n < 5 iken karşılaştırma cümlesi kurulmaz", () => {
+  const d = stock("OYAKC");
+  const rows = (k) => Array.from({ length: k }, () => ({ pe: 10, pb: 1, ev_ebitda: 5 }));
+  const small = multiples(d, med(d), rows(3)).find((r) => r.name === "F/K");
+  assert.equal(small.n, 3);
+  assert.equal(small.statement, "sektörde karşılaştırma için yeterli şirket yok (n = 3)");
+  const ok = multiples(d, med(d), rows(5)).find((r) => r.name === "F/K");
+  assert.equal(ok.n, 5);
+  assert.match(ok.statement, /sektör medyanının %43,0 altında/);
+  assert.equal(multiples(d, med(d), [{ pe: null }, { pe: 3 }]).find((r) => r.name === "F/K").n, 1); // yalnız geçerli değerliler
+  // THYAO: küçük sektör
+  const t = stock("THYAO");
+  const real = multiples(t, med(t), universe.stocks.filter((s) => s.sector === t.sector));
+  for (const r of real.filter((x) => x.hasMedian)) assert.match(r.statement, /yeterli şirket yok \(n = \d\)/);
+});
+
+test("yüzde ve para biçimi: eksi önde, sıfıra yuvarlanan eksi yok, birim sınırı yuvarlanmış değere göre", () => {
+  assert.equal(pct(-4.56, 2), "−%4,56");
+  assert.equal(pct(-0.001, 2), "%0,00");
+  assert.equal(pct(4.5, 1), "%4,5");
+  assert.equal(spct(-0.0004), "%0,0");
+  assert.equal(spct(0.0004), "%0,0");
+  assert.equal(spct(-3), "−%3,0");
+  assert.equal(money(999.96e6), "1,0 mr");
+  assert.equal(money(999.94e6), "999,9 mn");
+  assert.equal(money(999.96e9), "1,00 tn");
+  assert.equal(money(-0.4), "0");
+  assert.equal(money(-950), "−950");
+  assert.equal(money(0), "0");
+});
+
+test("kontrol listesi: pay sayısı satırında bedelsiz notu; ölçülemeyen listede 0 ölçülen", () => {
+  const c = checklist(stock("OYAKC"));
+  assert.equal(c.items.find((i) => i.title === "Pay sayısı artmadı").note, SHARES_NOTE);
+  assert.match(SHARES_NOTE, /bedelsiz/);
+  assert.equal(checklist(normalizeStock({})).measured, 0);
 });

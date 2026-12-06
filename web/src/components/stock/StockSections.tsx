@@ -1,6 +1,6 @@
 import type { BuybackItem, DividendItem } from "@/lib/kap-events";
 import {
-  annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, dividends, dmy, hasValues, historicalBand,
+  annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, financeNoun, isBank, dividends, dmy, hasValues, historicalBand,
   latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, workingCapital, yields,
   type BuybackDoc, type DividendDoc, type Price, type StockData,
 } from "@/lib/stock-page";
@@ -63,13 +63,13 @@ function AnnualCard({ d }: { d: StockData }) {
   );
 }
 
-function ValuationCard({ d, median }: { d: StockData; median: Record<string, number> | null | undefined }) {
-  const rows = multiples(d, median);
+function ValuationCard({ d, median, sectorRows }: { d: StockData; median: Record<string, number> | null | undefined; sectorRows?: Record<string, unknown>[] | null }) {
+  const rows = multiples(d, median, sectorRows);
   return (
-    <StockCard id="degerleme" title="Değerleme çarpanları ve sektör medyanı">
+    <StockCard id="carpanlar" title="Değerleme çarpanları ve sektör medyanı">
       {rows.map((r) => <MultipleBullet key={r.key} row={r} sector={d.sector} />)}
       <Note>
-        Sektör: {d.sector}. Medyan: universe.json sektör medyanları. Çubuk = şirket, dikey çizgi ▾ = sektör medyanı. Bir çarpanın medyanı kaynakta yoksa yalnızca şirket değeri gösterilir. Yüksek/düşük değer bir yargı taşımaz.
+        Sektör: {d.sector}. Medyan: universe.json sektör medyanları (medyana şirketin kendisi de dahildir; n = medyanın dayandığı şirket sayısı). Çubuk = şirket, dikey çizgi ▾ = sektör medyanı. Bir çarpanın medyanı kaynakta yoksa yalnızca şirket değeri gösterilir. Yüksek/düşük değer bir yargı taşımaz.
       </Note>
     </StockCard>
   );
@@ -96,10 +96,16 @@ function BandCard({ d, prices }: { d: StockData; prices: Price[] | null }) {
         <>
           <Inner>
             {b.series.map((s) => (
-              <Figure key={s.name} caption={`${s.name} (son ${num(s.stats.years, 1, 1)} yıl, haftalık)`} tag="hesaplanan">
+              <Figure key={s.name} caption={`${s.name} (son ${num(s.stats.years, 1, 1)} yıl, ${s.stats.weeks} hafta)`} tag="hesaplanan">
                 <BandChart s={s} />
                 <p className="mt-note"><span title={s.formula}>{s.sentence}</span></p>
+                {s.ttmLabel && <p className="mt-note">{s.ttmLabel}</p>}
                 <p className="mt-note"><i>{s.formula}</i></p>
+              </Figure>
+            ))}
+            {b.hidden.map((h) => (
+              <Figure key={h.name} caption={`${h.name} (son yıllık tabloya göre)`}>
+                <Empty reason={h.reason} />
               </Figure>
             ))}
           </Inner>
@@ -123,7 +129,7 @@ function MarginCard({ d }: { d: StockData }) {
     );
   };
   const gone = m.missing;
-  const ex = d.financial ? " Banka: brüt ve FAVÖK marjı uygulanmaz; yalnızca net marj." : gone.length ? ` Veri bulunmadığı için çizilmeyen seri: ${gone.join(", ")} (kopukluk interpolasyonla doldurulmadı).` : "";
+  const ex = d.financial ? ` ${isBank(d) ? "Banka" : "Finansal şirket"}: brüt ve FAVÖK marjı uygulanmaz; yalnızca net marj.` : gone.length ? ` Veri bulunmadığı için çizilmeyen seri: ${gone.join(", ")} (kopukluk interpolasyonla doldurulmadı).` : "";
   return (
     <StockCard id="karlilik" title="Kârlılık trendi" span={2}>
       <Inner>
@@ -166,7 +172,7 @@ function CapitalCard({ d }: { d: StockData }) {
             </div>
             <Note>Net marj × aktif devir hızı × kaldıraç = net kâr ÷ dönem sonu özkaynak (TTM). Veride gösterilen ROE ({pct(roe, 2) ?? "yok"}) ile aynı formül; hasılat ve aktif TTM / dönem sonu değerleridir.</Note>
           </>
-        ) : <Empty reason="net kâr, hasılat, aktif veya özkaynak eksik" />}
+        ) : <Empty reason={c.dupontReason ?? "net kâr, hasılat, aktif veya özkaynak eksik"} />}
       </div>
     </StockCard>
   );
@@ -177,12 +183,12 @@ function DebtCard({ d }: { d: StockData }) {
   if (x.bank) {
     const s = x.leverageSeries;
     return (
-      <StockCard id="borc" title="Sermaye yapısı (banka)">
+      <StockCard id="borc" title={`Sermaye yapısı (${financeNoun(d)})`}>
         <div className="tiles">{x.tiles.map((t) => <Tile key={t.k} {...t} />)}</div>
         <Figure caption="Çeyreklik yükümlülük / aktif (kaynakta “leverage”)">
           {s.some(seriesHas) ? <LineChart series={s} labels={x.quarterLabels} caption="Çeyreklik yükümlülük / aktif" labelPoints /> : <Empty reason="çeyreklik kaldıraç yok" />}
         </Figure>
-        <Note>Banka için net borç/FAVÖK, faiz karşılama ve cari oran uygulanmaz.</Note>
+        <Note>{isBank(d) ? "Banka" : "Finansal şirket"} için net borç/FAVÖK, faiz karşılama ve cari oran uygulanmaz.</Note>
       </StockCard>
     );
   }
@@ -222,7 +228,7 @@ function CashCard({ d }: { d: StockData }) {
             : <Chip key={p.label} label={p.label} value="veri yok" tip="net kâr ≤ 0 veya veri yok" na />)}
         </div>
       </div>
-      <Note>Serbest nakit akışı (SNA) yıllık: işletme nakit akışı + yatırım harcaması (kaynakta negatif işaretli); TTM: ratios.fcf. Net kâr ≤ 0 iken oran anlamsız olduğundan gösterilmez. 1,0×’ın üzeri: nakit akışı net kârdan büyük.</Note>
+      <Note>Serbest nakit akışı (SNA) yıllık: işletme nakit akışı − |yatırım harcaması| (yatırım harcamasının işareti kaynağa göre değişir, mutlak değer alınır); TTM: ratios.fcf. Net kâr ≤ 0 iken oran anlamsız olduğundan gösterilmez. 1,0×’ın üzeri: nakit akışı net kârdan büyük.</Note>
     </StockCard>
   );
 }
@@ -319,15 +325,15 @@ function ChecklistCard({ d }: { d: StockData }) {
 
 /** Mock sırası + yeni "Çarpanın kendi geçmişi" kartı. Her kart eksik veride kendi "veri yok" durumuna düşer. */
 export function StockGrid({
-  d, prices, sectorMedian, dividendsDoc, buybacksDoc,
+  d, prices, sectorMedian, sectorRows, dividendsDoc, buybacksDoc,
 }: {
-  d: StockData; prices: Price[] | null; sectorMedian: Record<string, number> | null | undefined; dividendsDoc: DividendDoc | null; buybacksDoc: BuybackDoc | null;
+  d: StockData; prices: Price[] | null; sectorMedian: Record<string, number> | null | undefined; sectorRows?: Record<string, unknown>[] | null; dividendsDoc: DividendDoc | null; buybacksDoc: BuybackDoc | null;
 }) {
   return (
     <>
       {d.financial && (
         <aside className="card span3 banner">
-          <b>Banka için uygulanmayan bölümler.</b> FAVÖK, net borç / FAVÖK, FD çarpanları (FD/FAVÖK, FD/Satış), brüt marj, işletme sermayesi, serbest nakit akışı ve nakit kalitesi bankaların bilanço yapısında anlamlı değildir; bu bölümler çıkarıldı. Satış yerine “hasılat” (banka gelirleri) gösterilir.
+          <b>{isBank(d) ? "Banka" : "Finansal şirket"} için uygulanmayan bölümler.</b> FAVÖK, net borç / FAVÖK, FD çarpanları (FD/FAVÖK, FD/Satış), brüt marj, işletme sermayesi, serbest nakit akışı ve nakit kalitesi {isBank(d) ? "bankaların" : "finansal şirketlerin"} bilanço yapısında anlamlı değildir; bu bölümler çıkarıldı. Satış yerine “hasılat” ({isBank(d) ? "banka gelirleri" : "finansal gelirler"}) gösterilir.
         </aside>
       )}
       {d.currency !== "TRY" && (
@@ -337,7 +343,7 @@ export function StockGrid({
       )}
       <QuarterlyCard d={d} />
       <AnnualCard d={d} />
-      <ValuationCard d={d} median={sectorMedian} />
+      <ValuationCard d={d} median={sectorMedian} sectorRows={sectorRows} />
       <YieldCard d={d} />
       <BandCard d={d} prices={prices} />
       <MarginCard d={d} />

@@ -1,8 +1,7 @@
-import { dmy, num, ratio, type BandSeries } from "@/lib/stock-page";
+import { dmy, num, ratio, splitSegments, type BandSeries } from "@/lib/stock-page";
 import { SrTable } from "./ui";
 
-const W = 360, H = 190, L = 40, R = 52, T = 14, B = 26;
-
+const W = 360, H = 190, L = 40, R = 92, T = 14, B = 26;
 /**
  * Çarpanın kendi geçmişi: haftalık çizgi + en düşük / medyan / en yüksek yatay çizgileri + bugünkü nokta.
  * Etiketler çizginin sağında; ekran okuyucu için özet tablo eklenir.
@@ -15,21 +14,24 @@ export function BandChart({ s }: { s: BandSeries }) {
   const t0 = Date.parse(pts[0].date), t1 = Date.parse(pts[pts.length - 1].date);
   const X = (d: string) => L + ((W - L - R) * (t1 === t0 ? 0.5 : (Date.parse(d) - t0) / (t1 - t0)));
   const Y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-  const line = pts.map((p) => `${X(p.date).toFixed(1)},${Y(p.value).toFixed(1)}`).join(" ");
+  const segs = splitSegments(pts);
   const last = pts[pts.length - 1];
   const years: string[] = [];
   for (let y = Number(pts[0].date.slice(0, 4)) + 1; y <= Number(last.date.slice(0, 4)); y++) years.push(String(y));
   const refs: [string, number, string][] = [["en yüksek", max, "dash"], ["medyan", median, "dash med2"], ["en düşük", min, "dash"]];
+  // Etiketler üstten alta en az 12 px arayla yerleşir (çizgi konumu değişmez, yalnızca yazı kayar).
+  let prevY = -Infinity;
+  const labelY = refs.map(([, v]) => { const y = Math.max(Y(v) + 3.5, prevY + 12); prevY = y; return y; });
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" aria-hidden="true" focusable="false">
-        {refs.map(([lab, v, cls]) => (
+        {refs.map(([lab, v, cls], k) => (
           <g key={lab}>
             <line x1={L} x2={W - R} y1={Y(v).toFixed(1)} y2={Y(v).toFixed(1)} className={cls} />
-            <text x={W - R + 4} y={(Y(v) + 3.5).toFixed(1)} className="tm" fontSize={10}>{`${lab} ${ratio(v)}`}</text>
+            <text x={W - R + 4} y={labelY[k].toFixed(1)} className="tm" fontSize={10}>{`${lab} ${ratio(v)}`}</text>
           </g>
         ))}
-        <polyline points={line} className="ln c1" />
+        {segs.filter((sg) => sg.length > 1).map((sg, i) => <polyline key={i} points={sg.map((p) => `${X(p.date).toFixed(1)},${Y(p.value).toFixed(1)}`).join(" ")} className="ln c1" />)}
         <circle cx={X(last.date).toFixed(1)} cy={Y(last.value).toFixed(1)} r={4} className="m c1"><title>{`${dmy(last.date)}: ${ratio(last.value)}`}</title></circle>
         {years.map((y) => {
           const x = X(`${y}-01-01`);

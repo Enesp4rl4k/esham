@@ -31,7 +31,7 @@ export function MultipleBullet({ row, sector }: { row: MultipleRow; sector: stri
       </svg>
       {row.hasMedian ? (
         <p className="mt-note">
-          <span className="key c1k" />şirket {ratio(v)} &nbsp; <span className="key mk" />sektör medyanı {ratio(row.median)}
+          <span className="key c1k" />şirket {ratio(v)} &nbsp; <span className="key mk" />sektör medyanı {ratio(row.median)}{row.n !== null ? ` (n = ${row.n}, şirket dahil)` : ""}
           <br />
           <span title="hesaplanan: (şirket ÷ medyan − 1) × 100">{row.statement}</span> <Tag>hesaplanan</Tag>
         </p>
