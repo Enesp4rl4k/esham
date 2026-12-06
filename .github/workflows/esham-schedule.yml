@@ -16,6 +16,8 @@ name: Esham Yayın Döngüsü
 #   12:50 UTC = 15:50 TR  makro göstergeler (macro; TCMB döviz XML'i 15:30 TR'de yayımlanır)
 #   15:30 UTC = 18:30 TR  akşam ısı haritası / haftalık özet
 #   Pzt 06:00 UTC = 09:00 TR  haftalık sektör
+#   Cmt 06:00 UTC = 09:00 TR  haftalık fon raporu (fund-weekly; önce fon verisi yenilenir)
+#   Ayın 2'si 06:30 UTC = 09:30 TR  aylık fon raporu (fund-monthly; biten takvim ayı)
 #   Her 15 dk (hafta içi seans): KAP/haber taraması (tek tur)
 on:
   schedule:
@@ -37,6 +39,8 @@ on:
     - cron: "0 6 * * 1"       # haftalık sektör          09:00 TR (Pazartesi)
     - cron: "15 6 * * 1"      # haftalık peer kıyas      09:15 TR (Pazartesi)
     - cron: "30 15 * * 5"     # haftalık özet            18:30 TR (Cuma)
+    - cron: "0 6 * * 6"       # haftalık fon raporu (fund-weekly)  09:00 TR (Cumartesi)
+    - cron: "30 6 2 * *"      # aylık fon raporu (fund-monthly)    09:30 TR (ayın 2'si)
     - cron: "5,20,35,50 6-15 * * 1-5"  # haber/KAP+makro tarama (seans içi)
   workflow_dispatch:
     inputs:
@@ -59,6 +63,8 @@ on:
           - macro
           - newsletter
           - weekly-summary
+          - fund-weekly
+          - fund-monthly
           - news-stream
           - publish-turib
       dry_run:
@@ -174,11 +180,15 @@ jobs:
               CMD="peer --sector $SEC"
               ;;
             "30 15 * * 5")               CMD="weekly-summary" ;;
+            "0 6 * * 6")                 CMD="fund-weekly --no-social" ;;
+            "30 6 2 * *")                CMD="fund-monthly --no-social" ;;
             "5,20,35,50 6-15 * * 1-5")  CMD="news-stream --once --max-publish 5" ;;
             *)
               _RAW="${{ github.event.inputs.command || 'morning-report' }}"
               if [ "$_RAW" = "news-stream" ]; then
                 CMD="news-stream --once --max-publish 10"
+              elif [ "$_RAW" = "fund-weekly" ] || [ "$_RAW" = "fund-monthly" ]; then
+                CMD="$_RAW --no-social"   # fon raporları kendi başına sosyal medyaya gönderilmez
               else
                 CMD="$_RAW"
               fi
@@ -189,6 +199,15 @@ jobs:
             stocks*)
               if ! timeout 11m python -m esham.main kap-financials --workers 3; then
                 echo "::warning title=KAP verisi alınamadı::Hisse oranları mevcut KAP dosyaları / Yahoo ile hesaplanacak"
+              fi
+              ;;
+          esac
+          # Fon raporları: TEFAS fiyatları ertesi sabah kesinleşir; önce fon verisi (ve günlük pay adedi görüntüsü) yenilenir.
+          # Yenilenemezse rapor eldeki veriyle bayatlık denetimine girer (veri dönem sonuna ulaşmıyorsa üretilmez).
+          case "$CMD" in
+            fund-weekly*|fund-monthly*)
+              if ! timeout 9m python -m esham.main funds --limit 200; then
+                echo "::warning title=Fon verisi yenilenemedi::Rapor mevcut fon verisiyle ve bayatlık denetimiyle üretilecek"
               fi
               ;;
           esac

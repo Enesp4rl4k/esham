@@ -17,6 +17,7 @@ const catColor: Record<CategorySlug, string> = {
   gundem:    "text-amber-400",
   kripto:    "text-orange-300",
   teknoloji: "text-pink-400",
+  fon:       "text-emerald-400",
 };
 
 const catBorder: Record<CategorySlug, string> = {
@@ -27,6 +28,7 @@ const catBorder: Record<CategorySlug, string> = {
   gundem:    "border-amber-400/20",
   kripto:    "border-orange-300/20",
   teknoloji: "border-pink-400/20",
+  fon:       "border-emerald-400/20",
 };
 
 /**

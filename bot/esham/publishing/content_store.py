@@ -24,7 +24,7 @@ from ..neutral import REPORT_SCHEMA_VERSION
 log = get_logger(__name__)
 
 # web/src/lib/content-utils.ts içindeki CATEGORIES ile senkron tutulmalı.
-VALID_CATEGORIES = {"bist", "global", "ipo", "viop", "gundem", "kripto", "teknoloji"}
+VALID_CATEGORIES = {"bist", "global", "ipo", "viop", "gundem", "kripto", "teknoloji", "fon"}
 
 _TR_MAP = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosucgiosu")
 

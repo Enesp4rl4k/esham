@@ -291,6 +291,36 @@ def _cmd_weekly_summary(args: argparse.Namespace) -> None:
         print(f"Haftalık özet yayınlandı: /rapor/{slug}")
 
 
+def _fund_report_cmd(args: argparse.Namespace, monthly: bool) -> None:
+    from datetime import date as _date
+    from pathlib import Path
+
+    from .jobs import fund_reports as fr
+
+    if args.dry_run and not args.out_dir:
+        raise SystemExit("--dry-run için --out-dir <klasör> gerekli (rapor yalnızca oraya yazılır)")
+    if args.out_dir and not args.dry_run:
+        raise SystemExit("--out-dir yalnızca --dry-run ile kullanılabilir")
+    kwargs = {"publish_social": not args.no_social, "dry_run": args.dry_run, "out_dir": Path(args.out_dir) if args.out_dir else None}
+    if monthly:
+        month = tuple(int(x) for x in args.month.split("-")) if args.month else None
+        slug = fr.run_fund_monthly_report(month=month, **kwargs)  # type: ignore[arg-type]
+    else:
+        slug = fr.run_fund_weekly_report(week_of=_date.fromisoformat(args.week_of) if args.week_of else None, **kwargs)
+    if slug:
+        print(f"Fon raporu {'(dry-run) yazıldı' if args.dry_run else 'yayınlandı'}: /rapor/{slug}")
+    else:
+        print("Fon raporu üretilmedi (veri eksik/eski ya da rapor zaten var); ayrıntı logda.")
+
+
+def _cmd_fund_weekly(args: argparse.Namespace) -> None:
+    _fund_report_cmd(args, monthly=False)
+
+
+def _cmd_fund_monthly(args: argparse.Namespace) -> None:
+    _fund_report_cmd(args, monthly=True)
+
+
 def _cmd_newsletter(args: argparse.Namespace) -> None:
     from .newsletter import run_newsletter
 
@@ -525,6 +555,18 @@ def build_parser() -> argparse.ArgumentParser:
     ws = sub.add_parser("weekly-summary", help="Haftalık piyasa özeti üret ve yayınla")
     ws.add_argument("--no-social", action="store_true", help="Sosyal medya paylaşımını atla")
     ws.set_defaults(func=_cmd_weekly_summary)
+
+    for name, helptext, func in (("fund-weekly", "Haftalık TEFAS fon raporu", _cmd_fund_weekly),
+                                 ("fund-monthly", "Aylık TEFAS fon raporu", _cmd_fund_monthly)):
+        fp = sub.add_parser(name, help=helptext)
+        fp.add_argument("--no-social", action="store_true", help="Sosyal medya paylaşımını atla")
+        fp.add_argument("--dry-run", action="store_true", help="Yalnızca --out-dir klasörüne yaz; başka hiçbir şeye dokunma")
+        fp.add_argument("--out-dir", default=None, help="--dry-run çıktı klasörü")
+        if name == "fund-weekly":
+            fp.add_argument("--week-of", default=None, metavar="YYYY-AA-GG", help="Bu tarihi içeren hafta (varsayılan: son biten hafta)")
+        else:
+            fp.add_argument("--month", default=None, metavar="YYYY-AA", help="Rapor ayı (varsayılan: biten takvim ayı)")
+        fp.set_defaults(func=func)
 
     gn = sub.add_parser("gundem", help="Anlık gündem haberi / piyasa yorumu yayınla")
     gn.add_argument("headline", help="Kısa başlık (tweet ve kart için)")

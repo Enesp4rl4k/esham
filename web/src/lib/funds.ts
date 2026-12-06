@@ -180,3 +180,16 @@ export function describeFund(f: FundDetail): string[] {
   }
   return out;
 }
+
+/** Bot'un fon raporlarına verdiği etiketler (bot/esham/jobs/fund_reports.py ile aynı). Kategori her zaman "fon". */
+export const FUND_REPORT_TAGS = { weekly: "fon-haftalik", monthly: "fon-aylik" } as const;
+
+/** Verilen etiketli en yeni fon raporu (yoksa null). Rapor listesinin sırasına bağlı değildir. */
+export function latestFundReport<T extends { category: string; tags: string[]; publishedAt: string }>(reports: T[], tag: string): T | null {
+  let best: T | null = null;
+  for (const r of reports) {
+    if (r.category !== "fon" || !r.tags.includes(tag)) continue;
+    if (!best || new Date(r.publishedAt).getTime() > new Date(best.publishedAt).getTime()) best = r;
+  }
+  return best;
+}

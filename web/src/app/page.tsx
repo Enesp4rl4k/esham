@@ -38,6 +38,7 @@ const catColors: Record<CategorySlug, string> = {
   gundem:    "text-teal-300   border-teal-300/30   bg-teal-300/8",
   kripto:    "text-orange-300 border-orange-300/30 bg-orange-300/8",
   teknoloji: "text-pink-400   border-pink-400/30   bg-pink-400/8",
+  fon:       "text-emerald-400 border-emerald-400/30 bg-emerald-400/8",
 };
 
 async function loadTuribSnapshot() {

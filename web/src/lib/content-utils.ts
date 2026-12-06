@@ -3,7 +3,7 @@
  * content.ts bu dosyayı re-export eder; server-only veri okuma fonksiyonları content.ts'te kalır.
  */
 
-export type CategorySlug = "bist" | "global" | "ipo" | "viop" | "gundem" | "kripto" | "teknoloji";
+export type CategorySlug = "bist" | "global" | "ipo" | "viop" | "gundem" | "kripto" | "teknoloji" | "fon";
 
 /**
  * Halka arz için yapılandırılmış meta — bot `ReportDraft.ipo` alanından yazar
@@ -106,6 +106,12 @@ export const CATEGORIES: Record<CategorySlug, CategoryMeta> = {
     description:
       "Yapay zeka, yarı iletken ve büyük tech gelişmelerinin piyasalara ve ekonomiye etkileri.",
     accent: "pink",
+  },
+  fon: {
+    label: "Fon Raporları",
+    description:
+      "TEFAS'taki en büyük yatırım fonlarının haftalık ve aylık getiri raporları; kaynak ve veri tarihiyle.",
+    accent: "emerald",
   },
 };
 
