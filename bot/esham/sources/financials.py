@@ -7,6 +7,7 @@ Ağ gerektirmeyen kısım (``normalize_frames``) pandas DataFrame alır → test
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from ..config import get_logger
@@ -83,8 +84,9 @@ class SourceBlocked(RuntimeError):
 
 
 def is_rate_limited(exc: BaseException) -> bool:
+    """429 / yfinance YFRateLimitError / 401-403 (Yahoo çerez-crumb engeli) → engel; "veri yok" ile karıştırılmaz."""
     text = f"{type(exc).__name__} {exc}".lower()
-    return "ratelimit" in text or "too many requests" in text or "429" in text
+    return bool(re.search(r"ratelimit|too many requests|unauthorized|forbidden|invalid crumb|(401|403|429)", text))
 
 
 def fetch_financials(ticker: str) -> dict[str, Any] | None:

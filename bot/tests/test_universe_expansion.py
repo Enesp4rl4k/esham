@@ -310,3 +310,13 @@ def test_rate_limit_stops_run_and_marks_nothing_as_no_data(sandbox):
 def test_scheduled_default_flags_fit_ci_step():
     # CI adımı `stocks --workers 3` bayraksız çalışır: varsayılan bütçe kalan ~11 dk'ya sığmalı.
     assert 0 < PS.DEFAULT_BUDGET_SECONDS <= 540
+
+
+@pytest.mark.parametrize("msg,blocked", [
+    ("HTTP Error 401: ", True), ("HTTP Error 403: Forbidden", True), ("Too Many Requests. Rate limited.", True),
+    ("Invalid Crumb", True), ("HTTP Error 404: Not Found", False), ("No data found, symbol may be delisted", False),
+])
+def test_yahoo_auth_and_rate_limit_errors_are_blocks_not_no_data(msg, blocked):
+    from esham.sources.financials import is_rate_limited
+
+    assert is_rate_limited(RuntimeError(msg)) is blocked
