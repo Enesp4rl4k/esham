@@ -7,7 +7,7 @@ import type { Universe, UniverseStock } from "./stocks";
 export const MIN_INDEXABLE = 3;
 
 /** bot/esham/freshness.py içindeki STOCK_ROW_STALE_HOURS ile AYNI olmalı (test denetler). */
-export const STALE_ROW_HOURS = 120;
+export const STALE_ROW_HOURS = 192;
 
 /**
  * Bayat satır: bot `stale: true` yazdıysa ya da satırın KENDİ veri zamanı eşiği aştıysa.
@@ -97,7 +97,8 @@ export function sectorGroups(u: Universe): SectorGroup[] {
 }
 
 export function sectorStats(stocks: UniverseStock[]) {
-  const ok = stocks.filter((s) => !s.suspect && !isStale(s));
+  // `watch` (Alt Pazar / Yakın İzleme / PÖİP) satırları listelenir ama medyana girmez (bot da aynısını yapar).
+  const ok = stocks.filter((s) => !s.suspect && !s.watch && !isStale(s));
   const pick = (k: keyof UniverseStock, valid: (v: number) => boolean) =>
     median(ok.map((s) => s[k] as number | null).filter((v): v is number => typeof v === "number" && valid(v)));
   return {
@@ -164,7 +165,7 @@ export const SCANS: Scan[] = [
 
 export function runScan(u: Universe, sc: Scan): UniverseStock[] {
   return u.stocks
-    .filter((s) => !s.suspect && !isStale(s) && sc.test(s))
+    .filter((s) => !s.suspect && !s.watch && !isStale(s) && sc.test(s))
     .sort((a, b) => sc.dir * ((a[sc.metric] as number) - (b[sc.metric] as number)));
 }
 
@@ -198,8 +199,8 @@ export function pairSlug(a: string, b: string): string {
 export function comparePairs(u: Universe, top = 4): { a: UniverseStock; b: UniverseStock; slug: string }[] {
   const out: { a: UniverseStock; b: UniverseStock; slug: string }[] = [];
   for (const g of sectorGroups(u)) {
-    const pool = g.stocks.filter((s) => !s.suspect && !isStale(s)).slice(0, top);
-    if (pool.length < 2 || g.stocks.length < 4) continue;
+    const pool = g.stocks.filter((s) => !s.suspect && !s.watch && !isStale(s)).slice(0, top);
+    if (pool.length < 2 || g.stocks.filter((s) => !s.watch).length < 4) continue;
     for (let i = 0; i < pool.length; i++)
       for (let j = i + 1; j < pool.length; j++) {
         const slug = pairSlug(pool[i].ticker, pool[j].ticker);
