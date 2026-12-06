@@ -502,6 +502,8 @@ export function latestBuybackPrograms(doc: BuybackDoc | null | undefined, ticker
 }
 
 // ------------------------------------------------------------------ 12. kontrol listesi
+/** Holding: konsolide nakit akışı finansal iştirakleri de içerir; nakit akışı maddeleri ölçülmez. */
+export const HOLDING_CASH_NOTE = "holding için uygulanmaz: konsolide nakit akışı finansal iştirakleri de içerir";
 export interface CheckItem { title: string; ok: boolean | null; label: "sağlandı" | "sağlanmadı" | "uygulanamaz" | "veri yok"; detail: string }
 export interface Checklist { items: CheckItem[]; measured: number; passed: number; unmeasured: number; fyYear: string }
 export function checklist(d: StockData): Checklist {
@@ -510,25 +512,27 @@ export function checklist(d: StockData): Checklist {
   const fyY = fy ? String(fy.date).slice(0, 4) : "son yıl";
   const items: CheckItem[] = [];
   const tl = (v: number) => `${money(v)} ${cur}`;
-  const chk = (title: string, a: Num, b: Num, la: string, lb: string, fmt: (v: number) => string, rule: (a: number, b: number) => boolean, na = false) => {
-    if (na) return items.push({ title, ok: null, label: "uygulanamaz", detail: "banka için uygulanmaz" });
+  const chk = (title: string, a: Num, b: Num, la: string, lb: string, fmt: (v: number) => string, rule: (a: number, b: number) => boolean, na: string | false = false) => {
+    if (na) return items.push({ title, ok: null, label: "uygulanamaz", detail: na });
     if (a === null || b === null) return items.push({ title, ok: null, label: "veri yok", detail: "ölçülemedi — gerekli değerlerden biri kaynakta yok" });
     const ok = rule(a, b);
     items.push({ title, ok, label: ok ? "sağlandı" : "sağlanmadı", detail: `${la}: ${fmt(a)}  ·  ${lb}: ${fmt(b)}` });
   };
   const bank = d.financial;
+  const bankNa: string | false = bank ? "banka için uygulanmaz" : false;
+  const cfNa: string | false = bank ? "banka için uygulanmaz" : d.isHolding ? HOLDING_CASH_NOTE : false;
   const fyN = (k: string) => nv(fy, k);
   chk("Net kâr pozitif", T.net_income ?? null, 0, "TTM net kâr", "eşik", tl, (a) => a > 0);
-  chk("İşletme nakit akışı pozitif", T.cfo ?? null, 0, "TTM işletme nakit akışı", "eşik", tl, (a) => a > 0, bank);
-  chk("İşletme nakit akışı > net kâr", T.cfo ?? null, T.net_income ?? null, "işletme nak. akışı", "net kâr", tl, (a, b) => a > b, bank);
+  chk("İşletme nakit akışı pozitif", T.cfo ?? null, 0, "TTM işletme nakit akışı", "eşik", tl, (a) => a > 0, cfNa);
+  chk("İşletme nakit akışı > net kâr", T.cfo ?? null, T.net_income ?? null, "işletme nak. akışı", "net kâr", tl, (a, b) => a > b, cfNa);
   chk("ROA yükseliyor", R.roa ?? null, lastNonNull(d.history, "roa"), "TTM ROA", `${fyY} ROA`, (v) => pct(v, 2) as string, (a, b) => a > b);
   const taT = T.total_assets ?? null, taP = fyN("total_assets");
   const levT = T.total_debt != null && taT ? T.total_debt / taT : null;
   const levP = fyN("total_debt") !== null && taP ? (fyN("total_debt") as number) / taP : null;
   chk("Kaldıraç düşüyor (toplam borç ÷ aktif)", levT, levP, "TTM", fyY, (v) => pct(v * 100, 2) as string, (a, b) => a < b);
-  chk("Cari oran yükseliyor", R.current_ratio ?? null, lastNonNull(d.history, "current_ratio"), "TTM", fyY, (v) => ratio(v) as string, (a, b) => a > b, bank);
+  chk("Cari oran yükseliyor", R.current_ratio ?? null, lastNonNull(d.history, "current_ratio"), "TTM", fyY, (v) => ratio(v) as string, (a, b) => a > b, bankNa);
   chk("Pay sayısı artmadı", T.shares ?? null, fyN("shares"), "TTM pay", `${fyY} pay`, (v) => num(v, 0) as string, (a, b) => a <= b);
-  chk("Brüt marj yükseliyor", R.gross_margin ?? null, lastNonNull(d.history, "gross_margin"), "TTM", fyY, (v) => pct(v, 2) as string, (a, b) => a > b, bank);
+  chk("Brüt marj yükseliyor", R.gross_margin ?? null, lastNonNull(d.history, "gross_margin"), "TTM", fyY, (v) => pct(v, 2) as string, (a, b) => a > b, bankNa);
   const atT = T.revenue != null && taT ? T.revenue / taT : null;
   const atP = fyN("revenue") !== null && taP ? (fyN("revenue") as number) / taP : null;
   chk("Aktif devir hızı yükseliyor (hasılat ÷ aktif)", atT, atP, "TTM", fyY, (v) => ratio(v, 3) as string, (a, b) => a > b);

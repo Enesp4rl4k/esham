@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
   num, pct, spct, ratio, money, dmy, normalizeStock, normalizePrices, quarterlySection, annualSection, multiples, yields, margins, capitalReturns,
-  debt, cashQuality, workingCapital, dividends, latestBuybackPrograms, checklist, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
+  debt, cashQuality, workingCapital, dividends, latestBuybackPrograms, checklist, HOLDING_CASH_NOTE, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
 } from "./stock-page.ts";
 
 const DATA = new URL("../../public/data/", import.meta.url);
@@ -184,8 +184,11 @@ test("SAHOL: holding — SNA verimi ve nakit kalitesi gösterilmez; eksik alanla
   assert.equal(workingCapital(d).missingCount, 2);
   assert.equal(workingCapital(d).cycle, null);
   const c = checklist(d);
-  assert.equal(`${c.passed} / ${c.measured}`, "5 / 7");
-  assert.equal(c.unmeasured, 2);
+  // holding: iki nakit akışı maddesi uygulanamaz, "ölçülebilen" sayıya girmez (mock'ta 5 / 7 idi)
+  assert.deepEqual(c.items.filter((i) => i.label === "uygulanamaz").map((i) => i.title), ["İşletme nakit akışı pozitif", "İşletme nakit akışı > net kâr"]);
+  assert.ok(c.items.filter((i) => i.label === "uygulanamaz").every((i) => i.ok === null && i.detail === HOLDING_CASH_NOTE));
+  assert.equal(`${c.passed} / ${c.measured}`, "3 / 5");
+  assert.equal(c.unmeasured, 4);
   assert.equal(c.items.find((i) => i.title === "Cari oran yükseliyor").label, "veri yok");
   const q = quarterlySection(d);
   assert.equal(hasValues(q.ebitda), false);
@@ -391,4 +394,27 @@ test("kontrol listesi: ölçülebilen madde sayısı toplam ile uyumlu", () => {
     assert.equal(c.measured + c.unmeasured, 9, s.ticker);
     assert.ok(c.passed <= c.measured, s.ticker);
   }
+});
+
+test("TL dışı raporlayan (EUR) sentetik satır: hiçbir tutar etiketinde TL yok, birim para birimi", () => {
+  const d = normalizeStock({
+    ticker: "E", sector: "X", financial: false, currency: "EUR", fx_to_try: 50, price: 1000,
+    ratios: { net_debt: -86840000, pe: 10, pb: 1, fcf: 5e6, fcf_yield: 3, dividend_yield: 1, market_cap: 1e11 },
+    ttm: { net_income: 3e7, cfo: 5e7, revenue: 2e8, total_assets: 3e8, equity: 1e8, total_debt: 1e7, dividends_paid: -1e7, shares: 10 },
+    annual: [
+      { date: "2024-12-31", net_income: 2e7, cfo: 3e7, capex: -1e7, revenue: 1e8, total_assets: 2e8, total_debt: 2e7, equity: 9e7, dividends_paid: -5e6, shares: 10 },
+      { date: "2025-12-31", net_income: 2.5e7, cfo: 4e7, capex: -1e7, revenue: 1.5e8, total_assets: 2.5e8, total_debt: 1.5e7, equity: 9.5e7, dividends_paid: -6e6, shares: 10 },
+    ],
+    growth: { annual_revenue: [{ date: "2025-12-31", value: 1.5e8, growth_pct: 5 }], annual_net_income: [{ date: "2025-12-31", value: 2.5e7, growth_pct: 5 }],
+      quarterly_revenue_yoy: [{ date: "2026-09-30", value: 5e7, growth_pct: 2 }], quarterly_net_income_yoy: [{ date: "2026-09-30", value: 1e7, growth_pct: 2 }] },
+    quarterly_history: [{ date: "2026-09-30", ebitda_margin: 20 }],
+  });
+  assert.equal(d.currency, "EUR");
+  const strs = [];
+  const walk = (v) => { if (typeof v === "string") strs.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") Object.values(v).forEach(walk); };
+  walk([quarterlySection(d), annualSection(d), debt(d), cashQuality(d), checklist(d), dividends(d, null)]);
+  assert.ok(strs.some((x) => /EUR/.test(x)), "EUR etiketi yok");
+  assert.deepEqual(strs.filter((x) => /TL/.test(x)), []);
+  assert.equal(debt(d).tiles[0].v, "net nakit 86,8 mn EUR");
+  assert.equal(checklist(d).items[0].detail, "TTM net kâr: 30,0 mn EUR  ·  eşik: 0 EUR");
 });
