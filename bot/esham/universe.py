@@ -1,11 +1,26 @@
-"""BIST hisse evreni — ticker, ad, sektör, finansal (banka/sigorta/holding?) bayrağı.
+"""BIST hisse evreni — ticker, ad, sektör, finansal (banka/sigorta/holding?) bayrağı, watch bayrağı.
 
-Tek kaynak: web ve bot bunu `web/public/data/universe.json` olarak paylaşır.
-Liste elle derlenmiştir (BIST 100 ağırlıklı); yeni hisse eklemek için tek satır yeterli.
-Verisi bulunamayan ticker üretimde atlanır ve loglanır.
+İki katman:
+1. ``_RAW``: elle derlenmiş 110 satır (BIST 100 ağırlıklı) — ad/sektör/financial burada AÇIK GEÇERSİZ KILMADIR ve
+   değişmez (``test_universe_expansion`` denetler).
+2. ``bot/esham/data/bist_companies.json``: KAP "BIST Şirketleri" listesi (commit'li, tarihli; ``main bist-companies`` yeniler).
+   Kalan şirketler buradan gelir; sektör ``sector_map.SECTOR_MAP`` ile etikete çevrilir. İmport anında ağ çağrısı YOK.
+
+``watch=True`` → Alt Pazar / Yakın İzleme / Piyasa Öncesi İşlem Platformu: sayfası olur, sektör medyanına girmez.
+Verisi bulunamayan ticker üretimde atlanır ve ``stocks-nodata.json``'a yazılır (bkz. jobs/publish_stocks).
 `financial=True` → FAVÖK/FD/stok oranları hesaplanmaz (bkz. ratios.FINANCIAL_RATIO_KEYS).
 """
 from __future__ import annotations
+
+import functools
+import json
+import re
+from typing import Any
+
+from .config import get_logger
+from .sector_map import map_sector
+
+log = get_logger(__name__)
 
 # (ticker, şirket adı, sektör, financial)
 _RAW: list[tuple[str, str, str, bool]] = [
@@ -33,8 +48,8 @@ _RAW: list[tuple[str, str, str, bool]] = [
     ("VESTL", "Vestel", "Dayanıklı Tüketim", False), ("VESBE", "Vestel Beyaz Eşya", "Dayanıklı Tüketim", False),
     ("EREGL", "Ereğli Demir Çelik", "Metal", False), ("KRDMD", "Kardemir (D)", "Metal", False),
     ("ISDMR", "İskenderun Demir Çelik", "Metal", False), ("BRSAN", "Borusan Boru", "Metal", False),
-    # KOZAL / KOZAA / KERVT: Yahoo Finance .IS için veri döndürmüyor (404/delisted, 13 Kas 2026) → alternatif kaynak
-    # (KAP, Faz C) gelene kadar evrende yok.
+    # KOZAL / KOZAA / KERVT: Yahoo Finance .IS için veri döndürmüyor (404/delisted, 13 Kas 2026); KAP pay pazarı
+    # listesinde de yoktur → evrende yok.
     ("SASA", "Sasa Polyester", "Kimya", False), ("PETKM", "Petkim", "Kimya", False),
     ("GUBRF", "Gübre Fabrikaları", "Kimya", False), ("HEKTS", "Hektaş", "Kimya", False),
     ("AKSA", "Aksa Akrilik", "Kimya", False), ("TUPRS", "Tüpraş", "Enerji", False),
@@ -77,15 +92,62 @@ _RAW: list[tuple[str, str, str, bool]] = [
 ]
 
 
-def load_universe() -> list[dict[str, object]]:
+_SMALL_WORDS = {"ve", "ile"}
+_LEGAL_SUFFIX = re.compile(r"\s+(T\.?\s?A\.?\s?Ş\.?|A\.?\s?Ş\.?|ANONİM ŞİRKETİ)\s*$")
+
+
+def _tr_lower(s: str) -> str:
+    return s.replace("I", "ı").replace("İ", "i").lower()
+
+
+def _tr_upper_first(w: str) -> str:
+    if not w:
+        return w
+    head = {"i": "İ", "ı": "I"}.get(w[0], w[0].upper())
+    return head + w[1:]
+
+
+def display_name(title: str) -> str:
+    """KAP ünvanı ("AKBANK T.A.Ş.") → site adı ("Akbank"): hukuki ek atılır, Türkçe baş harf büyütme uygulanır."""
+    t = _LEGAL_SUFFIX.sub("", title.strip())
+    words = [_tr_lower(w) for w in t.split()]
+    return " ".join(w if (i and w in _SMALL_WORDS) else _tr_upper_first(w) for i, w in enumerate(words))
+
+
+@functools.cache
+def _build() -> tuple[tuple[tuple[tuple[str, Any], ...], ...], tuple[str, ...]]:
+    from .sources.bist_companies import load
+
+    kap = {r["ticker"]: r for r in load()["rows"]}
+    rows: list[dict[str, Any]] = []
     seen: set[str] = set()
-    out: list[dict[str, object]] = []
     for ticker, name, sector, financial in _RAW:
         if ticker in seen:
             continue
         seen.add(ticker)
-        out.append({"ticker": ticker, "name": name, "sector": sector, "financial": financial})
-    return out
+        k = kap.get(ticker)
+        rows.append({"ticker": ticker, "name": name, "sector": sector, "financial": financial,
+                     "watch": bool(k and k["watch"]), "market": k["market"] if k else None})
+    unmapped: list[str] = []
+    for ticker in sorted(kap):
+        if ticker in seen:
+            continue
+        k = kap[ticker]
+        mapped = map_sector(k["sector"])
+        if mapped is None:
+            unmapped.append(ticker)  # sektörü etikete çevrilemeyen şirket uydurma etiketle yayınlanmaz
+            continue
+        seen.add(ticker)
+        rows.append({"ticker": ticker, "name": display_name(k["title"]), "sector": mapped[0], "financial": mapped[1],
+                     "watch": bool(k["watch"]), "market": k["market"]})
+    return tuple(tuple(r.items()) for r in rows), tuple(unmapped)
+
+
+def load_universe() -> list[dict[str, object]]:
+    rows, unmapped = _build()
+    if unmapped:
+        log.warning("KAP sektörü etikete çevrilemedi, evrene alınmadı (%d): %s", len(unmapped), ", ".join(unmapped))
+    return [dict(r) for r in rows]
 
 
 def is_financial(ticker: str) -> bool:

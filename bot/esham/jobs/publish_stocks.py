@@ -4,12 +4,19 @@
   universe.json            — evren + tarayıcı için özet oranlar
   stocks/<TICKER>.json     — TTM oranlar, yıllık/çeyreklik tablolar, büyüme, geçmiş, sektör medyanı
   prices/<TICKER>.json     — 5 yıllık haftalık kapanış [[tarih, fiyat], ...]
+  stocks-nodata.json       — Yahoo'nun veri vermediği hisseler (sayfası yok; haftada bir yeniden denenir)
+
+Koşu BÜTÇELİ ve DÖNENDİR: her koşu en eski satırdan başlar, süre/adet bütçesi bitince kalanları atlar (eski
+``updated_at``'larıyla korunur; bayatlık/gizleme ``merge_universe_rows``'ta) ve atladıklarını yazar.
 """
 from __future__ import annotations
 
 import json
 import statistics
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -18,14 +25,15 @@ from ..config import get_logger
 from ..freshness import STOCK_ROW_STALE_HOURS
 from .. import ratios as R
 from ..kap_merge import choose_source, merge_statements
-from ..sources.financials import dividend_ttm, fetch_financials, fx_to_try
+from ..sources.financials import SourceBlocked, dividend_ttm, fetch_financials, fx_to_try, is_rate_limited
 from ..universe import load_universe
 
 log = get_logger(__name__)
 
 DATA_DIR = Path(__file__).resolve().parents[3] / "web" / "public" / "data"
-MEDIAN_KEYS = ("pe", "pb", "ev_ebitda", "roe", "net_margin", "dividend_yield")
-SCREENER_KEYS = ("market_cap", "pe", "pb", "ev_ebitda", "roe", "net_margin", "dividend_yield", "net_debt_ebitda")
+MEDIAN_KEYS = ("pe", "pb", "ev_ebitda", "ev_sales", "p_sales", "net_debt_ebitda", "roe", "roic", "net_margin", "dividend_yield")
+MIN_MEDIAN_N = 3  # bir sektörde bir anahtar için en az bu kadar değer yoksa medyan YOK (web: "sektör medyanı yok")
+SCREENER_KEYS = ("market_cap", "pe", "pb", "ev_ebitda", "ev_sales", "p_sales", "roe", "roic", "net_margin", "dividend_yield", "net_debt_ebitda")
 
 
 def _quality_flags(snap: dict, quarterly: list, annual: list, financial: bool) -> list[str]:
@@ -55,6 +63,8 @@ def _fetch_prices(ticker: str) -> list[list[Any]]:
         h = yf.Ticker(f"{ticker}.IS").history(period="5y", interval="1wk", auto_adjust=False)
         return [[str(i.date()), round(float(c), 2)] for i, c in h["Close"].dropna().items()]
     except Exception as exc:
+        if is_rate_limited(exc):
+            raise SourceBlocked(f"Yahoo hız sınırı/engel (fiyat {ticker}): {exc}") from exc
         log.warning("Fiyat geçmişi alınamadı %s: %s", ticker, exc)
         return []
 
@@ -114,6 +124,8 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         "name": meta["name"],
         "sector": meta["sector"],
         "financial": financial,
+        "watch": bool(meta.get("watch")),  # Alt Pazar / Yakın İzleme / PÖİP: sayfa var, sektör medyanına girmez
+        "market": meta.get("market"),
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "as_of": as_of,
         "basis": "TTM" if snap["_basis"] else "yillik",
@@ -139,17 +151,27 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def _medians(stocks: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+def eligible_for_median(row: dict[str, Any]) -> bool:
+    """Sektör medyanına yalnızca taze, şüphesiz ve izleme-dışı satırlar girer."""
+    return not (row.get("stale") or row.get("suspect") or row.get("watch"))
+
+
+def sector_medians(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """Sektör → {anahtar: medyan}. Yalnızca ``eligible_for_median`` satırlar; bir anahtarda ≥3 değer yoksa o anahtar YOK
+    (web "sektör medyanı yok" der). Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
     by_sector: dict[str, dict[str, list[float]]] = {}
-    for s in stocks:
+    for r in rows:
+        if not eligible_for_median(r):
+            continue
         for k in MEDIAN_KEYS:
-            v = s["ratios"].get(k)
-            if v is not None:
-                by_sector.setdefault(s["sector"], {}).setdefault(k, []).append(v)
-    return {
-        sec: {k: round(statistics.median(vs), 2) for k, vs in d.items() if len(vs) >= 3}
+            v = r.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                by_sector.setdefault(r["sector"], {}).setdefault(k, []).append(float(v))
+    out = {
+        sec: {k: round(statistics.median(vs), 2) for k, vs in d.items() if len(vs) >= MIN_MEDIAN_N}
         for sec, d in by_sector.items()
     }
+    return {sec: d for sec, d in out.items() if d}
 
 
 def _write(path: Path, obj: Any) -> None:
@@ -203,64 +225,220 @@ def merge_universe_rows(
     return merged, failed, hidden
 
 
-def run_stocks(tickers: list[str] | None = None, workers: int = 4, with_prices: bool = True) -> int:
+#: Verisi alınamayan (Yahoo .IS boş döndü) ve hiç satırı olmayan hisseler: sayfa YOK; en çok haftada bir yeniden denenir.
+NODATA_PATH = DATA_DIR / "stocks-nodata.json"
+NODATA_RETRY_DAYS = 7
+NODATA_REASON = "Yahoo Finance (.IS) finansal tablo/özet döndürmedi"
+#: Zamanlanmış CI adımı `stocks --workers 3` (bayraksız) çalıştırır; adım ~11 dk'lık kalan süreye sığmalı
+#: (kap-financials 11 dk + stocks, toplam adım zaman aşımı 22 dk). Varsayılan bütçe bu yüzden 8 dk.
+DEFAULT_BUDGET_SECONDS = 480.0
+DEFAULT_MAX_TICKERS = 700
+
+
+def load_nodata(path: Path | None = None) -> dict[str, dict[str, str]]:
+    path = path or NODATA_PATH
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        rows = doc.get("tickers", {})
+        return {str(t): dict(v) for t, v in rows.items() if isinstance(v, dict)}
+    except (OSError, ValueError, AttributeError) as exc:
+        log.warning("Veri-yok listesi okunamadı, boş sayıldı: %s", exc)
+        return {}
+
+
+def save_nodata(nodata: dict[str, dict[str, str]], now: datetime, path: Path | None = None) -> None:
+    _write(path or NODATA_PATH, {
+        "updated_at": now.isoformat(timespec="seconds"),
+        "retry_days": NODATA_RETRY_DAYS,
+        "note": "Yahoo'nun veri vermediği hisseler: sayfa üretilmez, en çok haftada bir yeniden denenir.",
+        "tickers": dict(sorted(nodata.items())),
+    })
+
+
+def order_for_refresh(
+    universe: list[dict[str, Any]],
+    prev_rows: dict[str, Any],
+    nodata: dict[str, dict[str, str]],
+    now: datetime,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """(en eskiden en yeniye sıralı yenilenecekler, bekleme süresindeki veri-yok hisseleri).
+
+    Anahtar: satırın ``updated_at``'ı; hiç satırı olmayan hisse en eskidir. Veri-yok listesindeki hisse
+    ``NODATA_RETRY_DAYS`` dolmadan sıraya girmez; dolunca son deneme tarihiyle sıralanır (KAP'taki ``order_by_progress`` gibi:
+    bütçeli koşu kuyruğun sonunu aç bırakmaz, çünkü her koşu en eskiden başlar)."""
+    cooling: list[str] = []
+    keyed: list[tuple[str, str, dict[str, Any]]] = []
+    for u in universe:
+        t = str(u["ticker"])
+        nd = nodata.get(t)
+        if nd and t not in prev_rows:
+            try:
+                last = datetime.fromisoformat(nd["last_try"]).replace(tzinfo=timezone.utc)
+            except (KeyError, ValueError):
+                last = None
+            if last is not None and now - last < timedelta(days=NODATA_RETRY_DAYS):
+                cooling.append(t)
+                continue
+            keyed.append((nd.get("last_try") or "", t, u))
+            continue
+        row = prev_rows.get(t)
+        keyed.append(((row or {}).get("updated_at") or "", t, u))
+    keyed.sort(key=lambda x: (x[0], x[1]))
+    return [u for _s, _t, u in keyed], cooling
+
+
+@dataclass
+class RunReport:
+    attempted: int = 0
+    refreshed: int = 0
+    no_data: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+    cooling: list[str] = field(default_factory=list)
+    blocked: str | None = None
+    seconds: float = 0.0
+
+
+last_report = RunReport()
+
+
+def run_stocks(
+    tickers: list[str] | None = None,
+    workers: int = 4,
+    with_prices: bool = True,
+    max_tickers: int | None = None,
+    budget_seconds: float | None = None,
+) -> int:
+    """Bütçeli, dönen yenileme. ``tickers`` verilirse yalnızca onlar (eski davranış; bütçe yalnızca açıkça verilirse).
+
+    Bütçesiz çağrı (tickers=None) varsayılan bütçeyi kullanır: en eski satırlar önce, ulaşılamayanlar eski
+    ``updated_at``'larıyla kalır (bayatlık/gizleme mantığı ``merge_universe_rows``'ta) ve loglanır."""
+    global last_report
+    t0 = time.monotonic()
     universe = load_universe()
-    if tickers:
-        want = {t.upper() for t in tickers}
-        universe = [u for u in universe if u["ticker"] in want]
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(build_stock, universe))
-    stocks = [s for s in results if s]
-    if not stocks:
-        # Hiçbir hisse alınamadı: dosyalara dokunma (aksi halde evren dosyası taze damgayla eski veriyi örter).
-        log.error("Hiçbir hisse için veri alınamadı; mevcut dosyalar değiştirilmedi.")
-        return 0
-
-    medians = _medians(stocks)
-    for s in stocks:
-        s["sector_median"] = medians.get(s["sector"], {})
-        _write(DATA_DIR / "stocks" / f"{s['ticker']}.json", s)
-    if with_prices:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for s, series in zip(stocks, pool.map(lambda x: _fetch_prices(x["ticker"]), stocks)):
-                if series:
-                    _write(DATA_DIR / "prices" / f"{s['ticker']}.json", series)
-
-    # Evreni HER ZAMAN önceki yayınla birleştir: bu turda verisi alınamayan hisse sessizce listeden düşmez; son iyi
-    # satırı KENDİ tarihiyle kalır, eşik aşılırsa "stale" işaretlenir, çok eskiyse gizlenir.
+    now = datetime.now(timezone.utc)
     uni_path = DATA_DIR / "universe.json"
     prev_rows: dict[str, Any] = {}
     prev_stamp: str | None = None
-    prev_medians: dict[str, Any] = {}
     if uni_path.exists():
         try:
             prev = json.loads(uni_path.read_text(encoding="utf-8"))
             prev_stamp = prev.get("updated_at")
             prev_rows = {r["ticker"]: r for r in prev.get("stocks", [])}
-            prev_medians = prev.get("sector_median", {})
         except (OSError, ValueError, KeyError) as exc:
             log.warning("Önceki universe.json okunamadı, birleştirme yapılmadı: %s", exc)
-    now = datetime.now(timezone.utc)
+    nodata = load_nodata()
+    all_tickers = [str(u["ticker"]) for u in universe]
+    report = last_report = RunReport()
+
+    if tickers:
+        want = {t.upper() for t in tickers}
+        todo = [u for u in universe if u["ticker"] in want]
+    else:
+        todo, report.cooling = order_for_refresh(universe, prev_rows, nodata, now)
+        if budget_seconds is None:
+            budget_seconds = DEFAULT_BUDGET_SECONDS
+        if max_tickers is None:
+            max_tickers = DEFAULT_MAX_TICKERS
+    if max_tickers is not None and max_tickers < len(todo):
+        report.skipped = [str(u["ticker"]) for u in todo[max_tickers:]]
+        todo = todo[:max_tickers]
+    deadline = None if not budget_seconds else t0 + budget_seconds
+    stop = threading.Event()
+
+    def work(meta: dict[str, Any]) -> tuple[str, dict[str, Any] | None, list[list[Any]], str]:
+        """(ticker, hisse, fiyat serisi, durum): durum ok | nodata | skipped | blocked."""
+        t = str(meta["ticker"])
+        if stop.is_set() or (deadline is not None and time.monotonic() >= deadline):
+            return t, None, [], "skipped"
+        try:
+            s = build_stock(meta)
+            series = _fetch_prices(t) if (s and with_prices) else []
+        except SourceBlocked as exc:
+            if not stop.is_set():
+                stop.set()
+                report.blocked = str(exc)
+                log.error("Kaynak engeli/429: koşu durduruluyor, atlatma denenmeyecek: %s", exc)
+            return t, None, [], "blocked"
+        return t, s, series, "ok" if s else "nodata"
+
+    results: list[tuple[str, dict[str, Any] | None, list[list[Any]], str]] = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(work, todo))
+
+    stocks = [s for _t, s, _p, st in results if s and st == "ok"]
+    series_by = {t: p for t, s, p, st in results if s and st == "ok"}
+    attempted = [t for t, _s, _p, st in results if st in ("ok", "nodata")]
+    report.attempted = len(attempted)
+    report.refreshed = len(stocks)
+    report.skipped += [t for t, _s, _p, st in results if st in ("skipped", "blocked")]
+    failed_now = [t for t, _s, _p, st in results if st == "nodata"]
+    report.seconds = time.monotonic() - t0
+
+    # Veri-yok listesi: hiç satırı olmayan ve bu turda alınamayanlar eklenir; alınabilenler listeden çıkar.
+    today = now.date().isoformat()
+    nd_changed = False
+    for t in failed_now:
+        if t in prev_rows:
+            continue  # eskiden yayınlanmış hisse: geçici hata; son iyi satır korunur (bayatlık mantığı)
+        prior = nodata.get(t, {})
+        nodata[t] = {"since": prior.get("since", today), "last_try": today, "reason": NODATA_REASON}
+        nd_changed = True
+    for s in stocks:
+        if nodata.pop(s["ticker"], None) is not None:
+            nd_changed = True
+    report.no_data = sorted(t for t in nodata if t in set(all_tickers))
+    if nd_changed:
+        save_nodata(nodata, now)
+
+    if not stocks:
+        # Hiçbir hisse alınamadı: hisse/evren dosyalarına dokunma (aksi halde evren dosyası taze damgayla eski veriyi örter).
+        log.error("Hiçbir hisse için veri alınamadı; mevcut hisse/evren dosyaları değiştirilmedi.")
+        _print_summary(report, len(todo), 0, 0)
+        return 0
+
     new_rows: dict[str, Any] = {}
+    meta_by = {str(u["ticker"]): u for u in universe}
     for s in stocks:
         new_rows[s["ticker"]] = {
             "ticker": s["ticker"], "name": s["name"], "sector": s["sector"], "financial": s["financial"],
+            "watch": bool(meta_by.get(s["ticker"], {}).get("watch")),
             "price": s["price"], "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
             **{k: s["ratios"].get(k) for k in SCREENER_KEYS},
         }
-    merged, failed, hidden = merge_universe_rows(prev_rows, new_rows, [str(u["ticker"]) for u in universe],
-                                                 prev_stamp, now, partial=bool(tickers))
+    # Ulaşılamayan satırlar kaybolmaz: kendi tarihleriyle taşınır; eşik aşılırsa "stale", çok eskiyse gizlenir.
+    merged, failed, hidden = merge_universe_rows(prev_rows, new_rows, all_tickers, prev_stamp, now, partial=True)
+    for t, row in merged.items():  # taşınan satırlarda ad/sektör/watch güncel evrenden (eski satırda watch alanı yoktu)
+        m = meta_by.get(t)
+        if m and t not in new_rows:
+            row.update({"name": m["name"], "sector": m["sector"], "financial": m["financial"], "watch": bool(m.get("watch"))})
+    medians = sector_medians(list(merged.values()))
+    for s in stocks:
+        s["sector_median"] = medians.get(s["sector"], {})
+        _write(DATA_DIR / "stocks" / f"{s['ticker']}.json", s)
+        if series_by.get(s["ticker"]):
+            _write(DATA_DIR / "prices" / f"{s['ticker']}.json", series_by[s["ticker"]])
     _write(uni_path, {
         "updated_at": now.isoformat(timespec="seconds"),
         "count": len(merged),
-        "sector_median": medians if not tickers else (prev_medians or medians),
+        "sector_median": medians,
         "stocks": sorted(merged.values(), key=lambda r: -(r.get("market_cap") or 0)),
     })
-    if failed:
-        log.warning("Hisse verisi alınamadı (%d): %s — önceki satırlar kendi tarihleriyle korundu.", len(failed), ", ".join(sorted(failed)))
+    if failed_now:
+        log.warning("Hisse verisi alınamadı (%d): %s — eski satırlar kendi tarihleriyle korundu / veri-yok listesine yazıldı.",
+                    len(failed_now), ", ".join(sorted(failed_now)))
     if hidden:
         log.warning("Çok eski olduğu için evrenden gizlendi (%d): %s", len(hidden), ", ".join(sorted(hidden)))
-    print(f"Hisse özeti: {len(stocks)}/{len(universe)} güncellendi; {len(failed)} alınamadı (son iyi değer korundu); "
-          f"{sum(1 for r in merged.values() if r.get('stale'))} satır eski işaretli; {len(hidden)} gizlendi.")
-    log.info("Hisse verisi yazıldı: %d/%d", len(stocks), len(universe))
+    _print_summary(report, len(todo), sum(1 for r in merged.values() if r.get("stale")), len(hidden))
+    log.info("Hisse verisi yazıldı: %d/%d (%.0f sn)", len(stocks), len(todo), report.seconds)
     return len(stocks)
+
+
+def _print_summary(r: RunReport, planned: int, stale_rows: int, hidden: int) -> None:
+    head = ", ".join(r.skipped[:30]) + (f" … (+{len(r.skipped) - 30})" if len(r.skipped) > 30 else "")
+    print(f"Hisse özeti: {r.refreshed} güncellendi / {r.attempted} denendi / {planned} planlandı ({r.seconds:.0f} sn); "
+          f"{len(r.no_data)} hisse veri-yok listesinde ({len(r.cooling)} tanesi bekleme süresinde); "
+          f"{len(r.skipped)} hisse bütçe/engel nedeniyle atlandı; {stale_rows} satır eski işaretli; {hidden} gizlendi.")
+    if r.skipped:
+        print(f"Atlananlar (eski satırlarıyla korundu, sonraki koşuda en eskiden devam): {head}")
+    if r.blocked:
+        print(f"UYARI: kaynak engeli/429 — koşu durduruldu: {r.blocked}")

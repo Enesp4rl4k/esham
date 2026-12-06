@@ -78,6 +78,15 @@ def normalize_frames(income: Any, balance: Any, cashflow: Any) -> list[Period]:
     return periods
 
 
+class SourceBlocked(RuntimeError):
+    """Kaynak hız sınırı/engel döndürdü (HTTP 429 / yfinance YFRateLimitError): çağıran işi durdurur, atlatmaya çalışmaz."""
+
+
+def is_rate_limited(exc: BaseException) -> bool:
+    text = f"{type(exc).__name__} {exc}".lower()
+    return "ratelimit" in text or "too many requests" in text or "429" in text
+
+
 def fetch_financials(ticker: str) -> dict[str, Any] | None:
     """{quarterly, annual, price, market_cap, dividends, currency} veya veri yoksa None."""
     import yfinance as yf
@@ -103,6 +112,8 @@ def fetch_financials(ticker: str) -> dict[str, Any] | None:
             "dividends": [(str(d.date()), float(v)) for d, v in divs.items()] if divs is not None else [],
         }
     except Exception as exc:  # ağ/şema hatası tek hisseyi düşürmemeli
+        if is_rate_limited(exc):
+            raise SourceBlocked(f"Yahoo hız sınırı/engel ({sym}): {exc}") from exc
         log.warning("Finansallar alınamadı %s: %s", sym, exc)
         return None
 
