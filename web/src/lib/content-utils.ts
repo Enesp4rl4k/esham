@@ -213,3 +213,24 @@ export function getReportImageUrl(report: Report): string {
   if (report.image) return report.image;
   return `/cards/default-${report.category}.png`;
 }
+
+/** Evren dışı (popüler liste + rapor etiketleri) hisse sayfaları için üst sınır; dosya bütçesini korur. */
+export const EXTRA_TICKER_PAGE_CAP = 160;
+
+/**
+ * Hisse sayfası üretilecek kodlar: evrendeki HER hisse (sınırsız; site bu sayfalara bağlantı verir) + evren dışı
+ * kodlardan en çok `extraCap` tanesi. Eski hali tüm listeyi 160'ta kesiyordu; evren 594'e çıkınca evrendeki
+ * hisselerin çoğu sayfasız (404) kalmıştı.
+ */
+export function tickerPageList(universe: string[], others: Iterable<string>, extraCap = EXTRA_TICKER_PAGE_CAP): string[] {
+  const out = new Set(universe.map((t) => t.toUpperCase()));
+  let extra = 0;
+  for (const raw of others) {
+    const t = raw.toUpperCase();
+    if (out.has(t)) continue;
+    if (extra >= extraCap) break;
+    out.add(t);
+    extra++;
+  }
+  return Array.from(out);
+}

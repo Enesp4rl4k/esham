@@ -15,7 +15,7 @@ from typing import Any
 from ..config import get_logger
 from .. import ratios as R
 from ..kap_http import KapUnavailable, gate
-from ..sources.financials import fx_to_try
+from ..sources.financials import SourceBlocked, fx_to_try
 from ..sources.kap_financials import KapFinancials, build_periods
 from ..universe import load_universe
 
@@ -48,7 +48,10 @@ def crosscheck(kap_q: list[dict[str, Any]], yahoo: dict[str, Any]) -> dict[str, 
     """KAP ve Yahoo TTM hasılat/net kâr oranı (KAP/Yahoo − 1). Para birimi farklıysa güncel kurla TL'ye çevrilir."""
     k_rev, k_ni = R.ttm(kap_q, "revenue"), R.ttm(kap_q, "net_income")
     y = yahoo.get("ttm", {})
-    fx = fx_to_try(yahoo.get("currency", "TRY")) or 1.0
+    try:
+        fx = fx_to_try(yahoo.get("currency", "TRY")) or 1.0
+    except SourceBlocked:  # yalnızca bilgi amaçlı çapraz kontrol: engelde KAP işini düşürme, karşılaştırmayı atla
+        return {"revenue_diff_pct": None, "net_income_diff_pct": None}
     y_rev = None if y.get("revenue") is None else y["revenue"] * fx
     y_ni = None if y.get("net_income") is None else y["net_income"] * fx
     return {

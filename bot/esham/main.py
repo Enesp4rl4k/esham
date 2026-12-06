@@ -324,9 +324,16 @@ def _cmd_publish_turib(_: argparse.Namespace) -> None:
 def _cmd_stocks(args: argparse.Namespace) -> None:
     from .jobs.publish_stocks import run_stocks
 
-    n = run_stocks(tickers=args.tickers, workers=args.workers, with_prices=not args.no_prices)
+    from .jobs import publish_stocks as ps
+
+    n = run_stocks(tickers=args.tickers, workers=args.workers, with_prices=not args.no_prices,
+                   max_tickers=args.max_tickers, budget_seconds=args.budget_seconds)
     print(f"{n} hisse için veri yazıldı.")
-    if n == 0:
+    rep = ps.last_report
+    if rep.blocked:
+        print(f"::warning title=Yahoo engeli::Hisse koşusu engel/429 nedeniyle erken durdu ({n} hisse yenilendi): {rep.blocked}")
+    # Hiçbiri alınamadıysa hata (engel dahil); kısmi ilerleme (n>0) commit'lenmeli → çıkış 0. Denenecek hisse yoksa hata değil.
+    if n == 0 and (rep.attempted > 0 or rep.blocked):
         sys.exit(1)
 
 
@@ -353,6 +360,17 @@ def _cmd_macro(args: argparse.Namespace) -> None:
 
     if run_macro() == 0:
         sys.exit(1)
+
+
+def _cmd_bist_companies(args: argparse.Namespace) -> None:
+    from .sources.bist_companies import refresh
+
+    try:
+        n = refresh()
+    except Exception as exc:  # engel/429/devre kesici/yapı değişikliği: commit'li dosya olduğu gibi kalır
+        print(f"BIST şirket listesi yenilenemedi, dosya değiştirilmedi: {exc}")
+        sys.exit(1)
+    print(f"BIST şirket listesi yazıldı: {n} şirket.")
 
 
 def _cmd_kap_financials(args: argparse.Namespace) -> None:
@@ -552,6 +570,11 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--tickers", nargs="*", help="Sadece bu hisseler (varsayılan: tüm evren)")
     st.add_argument("--workers", type=int, default=4)
     st.add_argument("--no-prices", action="store_true", help="Fiyat geçmişini atla")
+    st.add_argument("--max-tickers", type=int, default=None,
+                    help="Bu koşuda en çok kaç hisse (en eskiden başlayarak; --tickers yoksa varsayılan 400)")
+    st.add_argument("--budget-seconds", type=float, default=None,
+                    help="Süre bütçesi (sn): bitince yeni hisseye başlanmaz, kalanlar eski satırlarıyla korunur "
+                         "(--tickers yoksa varsayılan 420; 0 = sınırsız)")
     st.set_defaults(func=_cmd_stocks)
 
     fd = sub.add_parser("funds", help="TEFAS fonları (web/public/data/funds + universe-funds.json) üret")
@@ -563,6 +586,9 @@ def build_parser() -> argparse.ArgumentParser:
     ds = sub.add_parser("data-status", help="Bölüm bazında veri tazeliğini ölç, web/public/data/data-status.json yaz")
     ds.add_argument("--strict", action="store_true", help="Eski/eksik bölüm varsa çıkış kodu 1")
     ds.set_defaults(func=_cmd_data_status)
+
+    bc = sub.add_parser("bist-companies", help="KAP BIST Şirketleri listesini (bot/esham/data/bist_companies.json) yenile — elle, nadiren")
+    bc.set_defaults(func=_cmd_bist_companies)
 
     kf = sub.add_parser("kap-financials", help="KAP finansal raporlarından IFRS tabloları (web/public/data/kap) üret")
     kf.add_argument("--tickers", nargs="*", help="Sadece bu hisseler (varsayılan: bankasız tüm evren)")

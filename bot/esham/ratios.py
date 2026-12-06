@@ -212,7 +212,12 @@ def growth_series(periods: list[Period], key: str, lag: int) -> list[dict[str, A
 
 
 # Bu bayraklardan biri varsa hisse "şüpheli": ana sayfa liderlik tablolarından elenir.
-SUSPECT_FLAGS = ("carpan_uc_deger", "temettu_verimi_uc", "roe_uc_deger", "pe_yahoo_farkli")
+SUSPECT_FLAGS = ("carpan_uc_deger", "temettu_verimi_uc", "roe_uc_deger", "pe_yahoo_farkli", "oran_asiri_deger")
+
+#: Mutlak üst sınırlar (değerler DEĞİŞTİRİLMEZ; yalnızca satır `suspect` olur ve medyan/tarama/karşılaştırmadan düşer).
+#: Sınırlar BIST'in tarihsel aralığının çok üstünde: net marj ±%500 (net kâr gelirin 5 katı: gelir kalemi anlamsız/çok küçük),
+#: F/K 300 (net kâr neredeyse sıfır), FD/FAVÖK 200, PD/DD 50. Bunların altı sıradışı olsa da gerçek olabilir ve gösterilir.
+MAX_ABS_NET_MARGIN, MAX_PE, MAX_EV_EBITDA, MAX_PB = 500.0, 300.0, 200.0, 50.0
 
 
 def outlier_flags(
@@ -235,6 +240,10 @@ def outlier_flags(
         flags.append("temettu_verimi_uc")
     if roe is not None and abs(roe) > 100:
         flags.append("roe_uc_deger")
+    nm = ratios.get("net_margin")
+    if ((nm is not None and abs(nm) > MAX_ABS_NET_MARGIN) or (pe is not None and pe > MAX_PE)
+            or (eve is not None and eve > MAX_EV_EBITDA) or (pb is not None and pb > MAX_PB)):
+        flags.append("oran_asiri_deger")
     ref_pe = (yahoo_ref or {}).get("pe")
     if currency == "TRY" and pe is not None and ref_pe and ref_pe > 0 and abs(pe / ref_pe - 1) > 0.35:
         flags.append("pe_yahoo_farkli")

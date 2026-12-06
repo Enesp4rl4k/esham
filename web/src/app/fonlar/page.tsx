@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FundScreener } from "@/components/FundScreener";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
 import { categoryGroups, fmtPct, topBy } from "@/lib/funds";
+import { accessExplain, isNitelikli } from "@/lib/fund-access";
 import { loadFundUniverse } from "@/lib/funds-data";
 
 export const metadata: Metadata = {
@@ -45,10 +46,12 @@ export default function FonlarPage() {
               {leaders.map((l, i) => (
                 <span key={l.code}>
                   {i > 0 && ", "}
-                  <Link href={`/fon/${l.code}`} className="font-mono text-zinc-200 hover:text-white underline-offset-2 hover:underline">{l.code}</Link> {fmtPct(l.r1y)}
+                  <Link href={`/fon/${l.code}`} className="font-mono text-zinc-200 hover:text-white underline-offset-2 hover:underline">{l.code}</Link>
+                  {isNitelikli(l) && <span title={accessExplain(l)} className="ml-1 px-1 rounded border border-zinc-600 text-[11px] text-zinc-200 whitespace-nowrap">Nitelikli</span>}{" "}
+                  {fmtPct(l.r1y)}
                 </span>
               ))}
-              . Geçmiş getiri gelecekteki getiriyi garanti etmez.
+              . Geçmiş getiri gelecekteki getiriyi garanti etmez. “Nitelikli” etiketi, fonun yalnızca nitelikli yatırımcılara satıldığını gösterir (fon türünden türetilmiştir).
             </p>
           )}
 

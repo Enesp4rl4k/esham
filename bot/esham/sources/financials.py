@@ -7,6 +7,7 @@ Ağ gerektirmeyen kısım (``normalize_frames``) pandas DataFrame alır → test
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from ..config import get_logger
@@ -78,6 +79,16 @@ def normalize_frames(income: Any, balance: Any, cashflow: Any) -> list[Period]:
     return periods
 
 
+class SourceBlocked(RuntimeError):
+    """Kaynak hız sınırı/engel döndürdü (HTTP 429 / yfinance YFRateLimitError): çağıran işi durdurur, atlatmaya çalışmaz."""
+
+
+def is_rate_limited(exc: BaseException) -> bool:
+    """429 / yfinance YFRateLimitError / 401-403 (Yahoo çerez-crumb engeli) → engel; "veri yok" ile karıştırılmaz."""
+    text = f"{type(exc).__name__} {exc}".lower()
+    return bool(re.search(r"ratelimit|too many requests|unauthorized|forbidden|invalid crumb|(?<![0-9])(401|403|429)(?![0-9])", text))
+
+
 def fetch_financials(ticker: str) -> dict[str, Any] | None:
     """{quarterly, annual, price, market_cap, dividends, currency} veya veri yoksa None."""
     import yfinance as yf
@@ -103,6 +114,8 @@ def fetch_financials(ticker: str) -> dict[str, Any] | None:
             "dividends": [(str(d.date()), float(v)) for d, v in divs.items()] if divs is not None else [],
         }
     except Exception as exc:  # ağ/şema hatası tek hisseyi düşürmemeli
+        if is_rate_limited(exc):
+            raise SourceBlocked(f"Yahoo hız sınırı/engel ({sym}): {exc}") from exc
         log.warning("Finansallar alınamadı %s: %s", sym, exc)
         return None
 
@@ -124,13 +137,17 @@ def fx_to_try(currency: str) -> float | None:
     cur = (currency or "TRY").upper()
     if cur == "TRY":
         return 1.0
-    if cur not in _FX_CACHE:
-        try:
-            import yfinance as yf
+    if cur in _FX_CACHE:
+        return _FX_CACHE[cur]
+    try:
+        import yfinance as yf
 
-            h = yf.Ticker(f"{cur}TRY=X").history(period="5d")
-            _FX_CACHE[cur] = float(h["Close"].dropna().iloc[-1])
-        except Exception as exc:
-            log.warning("Kur alınamadı %sTRY: %s", cur, exc)
-            _FX_CACHE[cur] = None
+        h = yf.Ticker(f"{cur}TRY=X").history(period="5d")
+        _FX_CACHE[cur] = float(h["Close"].dropna().iloc[-1])
+    except Exception as exc:
+        # 401/429 "kur yok" DEĞİLDİR: çarpanlar boş yayınlanırdı. Engel yukarı çıkar; başarısızlık ÖNBELLEĞE ALINMAZ.
+        if is_rate_limited(exc):
+            raise SourceBlocked(f"Yahoo hız sınırı/engel (kur {cur}TRY): {exc}") from exc
+        log.warning("Kur alınamadı %sTRY: %s", cur, exc)
+        return None
     return _FX_CACHE[cur]
