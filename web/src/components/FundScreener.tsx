@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { NO_DETAIL_HINT, fmtMoney, fmtPct, hasDetail, sortBy, type FundRow } from "@/lib/funds";
+import { NO_DETAIL_HINT, TEFAS_CLOSED_LABEL, filterByTefas, fmtMoney, fmtPct, hasDetail, isTefasClosed, sortBy, tefasCounts, type FundRow, type TefasFilter } from "@/lib/funds";
 import { fold } from "@/lib/fold";
 import { accessExplain, fundAccess, type FundAccess } from "@/lib/fund-access";
 
@@ -13,6 +13,12 @@ const ACCESS_OPTIONS: { value: AccessFilter; label: string }[] = [
   { value: "", label: "Tümü" },
   { value: "genel", label: "Herkese açık" },
   { value: "nitelikli", label: "Nitelikli yatırımcıya özel" },
+];
+
+const TEFAS_OPTIONS: { value: TefasFilter; label: string }[] = [
+  { value: "", label: "Tümü" },
+  { value: "acik", label: "TEFAS'ta işlem gören" },
+  { value: "kapali", label: "TEFAS'ta işlem görmeyen" },
 ];
 
 type SortKey = "code" | "aum" | "r1m" | "r3m" | "ytd" | "r1y" | "real_1y" | "vol" | "mdd" | "fee";
@@ -38,6 +44,8 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
   const [cat, setCat] = useState(initialCat && categories.includes(initialCat) ? initialCat : "");
   const initialAccess = params.get("kimler");
   const [access, setAccess] = useState<AccessFilter>(initialAccess === "genel" || initialAccess === "nitelikli" ? initialAccess : "");
+  const initialTefas = params.get("tefas");
+  const [tefas, setTefas] = useState<TefasFilter>(initialTefas === "acik" || initialTefas === "kapali" ? initialTefas : "");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "aum", dir: -1 });
 
   // Filtre durumu URL'de: paylaşılabilir (history.replaceState, yeniden render yok)
@@ -47,19 +55,22 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
     set("q", q.trim());
     set("kategori", cat);
     set("kimler", access);
+    set("tefas", tefas);
     window.history.replaceState(null, "", u.pathname + u.search);
-  }, [q, cat, access]);
+  }, [q, cat, access, tefas]);
 
   // Erişim sayıları arama + kategori filtresine göre; "Tümü" = iki seçeneğin toplamı
   const base = useMemo(() => {
     const fq = fold(q.trim());
     return funds.filter((x) => (!cat || x.category === cat) && (!fq || fold(x.code).includes(fq) || fold(x.name).includes(fq)));
   }, [funds, q, cat]);
+  const tefasCount = useMemo(() => tefasCounts(base), [base]);
+  const baseT = useMemo(() => filterByTefas(base, tefas), [base, tefas]);
   const counts = useMemo(() => {
-    const nitelikli = base.filter((x) => fundAccess(x) === "nitelikli").length;
-    return { "": base.length, nitelikli, genel: base.length - nitelikli } as Record<AccessFilter, number>;
-  }, [base]);
-  const rows = useMemo(() => sortBy(access ? base.filter((x) => fundAccess(x) === access) : base, sort.key, sort.dir), [base, access, sort]);
+    const nitelikli = baseT.filter((x) => fundAccess(x) === "nitelikli").length;
+    return { "": baseT.length, nitelikli, genel: baseT.length - nitelikli } as Record<AccessFilter, number>;
+  }, [baseT]);
+  const rows = useMemo(() => sortBy(access ? baseT.filter((x) => fundAccess(x) === access) : baseT, sort.key, sort.dir), [baseT, access, sort]);
 
   const toggle = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: key === "code" ? 1 : -1 }));
@@ -114,6 +125,21 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
           </button>
         ))}
       </div>
+      <div role="group" aria-label="TEFAS'ta işlem durumu" className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-xs text-zinc-400">TEFAS'ta:</span>
+        {TEFAS_OPTIONS.map((o) => (
+          <button
+            key={o.value || "tumu"}
+            type="button"
+            aria-pressed={tefas === o.value}
+            onClick={() => setTefas(o.value)}
+            className={`px-3 py-2 rounded-full text-xs border min-h-[44px] ${tefas === o.value ? "border-amber-500/60 bg-zinc-800 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-600"}`}
+          >
+            {tefas === o.value && <span aria-hidden="true">✓ </span>}
+            {o.label} ({tefasCount[o.value]})
+          </button>
+        ))}
+      </div>
       <p className="text-xs text-zinc-400 mb-2" aria-live="polite">
         {rows.length} fon
       </p>
@@ -155,6 +181,7 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
                     </span>
                   )}
                   <span className="block text-xs text-zinc-400 line-clamp-1">{f.name}</span>
+                  {isTefasClosed(f) && <span className="block text-xs text-zinc-200" data-tefas-closed>{TEFAS_CLOSED_LABEL}</span>}
                   {!hasDetail(f) && <span className="block text-xs text-zinc-400" data-no-detail>{NO_DETAIL_HINT}</span>}
                   {f.stale && <span className="block text-xs text-amber-400" data-stale-row>{`bayat — son veri: ${f.updated_at ? f.updated_at.slice(0, 10) : "bilinmiyor"}`}</span>}
                 </td>

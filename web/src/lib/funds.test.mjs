@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, hasDetail, detailRows, NO_DETAIL_HINT } from "./funds.ts";
+import { categoryGroups, fundSlug, sortBy, topBy, describeFund, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, hasDetail, detailRows, NO_DETAIL_HINT, isTefasClosed, filterByTefas, tefasCounts, TEFAS_CLOSED_LABEL, TEFAS_CLOSED_NOTICE, BYF_NOTICE } from "./funds.ts";
 import fs from "node:fs";
 import { loadFund } from "./funds-data.ts";
 
@@ -112,4 +112,34 @@ test("kaynak: ayrıntı sayfası olmayan fona /fon/<kod> bağlantısı yazılmaz
   const page = read("../app/fon/[kod]/page.tsx");
   const peerLine = page.split("\n").findIndex((l) => l.includes("/fon/${p.code}"));
   assert.ok(peerLine > 0 && /detailRows\(u\.funds\)/.test(page));
+});
+
+// ---- TEFAS'ta işlem görmeyen (kapalı) fonlar: yalnız sentetik satırlar
+test("TEFAS filtresi: acik/kapali/tümü ve sayılar; null (BYF) yalnız Tümü'nde", () => {
+  const f = [row({ code: "A", tefas_open: true }), row({ code: "B", tefas_open: false }), row({ code: "C", tefas_open: null, fund_type: "BYF" }), row({ code: "D" })];
+  assert.deepEqual(filterByTefas(f, "acik").map((x) => x.code), ["A"]);
+  assert.deepEqual(filterByTefas(f, "kapali").map((x) => x.code), ["B"]);
+  assert.equal(filterByTefas(f, "").length, 4);
+  assert.deepEqual(tefasCounts(f), { "": 4, acik: 1, kapali: 1 });
+  assert.equal(isTefasClosed(f[2]), false);
+});
+
+test("kapalı fon en iyi/sıralama listelerine girmez ama ana tabloda (sortBy) ve kategori gruplarında kalır", () => {
+  const f = [row({ code: "A", r1y: 10, tefas_open: true }), row({ code: "B", r1y: 99, tefas_open: false }), row({ code: "C", r1y: 5, tefas_open: null })];
+  assert.deepEqual(topBy(f, "r1y", 5).map((x) => x.code), ["A", "C"]);
+  assert.deepEqual(sortBy(f, "r1y", -1).map((x) => x.code), ["B", "A", "C"]);
+  assert.equal(categoryGroups(f)[0].funds.length, 3);
+});
+
+test("metinler nötr; rozet/bildirim kaynakta bağlı", () => {
+  assert.equal(TEFAS_CLOSED_LABEL, "TEFAS'ta işlem görmüyor");
+  assert.match(TEFAS_CLOSED_NOTICE, /alınıp satılamıyor/);
+  assert.doesNotMatch(`${TEFAS_CLOSED_NOTICE} ${BYF_NOTICE}`, /öneriyoruz|tavsiye|satın al|fırsat/i);
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
+  assert.match(read("../components/FundScreener.tsx"), /isTefasClosed\(f\) && .*data-tefas-closed/);
+  assert.match(read("../components/FundScreener.tsx"), /params\.get\("tefas"\)/);
+  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /isTefasClosed\(f\) && /);
+  const page = read("../app/fon/[kod]/page.tsx");
+  assert.match(page, /isTefasClosed\(listRow\)/);
+  assert.match(page, /listRow\?\.fund_type === "BYF"/);
 });

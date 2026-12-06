@@ -85,13 +85,15 @@ def fake_client(fake):
 
 
 # ------------------------------------------------------------------ liste satırları
-def test_list_rows_cover_all_tradable_funds_and_keep_missing_as_null():
+def test_list_rows_cover_all_funds_incl_closed_and_keep_missing_as_null():
     fake = FakeTefas()
     t = tables_from(fake)
-    assert len(t["YAT"]) == 12 and len(t["BYF"]) == 3  # tefasDurum=False elenir, BYF'de null elenmez
+    assert len(t["YAT"]) == 13 and len(t["BYF"]) == 3  # tefasDurum=False de listelenir (bayrakla)
+    assert {r["code"]: r["tefas_open"] for r in t["YAT"]}["DEAD"] is False and t["YAT"][0]["tefas_open"] is True
+    assert all(r["tefas_open"] is None for r in t["BYF"])  # TEFAS değer vermedi: tahmin yok
     sizes = T.fetch_sizes(fake_client(fake))
     rows = {r["code"]: r for r in P.build_list_rows(t, sizes, T.fetch_fees(fake_client(fake)), "2026-12-07T19:30:00+03:00")}
-    assert len(rows) == 15 and "DEAD" not in rows
+    assert len(rows) == 16 and rows["DEAD"]["tefas_open"] is False and rows["F001"]["tefas_open"] is True and rows["B00"]["tefas_open"] is None
     f1 = rows["F001"]
     assert f1["fund_type"] == "YAT" and f1["fee"] is None and f1["detail"] is False  # "-" ücret = yok
     for k in ("price", "daily", "investors", "as_of", "vol", "mdd", "sharpe", "real_1y"):
@@ -108,9 +110,9 @@ def test_rank_and_median_are_over_all_funds_of_the_category_not_only_published_o
     t = tables_from(fake)
     rows = {r["code"]: r for r in P.build_list_rows(t, T.fetch_sizes(fake_client(fake)), {}, "x")}
     # F000'ın büyüklüğü yok (yayınlanan ilk N'e giremez) ama 1Y getirisi var: sıraya ve rank_of'a dahildir
-    assert rows["F011"]["rank"] == 1 and rows["F011"]["rank_of"] == 12  # r1y = 11 en yüksek
-    assert rows["F000"]["rank"] == 12 and rows["F000"]["rank_of"] == 12
-    assert P._category_medians(t["YAT"]) == {"Hisse Senedi": 5.5}
+    assert rows["F011"]["rank"] == 2 and rows["F011"]["rank_of"] == 13  # kapalı DEAD (r1y 99) sıraya girer; kategori sırası tüm fonlar üzerinden
+    assert rows["F000"]["rank"] == 13 and rows["F000"]["rank_of"] == 13
+    assert P._category_medians(t["YAT"]) == {"Hisse Senedi": 5.5}  # TEFAS'ta işlem görmeyen DEAD (99) medyanı etkilemez
 
 
 def test_top_detail_codes_by_aum_excludes_unknown_aum_and_byf():
@@ -122,9 +124,9 @@ def test_top_detail_codes_by_aum_excludes_unknown_aum_and_byf():
 # ------------------------------------------------------------------ koşu
 def test_run_writes_all_rows_and_only_limit_details(tmp_path):
     fake = FakeTefas()
-    assert run(tmp_path, fake) == 15
+    assert run(tmp_path, fake) == 16
     u = universe(tmp_path)
-    assert u["count"] == 15 and u["count_by_type"] == {"YAT": 12, "BYF": 3} and u["detail_count"] == 3 and u["detail_top_n"] == 8
+    assert u["count"] == 16 and u["count_by_type"] == {"YAT": 13, "BYF": 3} and u["detail_count"] == 3 and u["detail_top_n"] == 8
     detail_rows = [r["code"] for r in u["funds"] if r["detail"]]
     assert sorted(detail_rows) == ["F001", "F002", "F003"]  # hiç ayrıntısı yok -> büyükten başlar
     assert sorted(p.stem for p in (tmp_path / "funds").glob("*.json")) == detail_rows
@@ -136,7 +138,7 @@ def test_run_writes_all_rows_and_only_limit_details(tmp_path):
     assert methods.count("fonFiyatBilgiGetir") == 3 and methods.count("fonBilgiGetir") == 3 and methods.count("fonProfilDtyGetir") == 1
     assert len(methods) == 5 + 1 + 6
     detail = json.loads((tmp_path / "funds" / "F001.json").read_text(encoding="utf-8"))
-    assert detail["fund_type"] == "YAT" and detail["category_rank"]["of"] == 12 and detail["category_median_1y"] == 5.5
+    assert detail["fund_type"] == "YAT" and detail["category_rank"]["of"] == 13 and detail["category_median_1y"] == 5.5
 
 
 def test_rotation_is_stalest_first_and_covers_everything(tmp_path):
@@ -154,7 +156,7 @@ def test_rotation_is_stalest_first_and_covers_everything(tmp_path):
 def test_block_mid_run_keeps_progress_and_is_not_a_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(P, "CHECKPOINT_EVERY", 1)
     fake = FakeTefas(block_after_prices=2)
-    assert run(tmp_path, fake, limit=5) == 15  # liste yazıldı: çıkış kodu 0
+    assert run(tmp_path, fake, limit=5) == 16  # liste yazıldı: çıkış kodu 0
     assert sorted(p.stem for p in (tmp_path / "funds").glob("*.json")) == ["F001", "F002"]
     rows = rows_by_code(tmp_path)
     assert rows["F001"]["detail"] and rows["F002"]["detail"] and not rows["F003"]["detail"]
@@ -185,7 +187,7 @@ def test_failing_fund_backs_off_then_retries(tmp_path):
 
 
 def test_time_budget_stops_before_detail(tmp_path):
-    assert run(tmp_path, FakeTefas(), budget_seconds=-1) == 15
+    assert run(tmp_path, FakeTefas(), budget_seconds=-1) == 16
     assert universe(tmp_path)["detail_count"] == 0 and P.last_report.skipped
 
 

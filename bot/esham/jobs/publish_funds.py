@@ -119,17 +119,8 @@ def _category_medians(rows: list[dict[str, Any]], key: str = "1y") -> dict[str, 
 
     by: dict[str, list[float]] = {}
     for r in rows:
-        v = r["returns"].get(key)
-        if v is not None:
-            by.setdefault(r["category"], []).append(v)
-    return {c: round(statistics.median(v), 2) for c, v in by.items() if len(v) >= 3}
-
-
-def _category_medians(rows: list[dict[str, Any]], key: str = "1y") -> dict[str, float]:
-    import statistics
-
-    by: dict[str, list[float]] = {}
-    for r in rows:
+        if r.get("tefas_open") is False:  # TEFAS'ta işlem görmeyen fon kategori medyanını etkilemez
+            continue
         v = r["returns"].get(key)
         if v is not None:
             by.setdefault(r["category"], []).append(v)
@@ -145,7 +136,7 @@ def summary_row(f: dict[str, Any]) -> dict[str, Any]:
     r = f["returns"]
     return {
         "code": f["code"], "name": f["name"], "category": f["category"], "fund_type": f.get("fund_type", "YAT"),
-        "risk": f["risk"], "price": f["price"],
+        "tefas_open": f.get("tefas_open"), "risk": f["risk"], "price": f["price"],
         "daily": f["daily"], "aum": f["aum"], "investors": f["investors"], "fee": f["fee"], "as_of": f["as_of"],
         "r1m": r.get("1m"), "r3m": r.get("3m"), "r6m": r.get("6m"), "ytd": r.get("ytd"), "r1y": r.get("1y"),
         "r3y": r.get("3y"), "r5y": r.get("5y"), "real_1y": f["real_1y"], "vol": f["metrics"]["volatility"],
@@ -180,7 +171,7 @@ def build_list_rows(
             rk = ranks.get(code) if ftype == "YAT" else None
             r = t["returns"]
             rows[code] = {
-                "code": code, "name": t["name"], "category": t["category"], "fund_type": ftype, "risk": t["risk"],
+                "code": code, "name": t["name"], "category": t["category"], "fund_type": ftype, "tefas_open": t.get("tefas_open"), "risk": t["risk"],
                 "price": None, "daily": None, "aum": aum if aum and aum > 0 else None, "investors": None,
                 "fee": fees.get(code), "as_of": None,
                 "r1m": r.get("1m"), "r3m": r.get("3m"), "r6m": r.get("6m"), "ytd": r.get("ytd"), "r1y": r.get("1y"),
