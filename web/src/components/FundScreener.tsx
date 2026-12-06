@@ -6,6 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { NO_DETAIL_HINT, fmtMoney, fmtPct, hasDetail, sortBy, type FundRow } from "@/lib/funds";
 import { fold } from "@/lib/fold";
+import { accessExplain, fundAccess, type FundAccess } from "@/lib/fund-access";
+
+type AccessFilter = "" | FundAccess;
+const ACCESS_OPTIONS: { value: AccessFilter; label: string }[] = [
+  { value: "", label: "Tümü" },
+  { value: "genel", label: "Herkese açık" },
+  { value: "nitelikli", label: "Nitelikli yatırımcıya özel" },
+];
 
 type SortKey = "code" | "aum" | "r1m" | "r3m" | "ytd" | "r1y" | "real_1y" | "vol" | "mdd" | "fee";
 
@@ -28,6 +36,8 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
   const initialCat = params.get("kategori");
   const [q, setQ] = useState(params.get("q") ?? "");
   const [cat, setCat] = useState(initialCat && categories.includes(initialCat) ? initialCat : "");
+  const initialAccess = params.get("kimler");
+  const [access, setAccess] = useState<AccessFilter>(initialAccess === "genel" || initialAccess === "nitelikli" ? initialAccess : "");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "aum", dir: -1 });
 
   // Filtre durumu URL'de: paylaşılabilir (history.replaceState, yeniden render yok)
@@ -36,14 +46,20 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
     const set = (k: string, v: string) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
     set("q", q.trim());
     set("kategori", cat);
+    set("kimler", access);
     window.history.replaceState(null, "", u.pathname + u.search);
-  }, [q, cat]);
+  }, [q, cat, access]);
 
-  const rows = useMemo(() => {
+  // Erişim sayıları arama + kategori filtresine göre; "Tümü" = iki seçeneğin toplamı
+  const base = useMemo(() => {
     const fq = fold(q.trim());
-    const f = funds.filter((x) => (!cat || x.category === cat) && (!fq || fold(x.code).includes(fq) || fold(x.name).includes(fq)));
-    return sortBy(f, sort.key, sort.dir);
-  }, [funds, q, cat, sort]);
+    return funds.filter((x) => (!cat || x.category === cat) && (!fq || fold(x.code).includes(fq) || fold(x.name).includes(fq)));
+  }, [funds, q, cat]);
+  const counts = useMemo(() => {
+    const nitelikli = base.filter((x) => fundAccess(x) === "nitelikli").length;
+    return { "": base.length, nitelikli, genel: base.length - nitelikli } as Record<AccessFilter, number>;
+  }, [base]);
+  const rows = useMemo(() => sortBy(access ? base.filter((x) => fundAccess(x) === access) : base, sort.key, sort.dir), [base, access, sort]);
 
   const toggle = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: key === "code" ? 1 : -1 }));
@@ -83,9 +99,27 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
         </select>
       </div>
 
+      <div role="group" aria-label="Kimler alabilir?" className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-xs text-zinc-400">Kimler alabilir:</span>
+        {ACCESS_OPTIONS.map((o) => (
+          <button
+            key={o.value || "tumu"}
+            type="button"
+            aria-pressed={access === o.value}
+            onClick={() => setAccess(o.value)}
+            className={`px-3 py-2 rounded-full text-xs border min-h-[44px] ${access === o.value ? "border-amber-500/60 bg-zinc-800 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-600"}`}
+          >
+            {access === o.value && <span aria-hidden="true">✓ </span>}
+            {o.label} ({counts[o.value]})
+          </button>
+        ))}
+      </div>
       <p className="text-xs text-zinc-400 mb-2" aria-live="polite">
         {rows.length} fon
       </p>
+      {rows.length === 0 && (
+        <p className="text-sm text-zinc-400 mb-4">Seçtiğiniz arama, kategori ve erişim filtrelerinin birleşimine uyan fon yok. Filtrelerden birini gevşetmeyi deneyin.</p>
+      )}
       <div className="overflow-x-auto rounded-2xl border border-zinc-800">
         <table className="w-full text-sm">
           <thead className="bg-zinc-900/80 text-zinc-400">
@@ -114,6 +148,11 @@ export function FundScreener({ funds, categories }: { funds: FundRow[]; categori
                     </Link>
                   ) : (
                     <span className="font-mono font-bold text-white">{f.code}</span>
+                  )}
+                  {fundAccess(f) === "nitelikli" && (
+                    <span title={accessExplain(f)} aria-label={`Nitelikli yatırımcıya özel. ${accessExplain(f)}`} className="ml-2 align-middle inline-block px-1.5 py-0.5 rounded border border-zinc-600 text-[11px] text-zinc-200 whitespace-nowrap">
+                      Nitelikli
+                    </span>
                   )}
                   <span className="block text-xs text-zinc-400 line-clamp-1">{f.name}</span>
                   {!hasDetail(f) && <span className="block text-xs text-zinc-400" data-no-detail>{NO_DETAIL_HINT}</span>}

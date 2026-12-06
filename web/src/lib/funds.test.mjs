@@ -90,3 +90,26 @@ test("kaynak: ayrıntı sayfası/yol/site haritası yalnızca detail satırlarda
   assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /hasDetail\(f\) \?/);
   assert.match(read("../app/fon/[kod]/page.tsx"), /detailRows\(u\.funds\)/);
 });
+
+test("erişim sınıflaması liste düzeyi satırlar için de çalışır (ad + kategori yeterli)", async () => {
+  const { fundAccess, accessCounts } = await import("./fund-access.ts");
+  const rows = [listOnly({ code: "S1", category: "Serbest", name: "X SERBEST FON" }), listOnly({ code: "H1", category: "Hisse Senedi", name: "Y HİSSE FONU" }),
+    listOnly({ code: "S2", category: "Değişken", name: "Z SERBEST (DÖVİZ) ÖZEL FON" })];
+  assert.deepEqual(rows.map(fundAccess), ["nitelikli", "genel", "nitelikli"]);
+  assert.deepEqual(accessCounts(rows), { all: 3, nitelikli: 2, genel: 1 });
+});
+
+test("kaynak: ayrıntı sayfası olmayan fona /fon/<kod> bağlantısı yazılmaz (statik dışa aktarımda 404 olurdu)", () => {
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
+  for (const p of ["../components/FundScreener.tsx", "../app/fonlar/kategori/[slug]/page.tsx", "../app/fonlar/page.tsx"]) {
+    const lines = read(p).split("\n");
+    lines.forEach((ln, i) => {
+      if (!/href=\{`\/fon\/\$\{/.test(ln)) return;
+      const ctx = lines.slice(Math.max(0, i - 3), i).join("\n");
+      assert.match(ctx, /hasDetail\(/, `${p}:${i + 1} hasDetail koruması yok`);
+    });
+  }
+  const page = read("../app/fon/[kod]/page.tsx");
+  const peerLine = page.split("\n").findIndex((l) => l.includes("/fon/${p.code}"));
+  assert.ok(peerLine > 0 && /detailRows\(u\.funds\)/.test(page));
+});

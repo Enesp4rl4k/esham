@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { MIN_CATEGORY_FUNDS, categoryGroups, fmtMoney, fmtPct, fmtSigned, hasDetail, NO_DETAIL_HINT, sortBy, topBy } from "@/lib/funds";
 import { loadFundUniverse } from "@/lib/funds-data";
+import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
 
 type Params = { slug: string };
@@ -61,6 +62,11 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
           {best && worst && best.code !== worst.code && ` Son 1 yılda en yüksek getiriyi ${best.code} (${fmtPct(best.r1y)}), en düşük getiriyi ${worst.code} (${fmtPct(worst.r1y)}) sağladı.`}{" "}
           Sıralama geçmiş getiriye göredir ve fon önerisi değildir; getiri, risk ve ücret birlikte değerlendirilmelidir.
         </p>
+        {c.name === "Serbest" && (
+          <p className="mt-3 rounded-xl border border-zinc-700 bg-zinc-900/60 p-3 text-sm text-zinc-200" data-nitelikli-notice>
+            {NITELIKLI_LINE} <span className="text-xs text-zinc-400">{NITELIKLI_WHO}</span>
+          </p>
+        )}
       </header>
 
       <div className="overflow-x-auto rounded-2xl border border-zinc-800 mb-8">
@@ -86,6 +92,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
                   ) : (
                     <span className="font-mono font-bold text-white">{f.code}</span>
                   )}
+                  {isNitelikli(f) && <span title={accessExplain(f)} aria-label={`Nitelikli yatırımcıya özel. ${accessExplain(f)}`} className="ml-2 px-1.5 py-0.5 rounded border border-zinc-600 text-[11px] text-zinc-200 whitespace-nowrap">Nitelikli</span>}
                   <span className="block text-xs text-zinc-400 line-clamp-1">{f.name}{!hasDetail(f) && ` · ${NO_DETAIL_HINT}`}</span>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{fmtSigned(f.r1y)}</td>
