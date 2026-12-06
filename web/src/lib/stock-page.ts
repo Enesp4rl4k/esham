@@ -320,7 +320,7 @@ export function margins(d: StockData): MarginsSection {
     defs.filter(([, k]) => !(d.financial && k !== "net_margin")).map(([name, k, cls, shape]) => ({ name, vals: src.map((r) => nv(r, k)), cls, shape }));
   const yearSeries = mk(hist);
   const quarterSeries = mk(qs);
-  const missing = [...new Set([...yearSeries, ...quarterSeries].filter((s) => !seriesHas(s)).map((s) => s.name))].sort();
+  const missing = [...new Set([...yearSeries, ...quarterSeries].filter((s) => !seriesHas(s)).map((s) => s.name))].sort((a, b) => a.localeCompare(b, "tr"));
   return { yearLabels: hist.map((h) => String(h.date).slice(0, 4)), quarterLabels: qs.map((q) => qlabel(String(q.date))), yearSeries, quarterSeries, missing };
 }
 
