@@ -6,14 +6,26 @@ import {
   debt, cashQuality, workingCapital, dividends, latestBuybackPrograms, checklist, HOLDING_CASH_NOTE, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
 } from "./stock-page.ts";
 
-const DATA = new URL("../../public/data/", import.meta.url);
-const read = (p) => JSON.parse(readFileSync(new URL(p, DATA), "utf-8"));
+// Değer doğrulayan testler DONDURULMUŞ fikstürlere bakar (d6a69e7e anındaki veri). Canlı veri dizini her gün değişir ve
+// yayın kapısı bu testleri her raporda çalıştırır: canlı dosyadan kesin değer beklemek ilk hisse yenilemesinde yayını kırar.
+// Canlı veriyi YALNIZCA "tüm hisselerde hata/NaN yok" gibi değerden bağımsız süpürme testleri okur (live* adlı yardımcılar).
+const FIX = new URL("./__fixtures__/stock-page/", import.meta.url);
+const LIVE = new URL("../../public/data/", import.meta.url);
+const readFrom = (base) => (p) => JSON.parse(readFileSync(new URL(p, base), "utf-8"));
+const read = readFrom(FIX);
+const readLive = readFrom(LIVE);
 const stock = (t) => normalizeStock(read(`stocks/${t}.json`));
 const prices = (t) => normalizePrices(read(`prices/${t}.json`));
 const universe = read("universe.json");
 const DIV = read("kap-dividends.json");
 const BUY = read("kap-buybacks.json");
 const med = (d) => universe.sector_median[d.sector];
+const liveStock = (t) => normalizeStock(readLive(`stocks/${t}.json`));
+const livePrices = (t) => normalizePrices(readLive(`prices/${t}.json`));
+const liveUniverse = readLive("universe.json");
+const LIVE_DIV = readLive("kap-dividends.json");
+const LIVE_BUY = readLive("kap-buybacks.json");
+const liveMed = (d) => liveUniverse.sector_median[d.sector];
 const labels = (items) => items.map((i) => i.label);
 const money1 = (items) => items.map((i) => (i.v === null ? null : money(i.v)));
 
@@ -256,14 +268,14 @@ test("geri alım: kümülatiflik bozuksa ya da program tarihi belirsizse temiz �
 });
 
 test("geri alım: gerçek dosyada hiçbir hissede toplam, en son bildirimin toplamını aşmaz (tutarlılık)", () => {
-  const tickers = [...new Set(BUY.items.map((i) => i.ticker))];
+  const tickers = [...new Set(LIVE_BUY.items.map((i) => i.ticker))];
   let ok = 0;
   for (const t of tickers) {
-    const r = latestBuybackPrograms(BUY, t);
+    const r = latestBuybackPrograms(LIVE_BUY, t);
     if (r.status !== "ok") continue;
     ok++;
     for (const p of r.programs) {
-      const all = BUY.items.filter((i) => i.ticker === t && (i.boardDecisionDate ?? null) === p.boardDecisionDate);
+      const all = LIVE_BUY.items.filter((i) => i.ticker === t && (i.boardDecisionDate ?? null) === p.boardDecisionDate);
       assert.equal(p.item.totalNominal, Math.max(...all.map((i) => i.totalNominal)), t);
     }
   }
@@ -371,29 +383,29 @@ test("çarpan bandı: gerçek veri (OYAKC, GARAN, SAHOL) — ilk nokta rapor gec
 });
 
 // ---------------------------------------------------------------- evren genelinde dayanıklılık
-test("110 hissenin hepsinde tüm hesaplar hata vermez, NaN/Infinity/undefined üretmez", () => {
+test("evrendeki (canlı) tüm hisselerde tüm hesaplar hata vermez, NaN/Infinity/undefined üretmez", () => {
   let band = 0, kap = 0, total = 0;
-  for (const s of universe.stocks) {
+  for (const s of liveUniverse.stocks) {
     total++;
-    const d = stock(s.ticker);
-    const px = prices(s.ticker);
-    const out = [quarterlySection(d), annualSection(d), multiples(d, med(d)), yields(d), margins(d), capitalReturns(d), debt(d), cashQuality(d), workingCapital(d),
-      dividends(d, DIV), latestBuybackPrograms(BUY, s.ticker), checklist(d), historicalBand(d, px), sparkline(px)];
+    const d = liveStock(s.ticker);
+    const px = livePrices(s.ticker);
+    const out = [quarterlySection(d), annualSection(d), multiples(d, liveMed(d)), yields(d), margins(d), capitalReturns(d), debt(d), cashQuality(d), workingCapital(d),
+      dividends(d, LIVE_DIV), latestBuybackPrograms(LIVE_BUY, s.ticker), checklist(d), historicalBand(d, px), sparkline(px)];
     const txt = JSON.stringify(out);
     assert.doesNotMatch(txt, /NaN|Infinity|undefined/, s.ticker);
     assert.equal(checklist(d).items.length, 9);
     if (historicalBand(d, px).status === "ok") band++;
-    if (dividends(d, DIV).hasKap) kap++;
+    if (dividends(d, LIVE_DIV).hasKap) kap++;
     if (d.isHolding) assert.equal(yields(d).items.some((i) => i.label === "SNA verimi"), false, s.ticker);
   }
-  assert.equal(total, universe.count ?? universe.stocks.length);
-  assert.ok(band > 90, `bant ${band}/${total}`);
+  assert.equal(total, liveUniverse.count ?? liveUniverse.stocks.length);
+  assert.ok(band > 0, `bant ${band}/${total}`);
   assert.ok(kap > 0);
 });
 
 test("kontrol listesi: ölçülebilen madde sayısı toplam ile uyumlu", () => {
-  for (const s of universe.stocks) {
-    const c = checklist(stock(s.ticker));
+  for (const s of liveUniverse.stocks) {
+    const c = checklist(liveStock(s.ticker));
     assert.equal(c.measured + c.unmeasured, 9, s.ticker);
     assert.ok(c.passed <= c.measured, s.ticker);
   }
