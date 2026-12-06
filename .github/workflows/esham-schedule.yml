@@ -180,13 +180,15 @@ jobs:
               CMD="peer --sector $SEC"
               ;;
             "30 15 * * 5")               CMD="weekly-summary" ;;
-            "0 6 * * 6")                 CMD="fund-weekly" ;;
-            "30 6 2 * *")                CMD="fund-monthly" ;;
+            "0 6 * * 6")                 CMD="fund-weekly --no-social" ;;
+            "30 6 2 * *")                CMD="fund-monthly --no-social" ;;
             "5,20,35,50 6-15 * * 1-5")  CMD="news-stream --once --max-publish 5" ;;
             *)
               _RAW="${{ github.event.inputs.command || 'morning-report' }}"
               if [ "$_RAW" = "news-stream" ]; then
                 CMD="news-stream --once --max-publish 10"
+              elif [ "$_RAW" = "fund-weekly" ] || [ "$_RAW" = "fund-monthly" ]; then
+                CMD="$_RAW --no-social"   # fon raporları kendi başına sosyal medyaya gönderilmez
               else
                 CMD="$_RAW"
               fi
