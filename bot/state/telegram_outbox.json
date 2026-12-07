@@ -299,6 +299,29 @@
       "deployed_at": 1796669731.036519,
       "deployed_sha": "c8337dbb9675da7bcbd8a449b8c82210535b3d1a",
       "claimed_at": 1796669731.0373788
+    },
+    {
+      "key": "rapor:haftalik-sektor-endeksi-degisimleri-2026-12-07",
+      "status": "pending",
+      "kind": "post",
+      "slug": "haftalik-sektor-endeksi-degisimleri-2026-12-07",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Sektör endeksleri — haftalık değişim (önceki haftanın son kapanışına göre; veri tarihi 07.12.2026). Yükselenler: yükselen sektör yok.\nhttps://esham.pages.dev/rapor/haftalik-sektor-endeksi-degisimleri-2026-12-07 #BIST #Sektör\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_haftalik-sektor-endeksi-degisimleri-2026-12-07.png",
+      "image_card": "web/public/cards/haftalik-sektor-endeksi-degisimleri-2026-12-07.png",
+      "created_at": 1796669876.2883341,
+      "created_run": "47896689780-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
