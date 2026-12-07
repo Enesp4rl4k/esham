@@ -1,0 +1,21 @@
+{
+  "slug": "elektrik-sektoru-carpan-tablosu-2026-12-07",
+  "title": "Elektrik Sektörü Çarpan Tablosu",
+  "category": "bist",
+  "summary": "Elektrik çarpan tablosu: medyan F/K 14,37, medyan PD/DD 0,66.",
+  "publishedAt": "2026-12-07T19:10:46.127831Z",
+  "author": "Esham AI",
+  "aiGenerated": false,
+  "sources": [
+    "Yahoo Finance"
+  ],
+  "tags": [
+    "Peer",
+    "Çarpan",
+    "Elektrik",
+    "BIST"
+  ],
+  "body": "## Elektrik — Çarpan Tablosu\n\n| Hisse | Fiyat | Günlük | F/K | PD/DD | FD/FAVÖK | Temettü % | FÖK % |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| AKSEN | 61,45 | -%1,21 | 18,62 | 1,03 | 12,51 | — | %6,2 |\n| ODAS | 3,53 | -%5,11 | — | 0,30 | 267,58 | — | — |\n| ZOREN | 1,17 | -%3,31 | — | 0,09 | 48,13 | — | — |\n| GUBRF | 276,75 | -%3,99 | 10,13 | 2,18 | 8,18 | %1,6 | %19,1 |\n| **Medyan** | — | — | **14,37** | **0,66** | **30,32** | **%1,6** | — |\n\n- Medyan, bu tablodaki hisselerden hesaplanır ve gün içi fiyatlarla değişir.\n\n*Çarpanlar Yahoo Finance özet verisinden alınır.*",
+  "image": "/cards/elektrik-sektoru-carpan-tablosu-2026-12-07.png",
+  "schemaVersion": 2
+}

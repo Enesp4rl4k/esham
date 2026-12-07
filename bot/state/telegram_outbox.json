@@ -323,6 +323,29 @@
       "deployed_at": 1796670125.7991674,
       "deployed_sha": "dcd4add9dbff893f4d28dac162fec8c90fdb8487",
       "claimed_at": 1796670125.8188405
+    },
+    {
+      "key": "rapor:elektrik-sektoru-carpan-tablosu-2026-12-07",
+      "status": "pending",
+      "kind": "post",
+      "slug": "elektrik-sektoru-carpan-tablosu-2026-12-07",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Elektrik çarpan tablosu yayında: medyan F/K 14,37.\nhttps://esham.pages.dev/rapor/elektrik-sektoru-carpan-tablosu-2026-12-07 #BIST #Çarpan\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_elektrik-sektoru-carpan-tablosu-2026-12-07.png",
+      "image_card": "web/public/cards/elektrik-sektoru-carpan-tablosu-2026-12-07.png",
+      "created_at": 1796670646.1398127,
+      "created_run": "47899200636-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
