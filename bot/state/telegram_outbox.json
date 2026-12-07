@@ -326,7 +326,7 @@
     },
     {
       "key": "rapor:elektrik-sektoru-carpan-tablosu-2026-12-07",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "elektrik-sektoru-carpan-tablosu-2026-12-07",
       "kap_index": "",
@@ -338,14 +338,15 @@
       "image_card": "web/public/cards/elektrik-sektoru-carpan-tablosu-2026-12-07.png",
       "created_at": 1796670646.1398127,
       "created_run": "47899200636-1",
-      "claim_run": "",
+      "claim_run": "47899200636-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796670888.7601047,
+      "deployed_sha": "5a833a543de7754aa87940d7eeb535146da65781",
+      "claimed_at": 1796670888.761237
     }
   ]
 }
