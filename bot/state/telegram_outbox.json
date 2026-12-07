@@ -171,7 +171,7 @@
     },
     {
       "key": "rapor:bitcoin-onceki-gunluk-kapanisa-utc-gore-2-92-47-748-2026-12-07",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bitcoin-onceki-gunluk-kapanisa-utc-gore-2-92-47-748-2026-12-07",
       "kap_index": "",
@@ -185,18 +185,19 @@
       "image_card": "web/public/cards/bitcoin-onceki-gunluk-kapanisa-utc-gore-2-92-47-748-2026-12-07.png",
       "created_at": 1796669498.008982,
       "created_run": "47895246333-1",
-      "claim_run": "",
+      "claim_run": "47895246333-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796669731.036517,
+      "deployed_sha": "c8337dbb9675da7bcbd8a449b8c82210535b3d1a",
+      "claimed_at": 1796669731.0373788
     },
     {
       "key": "rapor:s-p-500-onceki-kapanisa-gore-1-09-7-217-20-2026-12-07",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "s-p-500-onceki-kapanisa-gore-1-09-7-217-20-2026-12-07",
       "kap_index": "",
@@ -210,18 +211,19 @@
       "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-1-09-7-217-20-2026-12-07.png",
       "created_at": 1796669499.4086735,
       "created_run": "47895246333-1",
-      "claim_run": "",
+      "claim_run": "47895246333-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796669731.036518,
+      "deployed_sha": "c8337dbb9675da7bcbd8a449b8c82210535b3d1a",
+      "claimed_at": 1796669731.0373788
     },
     {
       "key": "rapor:borsa-gunu-dususle-tamamladi-2026-12-07",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "borsa-gunu-dususle-tamamladi-2026-12-07",
       "kap_index": "",
@@ -235,18 +237,19 @@
       "image_card": "web/public/cards/borsa-gunu-dususle-tamamladi-2026-12-07.png",
       "created_at": 1796669502.4866824,
       "created_run": "47895246333-1",
-      "claim_run": "",
+      "claim_run": "47895246333-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796669731.0365186,
+      "deployed_sha": "c8337dbb9675da7bcbd8a449b8c82210535b3d1a",
+      "claimed_at": 1796669731.0373788
     },
     {
       "key": "rapor:drone-teslimati-yayginlastikca-wing-ve-doordash-artiyor-2026-12-07",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "drone-teslimati-yayginlastikca-wing-ve-doordash-artiyor-2026-12-07",
       "kap_index": "",
@@ -260,18 +263,19 @@
       "image_card": "web/public/cards/drone-teslimati-yayginlastikca-wing-ve-doordash-artiyor-2026-12-07.png",
       "created_at": 1796669504.4699612,
       "created_run": "47895246333-1",
-      "claim_run": "",
+      "claim_run": "47895246333-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796669731.0365188,
+      "deployed_sha": "c8337dbb9675da7bcbd8a449b8c82210535b3d1a",
+      "claimed_at": 1796669731.0373788
     },
     {
       "key": "kap:1708075",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "meysu-gida-sanayi-ve-ticaret-a-s-ges-tesislerinin-bulundugu-arsanin-satin-alinmasina-iliskin-yonetim-kurulu-karari-1708075-2026-12-07",
       "kap_index": "1708075",
@@ -286,14 +290,15 @@
       "image_card": "web/public/cards/meysu-gida-sanayi-ve-ticaret-a-s-ges-tesislerinin-bulundugu-arsanin-satin-alinmasina-iliskin-yonetim-kurulu-karari-1708075-2026-12-07.png",
       "created_at": 1796669507.001069,
       "created_run": "47895246333-1",
-      "claim_run": "",
+      "claim_run": "47895246333-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796669731.036519,
+      "deployed_sha": "c8337dbb9675da7bcbd8a449b8c82210535b3d1a",
+      "claimed_at": 1796669731.0373788
     }
   ]
 }
