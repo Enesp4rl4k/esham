@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T20:03:12+03:00",
+  "updatedAt": "2026-12-08T23:24:50+03:00",
   "date": "2026-12-08",
   "indices": [
     {
@@ -613,7 +613,7 @@
       "eurTryEnd": 55.315,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-08T17:04:13+00:00",
+      "fetchedAt": "2026-12-08T20:26:23+00:00",
       "commentary": "'BUĞDAY EKMEKLİK' 2025-12-08 - 2026-12-08 döneminde TL bazında %37.0, USD bazında %14.2, EUR bazında %22.6 değişti (TCMB döviz alış kuru; 2025-12-08 ve 2026-12-08 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
@@ -635,19 +635,19 @@
       "eurTryEnd": 55.315,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-08T17:04:20+00:00",
+      "fetchedAt": "2026-12-08T20:26:35+00:00",
       "commentary": "'BUĞDAY MAKARNALIK' 2025-12-08 - 2026-12-08 döneminde TL bazında %33.4, USD bazında %11.2, EUR bazında %19.4 değişti (TCMB döviz alış kuru; 2025-12-08 ve 2026-12-08 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-08T20:04:20+03:00",
+    "updatedAt": "2026-12-08T23:26:35+03:00",
     "date": "2026-12-08",
     "oilBenchmarks": {
       "brent": {
-        "price": 89.96,
-        "priceStr": "$89.96",
-        "changePct": 0.07787295583490174,
-        "changeStr": "+0.08%"
+        "price": 90.53,
+        "priceStr": "$90.53",
+        "changePct": 0.7119813104906002,
+        "changeStr": "+0.71%"
       }
     },
     "straits": [
@@ -690,7 +690,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -699,7 +699,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -708,7 +708,7 @@
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "sourceUrl": "https://www.tmo.gov.tr",
       "asOf": "2026-12-07",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -717,7 +717,7 @@
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -726,7 +726,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-07",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -735,7 +735,7 @@
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -744,7 +744,7 @@
       "source": "TCMB döviz kurları + TÜRİB",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -753,7 +753,7 @@
       "source": "Yahoo Finance (Brent vadeli)",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -762,7 +762,7 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "sourceUrl": "https://portwatch.imf.org/",
       "asOf": "2026-12-06",
-      "fetchedAt": "2026-12-08T20:03:12+03:00",
+      "fetchedAt": "2026-12-08T23:24:50+03:00",
       "stale": false,
       "status": "fresh"
     }
