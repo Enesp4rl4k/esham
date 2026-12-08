@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.431,
+  "margin_prev_pct": 0.2642,
   "seen_market_events": {
     "news:https://www.bloomberg.com/news/articles/2026-12-07/deuda-de-la-ia-presiona-tasas-hipotecarias-y-bonos-de-ee-uu-mxdkto8u": 1796669469.6823826,
     "news:https://tr.investing.com/news/stock-market-news/unicreditin-rusya-birimi-alman-koluna-567-milyon-dolarlk-dava-act-93CH-4185772": 1796669469.6823826,
@@ -2742,9 +2742,9 @@
     "COSMOS YATIRIM HOLDİNG A.Ş.:COSMOS YATIRIM HOLDİNG A.Ş.: Genel Kurul Tescilinin 5. maddesine yönelik değişiklikler nedeni ile yapılamaması sonucu Genel Kurul süreci iptal edilmiş olup en kısa sürede yeni Genel Kurul Çağrısı yapılacaktır.:2026-11-20": 1796669507.0109258
   },
   "daily_post_counts": {
-    "2026-12-03": 1,
     "2026-12-04": 1,
-    "2026-12-07": 11
+    "2026-12-07": 11,
+    "2026-12-08": 1
   },
   "run_publications": [
     {
