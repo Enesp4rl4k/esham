@@ -570,6 +570,29 @@
       "deployed_at": 1796752841.458435,
       "deployed_sha": "b9daf4cd002e3620261438f76ea6d17769638ae2",
       "claimed_at": 1796752841.459635
+    },
+    {
+      "key": "rapor:bist-seans-acilisi-08-12-2026-xu100-0-32-2026-12-08",
+      "status": "pending",
+      "kind": "post",
+      "slug": "bist-seans-acilisi-08-12-2026-xu100-0-32-2026-12-08",
+      "kap_index": "",
+      "source_key": "",
+      "text": "BIST açılış (08.12.2026): XU100 10.726,42, açılışın önceki kapanışa göre farkı +%0,32\nhttps://esham.pages.dev/rapor/bist-seans-acilisi-08-12-2026-xu100-0-32-2026-12-08 #BIST100\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_bist-seans-acilisi-08-12-2026-xu100-0-32-2026-12-08.png",
+      "image_card": "web/public/cards/bist-seans-acilisi-08-12-2026-xu100-0-32-2026-12-08.png",
+      "created_at": 1796758687.05476,
+      "created_run": "48144225492-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
