@@ -1,87 +1,66 @@
 {
-  "updated_at": "2026-12-07T23:53:01+03:00",
+  "updated_at": "2026-12-08T20:02:58+03:00",
   "events": [
     {
-      "time": "12:30",
-      "country": "Euro Bölgesi",
-      "event": "Sentix Investor Confidence",
-      "importance": "Orta",
-      "forecast": "1,9"
-    },
-    {
-      "time": "13:00",
-      "country": "Euro Bölgesi",
-      "event": "Employed Persons Final",
+      "time": "15:15",
+      "country": "ABD",
+      "event": "ADP Employment Change Weekly",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "19:00",
+      "time": "16:15",
       "country": "ABD",
-      "event": "United States-NY Fed Consumer Expectation-NY Fed Inflation Expectation 1yr *",
+      "event": "ADP Employment Change Weekly",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "19:30",
+      "time": "16:30",
       "country": "ABD",
-      "event": "3-Month Bill Auction Allotted at High",
+      "event": "Unit Labour Costs QoQ Revised",
+      "importance": "Orta",
+      "forecast": "-1,5"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Goods Trade Balance",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "19:30",
+      "time": "16:30",
       "country": "ABD",
-      "event": "3-Month Bill Auction Bid-to-Cover",
+      "event": "Balance of Trade",
       "importance": "Orta",
-      "forecast": ""
+      "forecast": "-119,4"
     },
     {
-      "time": "19:30",
+      "time": "16:30",
       "country": "ABD",
-      "event": "3-Month Bill Auction Total Accepted",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "6-Month Bill Auction Allotted at High",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "6-Month Bill Auction Bid-to-Cover",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "6-Month Bill Auction Total Accepted",
+      "event": "Exports",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "21:00",
       "country": "ABD",
-      "event": "3-Year Note Auction Allotted at High",
+      "event": "10-Year Note Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "21:00",
       "country": "ABD",
-      "event": "3-Year Note Auction Bid-to-Cover",
+      "event": "10-Year Note Auction Bid-to-Cover",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "21:00",
       "country": "ABD",
-      "event": "3-Year Note Auction Total Accepted",
+      "event": "10-Year Note Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }
