@@ -422,7 +422,7 @@
     },
     {
       "key": "text:2026-12-08:9ecf9f5c65ee45759ee7",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "",
       "kap_index": "",
@@ -436,7 +436,7 @@
       "created_run": "47987551539-1",
       "claim_run": "47987551539-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": false,
