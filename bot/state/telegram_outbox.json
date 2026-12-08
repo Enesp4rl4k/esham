@@ -491,6 +491,82 @@
       "deployed_at": 1796750376.0642705,
       "deployed_sha": "5c050aa21ea873ff3af4b22cc286bdace47e6c50",
       "claimed_at": 1796750376.0650177
+    },
+    {
+      "key": "rapor:sec-kripto-varliklara-yonelik-araci-kurum-kurallarinda-degisiklikler-onerdi-2026-12-08",
+      "status": "pending",
+      "kind": "event",
+      "slug": "sec-kripto-varliklara-yonelik-araci-kurum-kurallarinda-degisiklikler-onerdi-2026-12-08",
+      "kap_index": "",
+      "source_key": "",
+      "text": "SEC, kripto varlıklara yönelik aracı kurum kurallarında değişiklikler önerdi\n\nhttps://esham.pages.dev/rapor/sec-kripto-varliklara-yonelik-araci-kurum-kurallarinda-degisiklikler-onerdi-2026-12-08\n#Gündem #Ekonomi #Türkiye\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "SEC, kripto varlıklara yönelik aracı kurum kurallarında değişiklikler önerdi"
+      ],
+      "image": "rapor_sec-kripto-varliklara-yonelik-araci-kurum-kurallarinda-degisiklikler-onerdi-2026-12-08.png",
+      "image_card": "web/public/cards/sec-kripto-varliklara-yonelik-araci-kurum-kurallarinda-degisiklikler-onerdi-2026-12-08.png",
+      "created_at": 1796752575.2492807,
+      "created_run": "48123788778-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:abd-nvidia-gpu-larini-megaspeed-e-satmak-uzere-yonlendiren-3-kisiyi-sucladi-2026-12-08",
+      "status": "pending",
+      "kind": "event",
+      "slug": "abd-nvidia-gpu-larini-megaspeed-e-satmak-uzere-yonlendiren-3-kisiyi-sucladi-2026-12-08",
+      "kap_index": "",
+      "source_key": "",
+      "text": "ABD, Nvidia GPU'larını Megaspeed'e satmak üzere yönlendiren 3 kişiyi suçladı\n\nhttps://esham.pages.dev/rapor/abd-nvidia-gpu-larini-megaspeed-e-satmak-uzere-yonlendiren-3-kisiyi-sucladi-2026-12-08\n#Teknoloji #YapayZeka #AI\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "ABD, Nvidia GPU'larını Megaspeed'e satmak üzere yönlendiren 3 kişiyi suçladı"
+      ],
+      "image": "rapor_abd-nvidia-gpu-larini-megaspeed-e-satmak-uzere-yonlendiren-3-kisiyi-sucladi-2026-12-08.png",
+      "image_card": "web/public/cards/abd-nvidia-gpu-larini-megaspeed-e-satmak-uzere-yonlendiren-3-kisiyi-sucladi-2026-12-08.png",
+      "created_at": 1796752576.6212494,
+      "created_run": "48123788778-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1708971",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "atlantis-yatirim-holding-a-s-kar-payi-dagitimi-islemlerine-iliskin-bildirim-1708971-2026-12-08",
+      "kap_index": "1708971",
+      "source_key": "ATLANTİS YATIRIM HOLDİNG A.Ş.:ATLANTİS YATIRIM HOLDİNG A.Ş.: Kar Payı Dağıtımı İşlemlerine ilişkin bildirim:2026-12-08",
+      "text": "ATLANTİS YATIRIM HOLDİNG A.Ş.: Kar Payı Dağıtımı İşlemlerine ilişkin bildirim\n\nhttps://esham.pages.dev/rapor/atlantis-yatirim-holding-a-s-kar-payi-dagitimi-islemlerine-iliskin-bildirim-1708971-2026-12-08\n#ATSYH #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "ATLANTİS YATIRIM HOLDİNG A.Ş.: Kar Payı Dağıtımı İşlemlerine ilişkin bildirim",
+        "ATLANTİS YATIRIM HOLDİNG A.Ş.: Kar Payı Dağıtımı İşlemlerine ilişkin bildirim"
+      ],
+      "image": "kap_1708971.png",
+      "image_card": "web/public/cards/atlantis-yatirim-holding-a-s-kar-payi-dagitimi-islemlerine-iliskin-bildirim-1708971-2026-12-08.png",
+      "created_at": 1796752578.8030255,
+      "created_run": "48123788778-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
