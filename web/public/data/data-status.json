@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-08T20:11:59+03:00",
+  "generated_at": "2026-12-08T20:16:35+03:00",
   "sections": [
     {
       "id": "reports",
       "label": "Analiz raporları",
       "source": "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
       "source_url": "https://esham.pages.dev/arsiv",
-      "as_of": "2026-12-08T17:02:57+00:00",
-      "fetched_at": "2026-12-08T17:02:57+00:00",
+      "as_of": "2026-12-08T17:16:34+00:00",
+      "fetched_at": "2026-12-08T17:16:34+00:00",
       "status": "fresh",
-      "detail": "0.2 saat önce (sınır 26 saat)"
+      "detail": "0.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-08T04:42:38+00:00",
       "fetched_at": "2026-12-08T04:42:38+00:00",
       "status": "fresh",
-      "detail": "12.5 saat önce (sınır 120 saat)"
+      "detail": "12.6 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-07",
       "fetched_at": "2026-12-08T05:29:42+00:00",
       "status": "fresh",
-      "detail": "11.7 saat önce (sınır 52 saat); 626 hisseden 118'inde bildirim, 49 işlendi, 66 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "11.8 saat önce (sınır 52 saat); 626 hisseden 118'inde bildirim, 49 işlendi, 66 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-08",
       "fetched_at": "2026-12-08T05:31:25+00:00",
       "status": "fresh",
-      "detail": "11.7 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 148 işlendi, 614 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "11.8 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 148 işlendi, 614 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-12-08T02:37:33+00:00",
       "fetched_at": "2026-12-08T02:37:33+00:00",
       "status": "stale",
-      "detail": "14.6 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
+      "detail": "14.7 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
     },
     {
       "id": "turib:indices",
