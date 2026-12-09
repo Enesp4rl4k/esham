@@ -1,66 +1,129 @@
 {
-  "updated_at": "2026-12-08T22:37:50+03:00",
+  "updated_at": "2026-12-09T22:18:42+03:00",
   "events": [
     {
-      "time": "15:15",
+      "time": "00:30",
       "country": "ABD",
-      "event": "ADP Employment Change Weekly",
+      "event": "API Crude Oil Stock Change",
+      "importance": "Orta",
+      "forecast": "1,5"
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Contract Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:15",
+      "time": "15:00",
       "country": "ABD",
-      "event": "ADP Employment Change Weekly",
+      "event": "MBA 5/1 ARM Effective Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:30",
+      "time": "15:00",
       "country": "ABD",
-      "event": "Unit Labour Costs QoQ Revised",
-      "importance": "Orta",
-      "forecast": "-1,5"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Goods Trade Balance",
+      "event": "MBA 15-Year Mortgage Contract Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "16:30",
+      "time": "15:00",
       "country": "ABD",
-      "event": "Balance of Trade",
-      "importance": "Orta",
-      "forecast": "-119,4"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Exports",
+      "event": "MBA 15-Year Mortgage Effective Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "21:00",
+      "time": "15:00",
       "country": "ABD",
-      "event": "10-Year Note Auction Allotted at High",
+      "event": "MBA 15-Year Mortgage Points",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "21:00",
+      "time": "15:00",
       "country": "ABD",
-      "event": "10-Year Note Auction Bid-to-Cover",
+      "event": "MBA 30-Year Mortgage Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "21:00",
+      "time": "15:00",
       "country": "ABD",
-      "event": "10-Year Note Auction Total Accepted",
+      "event": "MBA 5/1 ARM Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "Existing Home Sales",
+      "importance": "Yüksek",
+      "forecast": "3,65"
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "Existing Home Sales MoM",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Production",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Stocks",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Stocks Change",
+      "importance": "Orta",
+      "forecast": "1,5"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Gasoline Stocks Change",
+      "importance": "Orta",
+      "forecast": "1,681"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Exports Change",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "22:00",
+      "country": "ABD",
+      "event": "Interest Rate",
+      "importance": "Yüksek",
+      "forecast": "4,25"
+    },
+    {
+      "time": "22:00",
+      "country": "ABD",
+      "event": "Interest Rate on Reserve Balances",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "22:00",
+      "country": "ABD",
+      "event": "Interest Rate Projection - 3rd Yr",
       "importance": "Orta",
       "forecast": ""
     }
