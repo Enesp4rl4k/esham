@@ -1,131 +1,180 @@
 {
-  "updated_at": "2026-12-09T23:18:31+03:00",
+  "updated_at": "2026-12-10T01:35:37+03:00",
   "events": [
     {
-      "time": "00:30",
-      "country": "ABD",
-      "event": "API Crude Oil Stock Change",
-      "importance": "Orta",
-      "forecast": "1,5"
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 5/1 ARM Contract Rate",
+      "time": "10:00",
+      "country": "Türkiye",
+      "event": "Industrial Production YoY",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 5/1 ARM Effective Rate",
+      "time": "10:00",
+      "country": "Türkiye",
+      "event": "Industrial Production MoM NSA",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 15-Year Mortgage Contract Rate",
+      "time": "14:00",
+      "country": "Türkiye",
+      "event": "TCMB Interest Rate Decision",
+      "importance": "Orta",
+      "forecast": "36"
+    },
+    {
+      "time": "14:00",
+      "country": "Türkiye",
+      "event": "Late Liquidity Window Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 15-Year Mortgage Effective Rate",
+      "time": "14:30",
+      "country": "Türkiye",
+      "event": "Net Foreign Exchange Reserves",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "15:00",
+      "time": "16:30",
       "country": "ABD",
-      "event": "MBA 15-Year Mortgage Points",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 30-Year Mortgage Rate",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 5/1 ARM Points",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "18:00",
-      "country": "ABD",
-      "event": "Existing Home Sales",
+      "event": "Core Inflation Rate MoM",
       "importance": "Yüksek",
-      "forecast": "3,65"
+      "forecast": "0,2"
     },
     {
-      "time": "18:00",
+      "time": "16:30",
       "country": "ABD",
-      "event": "Existing Home Sales MoM",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Ethanol Production",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Ethanol Stocks",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Crude Oil Stocks Change",
-      "importance": "Orta",
-      "forecast": "1,5"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Gasoline Stocks Change",
-      "importance": "Orta",
-      "forecast": "1,681"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Crude Oil Exports Change",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "22:00",
-      "country": "ABD",
-      "event": "Interest Rate",
+      "event": "Core Inflation Rate YoY",
       "importance": "Yüksek",
-      "forecast": "4,25"
+      "forecast": "2,9"
     },
     {
-      "time": "22:00",
+      "time": "16:30",
       "country": "ABD",
-      "event": "Interest Rate on Reserve Balances",
+      "event": "Inflation Rate MoM",
+      "importance": "Yüksek",
+      "forecast": "-0,1"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Inflation Rate MoM NSA",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "CPI-W",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "CPI",
+      "importance": "Orta",
+      "forecast": "335,947"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Inflation Rate YoY",
+      "importance": "Yüksek",
+      "forecast": "3,7"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "CPI seasonally adjusted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Real Average Weekly Earnings MoM",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "USDA Pork Net Export Sales",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "USDA Pork Gross Export Sales",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Initial Jobless Claims",
+      "importance": "Orta",
+      "forecast": "191"
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "4-Week Bill Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "4-Week Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "4-Week Bill Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "20:00",
+      "country": "ABD",
+      "event": "WASDE Poultry Production",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "30-Year Bond Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "30-Year Bond Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "30-Year Bond Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "22:00",
       "country": "ABD",
-      "event": "Interest Rate Projection - 3rd Yr",
+      "event": "Monthly Budget Statement",
       "importance": "Orta",
-      "forecast": ""
+      "forecast": "-250"
     }
   ]
 }
