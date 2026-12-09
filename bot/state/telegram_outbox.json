@@ -645,7 +645,7 @@
     },
     {
       "key": "rapor:kuresel-makro-gorunumu-2026-12-09",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "kuresel-makro-gorunumu-2026-12-09",
       "kap_index": "",
@@ -657,14 +657,15 @@
       "image_card": "web/public/cards/kuresel-makro-gorunumu-2026-12-09.png",
       "created_at": 1796844707.6168325,
       "created_run": "48386169055-1",
-      "claim_run": "",
+      "claim_run": "48386169055-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796844911.2152977,
+      "deployed_sha": "1375aac714dde0f109687843cb97fc60b5d69d52",
+      "claimed_at": 1796844911.2161803
     }
   ]
 }
