@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-08T23:24:50+03:00",
-  "date": "2026-12-08",
+  "updatedAt": "2026-12-09T03:16:24+03:00",
+  "date": "2026-12-09",
   "indices": [
     {
       "code": "TRBHUB",
@@ -102,6 +102,26 @@
   },
   "tmoComparison": [
     {
+      "commodity": "BUĞDAY EKMEKLİK",
+      "asOf": "2026-12-08",
+      "tmoProductName": "Ekmeklik Buğday (2. Grup)",
+      "year": 2026,
+      "tmoSeason": "2026",
+      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
+      "tmoAsOf": "2026-06-02",
+      "tmoVerified": true,
+      "tmoPurchasePrice": 16.5,
+      "farmerPremium": 3.014,
+      "totalFarmerIncome": 19.514,
+      "tmoSalesPrice": 18.5,
+      "turibFreePrice": 18.55,
+      "spreadTl": 2.05,
+      "spreadPct": 12.42,
+      "totalSpreadPct": -4.94,
+      "status": "TMO_USTUNDE_PRIMLI",
+      "commentary": "Serbest piyasa fiyatı (18.55 TL/kg), TMO alım tabanının (16.50 TL/kg) %12.4 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor."
+    },
+    {
       "commodity": "BUĞDAY MAKARNALIK",
       "asOf": "2026-12-08",
       "tmoProductName": "Makarnalık Buğday (2. Grup)",
@@ -120,31 +140,10 @@
       "totalSpreadPct": -7.66,
       "status": "TMO_USTUNDE_PRIMLI",
       "commentary": "Serbest piyasa fiyatı (18.02 TL/kg), TMO alım tabanının (16.50 TL/kg) %9.2 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor."
-    },
-    {
-      "commodity": "BUĞDAY EKMEKLİK",
-      "asOf": "2026-12-07",
-      "tmoProductName": "Ekmeklik Buğday (2. Grup)",
-      "year": 2026,
-      "tmoSeason": "2026",
-      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
-      "tmoAsOf": "2026-06-02",
-      "tmoVerified": true,
-      "tmoPurchasePrice": 16.5,
-      "farmerPremium": 3.014,
-      "totalFarmerIncome": 19.514,
-      "tmoSalesPrice": 18.5,
-      "turibFreePrice": 18.41,
-      "spreadTl": 1.91,
-      "spreadPct": 11.58,
-      "totalSpreadPct": -5.66,
-      "status": "TMO_USTUNDE_PRIMLI",
-      "commentary": "Serbest piyasa fiyatı (18.41 TL/kg), TMO alım tabanının (16.50 TL/kg) %11.6 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor.",
-      "stale": true
     }
   ],
   "storageBacktest": {
-    "asOf": "2026-12-08",
+    "asOf": "2026-12-09",
     "productGroup": "BUĞDAY EKMEKLİK",
     "testedSeasonsCount": 6,
     "annualInterestPct": 50.0,
@@ -540,7 +539,7 @@
     ]
   },
   "agriBist": {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "xgidaPrice": "10.376,78",
     "xgidaChange": "-%0,76",
     "turibHububatIndex": "8.037,72",
@@ -551,7 +550,7 @@
         "ticker": "ULUUN",
         "companyName": "Ulusoy Un Sanayi",
         "stockPrice": "5,09",
-        "stockChange": "+%1,39",
+        "stockChange": "-%3,05",
         "commodity": "BUĞDAY EKMEKLİK",
         "commodityPrice": 18.55,
         "commodityChange": 0.81,
@@ -562,7 +561,7 @@
         "ticker": "PETUN",
         "companyName": "Pınar Et ve Un",
         "stockPrice": "8,27",
-        "stockChange": "+%0,49",
+        "stockChange": "-%2,48",
         "commodity": "BUĞDAY EKMEKLİK",
         "commodityPrice": 18.55,
         "commodityChange": 0.81,
@@ -573,7 +572,7 @@
         "ticker": "TATGD",
         "companyName": "Tat Gıda",
         "stockPrice": "13,98",
-        "stockChange": "+%2,57",
+        "stockChange": "-%0,78",
         "commodity": "BUĞDAY MAKARNALIK",
         "commodityPrice": 18.02,
         "commodityChange": -2.33,
@@ -584,7 +583,7 @@
         "ticker": "TUKAS",
         "companyName": "Tukaş Gıda",
         "stockPrice": "1,84",
-        "stockChange": "+%0,55",
+        "stockChange": "-%2,13",
         "commodity": "BUĞDAY EKMEKLİK",
         "commodityPrice": 18.55,
         "commodityChange": 0.81,
@@ -596,58 +595,58 @@
   "realReturns": [
     {
       "commodityGroup": "BUĞDAY EKMEKLİK",
-      "startDate": "2025-12-08",
+      "startDate": "2025-12-09",
       "endDate": "2026-12-08",
       "asOf": "2026-12-08",
-      "tradingDays": 250,
-      "startPriceTl": 13.54,
+      "tradingDays": 249,
+      "startPriceTl": 13.6,
       "endPriceTl": 18.55,
-      "nominalReturnPct": 37.03,
-      "usdReturnPct": 14.22,
-      "eurReturnPct": 22.63,
-      "fxDateStart": "2025-12-08",
+      "nominalReturnPct": 36.47,
+      "usdReturnPct": 13.82,
+      "eurReturnPct": 22.09,
+      "fxDateStart": "2025-12-09",
       "fxDateEnd": "2026-12-08",
-      "usdTryStart": 42.4735,
+      "usdTryStart": 42.497,
       "usdTryEnd": 50.955,
-      "eurTryStart": 49.5004,
+      "eurTryStart": 49.4875,
       "eurTryEnd": 55.315,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-08T20:26:23+00:00",
-      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-08 - 2026-12-08 döneminde TL bazında %37.0, USD bazında %14.2, EUR bazında %22.6 değişti (TCMB döviz alış kuru; 2025-12-08 ve 2026-12-08 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
+      "fetchedAt": "2026-12-09T00:18:20+00:00",
+      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-09 - 2026-12-08 döneminde TL bazında %36.5, USD bazında %13.8, EUR bazında %22.1 değişti (TCMB döviz alış kuru; 2025-12-09 ve 2026-12-08 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
       "commodityGroup": "BUĞDAY MAKARNALIK",
-      "startDate": "2025-12-08",
+      "startDate": "2025-12-09",
       "endDate": "2026-12-08",
       "asOf": "2026-12-08",
-      "tradingDays": 220,
-      "startPriceTl": 13.5,
+      "tradingDays": 219,
+      "startPriceTl": 13.3,
       "endPriceTl": 18.02,
-      "nominalReturnPct": 33.42,
-      "usdReturnPct": 11.21,
-      "eurReturnPct": 19.39,
-      "fxDateStart": "2025-12-08",
+      "nominalReturnPct": 35.47,
+      "usdReturnPct": 12.99,
+      "eurReturnPct": 21.2,
+      "fxDateStart": "2025-12-09",
       "fxDateEnd": "2026-12-08",
-      "usdTryStart": 42.4735,
+      "usdTryStart": 42.497,
       "usdTryEnd": 50.955,
-      "eurTryStart": 49.5004,
+      "eurTryStart": 49.4875,
       "eurTryEnd": 55.315,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-08T20:26:35+00:00",
-      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-08 - 2026-12-08 döneminde TL bazında %33.4, USD bazında %11.2, EUR bazında %19.4 değişti (TCMB döviz alış kuru; 2025-12-08 ve 2026-12-08 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
+      "fetchedAt": "2026-12-09T00:18:26+00:00",
+      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-09 - 2026-12-08 döneminde TL bazında %35.5, USD bazında %13.0, EUR bazında %21.2 değişti (TCMB döviz alış kuru; 2025-12-09 ve 2026-12-08 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-08T23:26:35+03:00",
-    "date": "2026-12-08",
+    "updatedAt": "2026-12-09T03:18:26+03:00",
+    "date": "2026-12-09",
     "oilBenchmarks": {
       "brent": {
-        "price": 90.53,
-        "priceStr": "$90.53",
-        "changePct": 0.7119813104906002,
-        "changeStr": "+0.71%"
+        "price": 90.64,
+        "priceStr": "$90.64",
+        "changePct": -0.12121212121212058,
+        "changeStr": "-0.12%"
       }
     },
     "straits": [
@@ -690,7 +689,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -699,7 +698,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -707,17 +706,17 @@
       "label": "TMO alım fiyatları",
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "sourceUrl": "https://www.tmo.gov.tr",
-      "asOf": "2026-12-07",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
-      "stale": true,
-      "status": "stale"
+      "asOf": "2026-12-08",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "storageBacktest": {
       "label": "Depolama geriye dönük testi",
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "sourceUrl": "https://www.turib.com.tr",
-      "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "asOf": "2026-12-09",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -726,7 +725,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-07",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -734,8 +733,8 @@
       "label": "Agri-BIST radarı",
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "sourceUrl": "https://finance.yahoo.com",
-      "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "asOf": "2026-12-09",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -744,7 +743,7 @@
       "source": "TCMB döviz kurları + TÜRİB",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -752,8 +751,8 @@
       "label": "Brent petrol",
       "source": "Yahoo Finance (Brent vadeli)",
       "sourceUrl": "https://finance.yahoo.com",
-      "asOf": "2026-12-08",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "asOf": "2026-12-09",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -762,7 +761,7 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "sourceUrl": "https://portwatch.imf.org/",
       "asOf": "2026-12-06",
-      "fetchedAt": "2026-12-08T23:24:50+03:00",
+      "fetchedAt": "2026-12-09T03:16:24+03:00",
       "stale": false,
       "status": "fresh"
     }
