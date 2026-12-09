@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.1689,
+  "margin_prev_pct": 0.2774,
   "seen_market_events": {
     "news:https://tr.investing.com/news/company-news/texas-capital-bancshares-hissesi-52-haftann-en-dusugu-olan-8716-dolara-geriledi-93CH-4189356": 1796847471.591038,
     "news:https://www.aa.com.tr/tr/ekonomi/bitcoin-toparlanmasini-surdurerek-50-bin-dolarin-uzerine-cikti/4153644": 1796847471.591038,
@@ -3333,7 +3333,7 @@
   "daily_post_counts": {
     "2026-12-07": 11,
     "2026-12-08": 8,
-    "2026-12-09": 8
+    "2026-12-09": 9
   },
   "run_publications": [
     {
