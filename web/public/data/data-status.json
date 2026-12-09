@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T04:25:46+03:00",
+  "generated_at": "2026-12-09T04:34:57+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2026-12-08T19:38:06+00:00",
       "fetched_at": "2026-12-08T19:38:06+00:00",
       "status": "fresh",
-      "detail": "5.8 saat önce (sınır 26 saat)"
+      "detail": "5.9 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2026-12-08T22:37:50+03:00",
       "fetched_at": "2026-12-08T22:37:50+03:00",
       "status": "fresh",
-      "detail": "5.8 saat önce (sınır 26 saat)"
+      "detail": "6.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,17 +29,17 @@
       "as_of": "2026-12-08T22:37:50+03:00",
       "fetched_at": "2026-12-08T22:37:50+03:00",
       "status": "fresh",
-      "detail": "5.8 saat önce (sınır 26 saat)"
+      "detail": "6.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
       "label": "Hisse oranları",
       "source": "Fiyat/piyasa değeri: Yahoo Finance; finansal tablolar: KAP (birincil) / Yahoo (yedek)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": "2026-12-08T04:42:38+00:00",
-      "fetched_at": "2026-12-08T04:42:38+00:00",
+      "as_of": "2026-12-09T01:31:34+00:00",
+      "fetched_at": "2026-12-09T01:31:34+00:00",
       "status": "fresh",
-      "detail": "20.7 saat önce (sınır 120 saat)"
+      "detail": "0.1 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -49,7 +49,7 @@
       "as_of": null,
       "fetched_at": null,
       "status": "fresh",
-      "detail": "22/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği)"
+      "detail": "56/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği)"
     },
     {
       "id": "funds",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-08T05:20:11+00:00",
       "fetched_at": "2026-12-08T05:20:11+00:00",
       "status": "fresh",
-      "detail": "20.1 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 127 saat önce (sınır 240 saat)"
+      "detail": "20.2 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 127 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-07",
       "fetched_at": "2026-12-08T05:29:42+00:00",
       "status": "fresh",
-      "detail": "19.9 saat önce (sınır 52 saat); 626 hisseden 118'inde bildirim, 49 işlendi, 66 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "20.1 saat önce (sınır 52 saat); 626 hisseden 118'inde bildirim, 49 işlendi, 66 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-08",
       "fetched_at": "2026-12-08T05:31:25+00:00",
       "status": "fresh",
-      "detail": "19.9 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 148 işlendi, 614 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "20.1 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 148 işlendi, 614 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-12-08T23:48:28+00:00",
       "fetched_at": "2026-12-08T23:48:28+00:00",
       "status": "stale",
-      "detail": "1.6 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
+      "detail": "1.8 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
     },
     {
       "id": "turib:indices",
