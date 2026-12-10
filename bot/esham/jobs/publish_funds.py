@@ -28,6 +28,7 @@ from typing import Any
 from ..config import get_logger
 from ..freshness import FUND_DETAIL_STALE_HOURS
 from ..sources import tefas as T
+from . import fund_series
 
 log = get_logger(__name__)
 
@@ -107,6 +108,7 @@ def build_fund(
         "metrics": metrics,
         "category_rank": {"rank": rank[0], "of": rank[1], "by": "1y"} if rank else None,
         "category_median_1y": median_1y,
+        "tefas_category_rank": info.get("tefas_rank"),  # TEFAS'ın kendi sırası ({rank, of}); yoksa None
         "benchmarks": bench,
         "allocation": None,  # v1: JSON ucu yok (sayfa SSR + JS-challenge); arayüz bölümü gizler
         "prices": T.thin_series(prices),
@@ -433,6 +435,13 @@ def run_funds(
             since_ckpt = 0
             log.info("Fon ayrıntı ilerleme: %d/%d", i, len(todo))
     checkpoint()
+    # ---- 4) aylık seri (büyüklük / pay / tahmini akış / yatırımcı geçmişi): engel varsa dokunulmaz
+    if report.blocked is None:
+        try:
+            st = fund_series.refresh_series(client, d, list(merged.values()), now.date(), sizes, _write)
+            log.info("Fon serisi: %d fon, %d akışlı, %d istek", st["funds"], st["with_flow"], st["requests"])
+        except T.TefasError as exc:  # seri zorunlu değil; önceki dosya korunur
+            log.warning("Fon serisi yazılamadı: %s", exc)
     report.seconds = time.monotonic() - t0
     _print_summary(report, len(top), sum(1 for r in merged.values() if r.get("detail")))
     log.info("Fon listesi yazıldı: %d satır; ayrıntı yenilenen: %d", len(merged), len(report.refreshed))

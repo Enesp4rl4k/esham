@@ -136,7 +136,7 @@ def test_run_writes_all_rows_and_only_limit_details(tmp_path):
     # fon başı istek: 3 fon x 2 + 1 kıyas; toplu: 3 YAT + 2 BYF (BYF büyüklüğü çağrılmaz)
     methods = [m for m, _ in fake.calls]
     assert methods.count("fonFiyatBilgiGetir") == 3 and methods.count("fonBilgiGetir") == 3 and methods.count("fonProfilDtyGetir") == 1
-    assert len(methods) == 5 + 1 + 6
+    assert len(methods) == 5 + 1 + 6 + 12  # +12: ilk koşuda 12 ay sonu büyüklük çağrısı (fon_series)
     detail = json.loads((tmp_path / "funds" / "F001.json").read_text(encoding="utf-8"))
     assert detail["fund_type"] == "YAT" and detail["category_rank"]["of"] == 13 and detail["category_median_1y"] == 5.5
 

@@ -9,9 +9,11 @@ import { SrTable } from "./ui";
  * Renk tek sinyal değil: değişim satırında ▲/▼ ve +/− işareti var. Ekran okuyucu için gizli tablo eklenir.
  */
 export function BarChart({
-  items, caption, cls = "c1", fmt = (v: number) => money(v) ?? "", W = 360, H: H0 = 204, unitNote,
+  items, caption, cls = "c1", fmt = (v: number) => money(v) ?? "", W = 360, H: H0 = 204, unitNote, signed = false,
 }: {
   items: BarItem[]; caption: string; cls?: "c1" | "c2" | "c3"; fmt?: (v: number) => string; W?: number; H?: number; unitNote?: string;
+  /** true: pozitif çubuk yeşil (up), negatif kırmızı (down); işaret ayrıca etiketteki +/− ve ipucunda da vardır */
+  signed?: boolean;
 }) {
   const vals = items.map((i) => i.v).filter((v): v is number => v !== null);
   if (!vals.length) return null;
@@ -61,7 +63,7 @@ export function BarChart({
             if (v !== 0) h = Math.max(h, 1.5);
             const up = v >= 0;
             const ry = up ? y0 - h : y0;
-            els.push(<rect key="r" x={(cx - bw / 2).toFixed(1)} y={ry.toFixed(1)} width={bw.toFixed(1)} height={h.toFixed(1)} rx={3} className={cls} />);
+            els.push(<rect key="r" x={(cx - bw / 2).toFixed(1)} y={ry.toFixed(1)} width={bw.toFixed(1)} height={h.toFixed(1)} rx={3} className={signed ? (up ? "up" : "down") : cls} />);
             els.push(<text key="v" x={cx.toFixed(1)} y={(up ? ry - 5 : y0 + h + 13).toFixed(1)} textAnchor="middle" className="tv" fontSize={11}>{fmt(v)}</text>);
             hl = [cx - bw / 2 - 3, ry - 3, bw + 6, h + 6];
             ay = up ? ry - 16 : y0 - 2;
