@@ -872,7 +872,7 @@
     },
     {
       "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-10",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "bist-kuresel-piyasalar-sabah-raporu-2026-12-10",
       "kap_index": "",
@@ -884,14 +884,15 @@
       "image_card": "web/public/cards/bist-kuresel-piyasalar-sabah-raporu-2026-12-10.png",
       "created_at": 1796937218.0507302,
       "created_run": "48648758918-1",
-      "claim_run": "",
+      "claim_run": "48648758918-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796937473.8663976,
+      "deployed_sha": "02d2ab036059ab2215d8334fc63cb420febfa709",
+      "claimed_at": 1796937473.8672888
     }
   ]
 }
