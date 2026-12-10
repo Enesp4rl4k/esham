@@ -920,7 +920,7 @@
     },
     {
       "key": "rapor:bitcoin-onceki-gunluk-kapanisa-utc-gore-6-04-47-381-2026-12-10",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bitcoin-onceki-gunluk-kapanisa-utc-gore-6-04-47-381-2026-12-10",
       "kap_index": "",
@@ -934,18 +934,19 @@
       "image_card": "web/public/cards/bitcoin-onceki-gunluk-kapanisa-utc-gore-6-04-47-381-2026-12-10.png",
       "created_at": 1796940830.4666276,
       "created_run": "48659686832-1",
-      "claim_run": "",
+      "claim_run": "48659686832-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796941100.411517,
+      "deployed_sha": "3c8b021dc797b1f067b75eae97ce6fbfa53df813",
+      "claimed_at": 1796941100.4134161
     },
     {
       "key": "rapor:s-p-500-onceki-kapanisa-gore-2-91-7-046-57-2026-12-10",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "s-p-500-onceki-kapanisa-gore-2-91-7-046-57-2026-12-10",
       "kap_index": "",
@@ -959,18 +960,19 @@
       "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-2-91-7-046-57-2026-12-10.png",
       "created_at": 1796940831.8844635,
       "created_run": "48659686832-1",
-      "claim_run": "",
+      "claim_run": "48659686832-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796941100.4115179,
+      "deployed_sha": "3c8b021dc797b1f067b75eae97ce6fbfa53df813",
+      "claimed_at": 1796941100.4134161
     },
     {
       "key": "rapor:fitch-kuresel-ekonomik-buyume-tahminini-yukseltti-2026-12-10",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "fitch-kuresel-ekonomik-buyume-tahminini-yukseltti-2026-12-10",
       "kap_index": "",
@@ -984,18 +986,19 @@
       "image_card": "web/public/cards/fitch-kuresel-ekonomik-buyume-tahminini-yukseltti-2026-12-10.png",
       "created_at": 1796940834.6052325,
       "created_run": "48659686832-1",
-      "claim_run": "",
+      "claim_run": "48659686832-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796941100.4115186,
+      "deployed_sha": "3c8b021dc797b1f067b75eae97ce6fbfa53df813",
+      "claimed_at": 1796941100.4134161
     },
     {
       "key": "rapor:rocket-money-abonelik-tasarrufu-sozu-verdi-simdi-ftc-taleplerini-karsilamak-icin-27-5-milyon-dolar-oduyor-2026-12-10",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "rocket-money-abonelik-tasarrufu-sozu-verdi-simdi-ftc-taleplerini-karsilamak-icin-27-5-milyon-dolar-oduyor-2026-12-10",
       "kap_index": "",
@@ -1007,18 +1010,19 @@
       "image_card": "web/public/cards/rocket-money-abonelik-tasarrufu-sozu-verdi-simdi-ftc-taleplerini-karsilamak-icin-27-5-milyon-dolar-oduyor-2026-12-10.png",
       "created_at": 1796940837.932559,
       "created_run": "48659686832-1",
-      "claim_run": "",
+      "claim_run": "48659686832-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796941100.4115188,
+      "deployed_sha": "3c8b021dc797b1f067b75eae97ce6fbfa53df813",
+      "claimed_at": 1796941100.4134161
     },
     {
       "key": "kap:1710196",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "teknosa-ic-ve-dis-ticaret-a-s-sermaye-artirimindan-elde-edilecek-edilen-fonun-kullanimina-iliskin-raporun-guncellenmesi-1710196-2026-12-10",
       "kap_index": "1710196",
@@ -1033,14 +1037,15 @@
       "image_card": "web/public/cards/teknosa-ic-ve-dis-ticaret-a-s-sermaye-artirimindan-elde-edilecek-edilen-fonun-kullanimina-iliskin-raporun-guncellenmesi-1710196-2026-12-10.png",
       "created_at": 1796940840.2612646,
       "created_run": "48659686832-1",
-      "claim_run": "",
+      "claim_run": "48659686832-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1796941100.411519,
+      "deployed_sha": "3c8b021dc797b1f067b75eae97ce6fbfa53df813",
+      "claimed_at": 1796941100.4134161
     }
   ]
 }
