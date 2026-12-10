@@ -226,9 +226,10 @@ def fetch_return_table(client: TefasClient, fund_type: str = "YAT") -> list[dict
     return [{**r, "fund_type": fund_type} for r in rows]  # TEFAS'ta işlem görmeyen fonlar da kalır (``tefas_open``=False)
 
 
-def fetch_sizes(client: TefasClient, fund_type: str = "YAT", lookback_days: int = 7) -> dict[str, dict[str, float | None]]:
-    """Fon başına son portföy büyüklüğü (TL) ve pay adedi — tek çağrı."""
-    today = date.today()
+def fetch_sizes(client: TefasClient, fund_type: str = "YAT", lookback_days: int = 7, end: date | None = None) -> dict[str, dict[str, float | None]]:
+    """Fon başına ``end`` (varsayılan bugün) tarihindeki son portföy büyüklüğü (TL) ve pay adedi — tek çağrı.
+    Aralık [end − lookback_days, end]; her fonun aralıktaki SON satırı döner (hafta sonu/tatilde önceki iş günü)."""
+    today = end or date.today()
     body = {
         "dil": "TR", "fonTipi": fund_type, "kurucuKodu": None, "sfonTurKod": None, "fonTurAciklama": None, "islem": 1,
         "fonTurKod": None, "fonGrubu": None, "basTarih": _d(today - timedelta(days=lookback_days)), "bitTarih": _d(today),
@@ -255,7 +256,10 @@ def fetch_fund_info(client: TefasClient, code: str) -> dict[str, Any] | None:
     if not rows:
         return None
     r = rows[0]
+    rank, of = _num(r.get("kategoriDerece")), _num(r.get("kategoriFonSay"))
     return {
+        # TEFAS'ın kendi kategori sırası (dayanak dönemi API'de belirtilmez); ikisi de pozitif ve sıra ≤ fon sayısı değilse yok
+        "tefas_rank": {"rank": int(rank), "of": int(of)} if rank and of and 0 < rank <= of else None,
         "price": _num(r.get("sonFiyat")), "daily": _num(r.get("gunlukGetiri")), "aum": _num(r.get("portBuyukluk")),
         "units": _num(r.get("payAdet")), "investors": int(v) if (v := _num(r.get("yatirimciSayi"))) is not None else None,
         "market_share": _num(r.get("pazarPayi")), "category_name": r.get("fonKategori"),

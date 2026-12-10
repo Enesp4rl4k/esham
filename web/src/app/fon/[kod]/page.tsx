@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { BYF_NOTICE, PERIODS, TEFAS_CLOSED_NOTICE, categoryGroups, detailRows, isTefasClosed, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
-import { getFundCodes, loadFund, loadFundUniverse } from "@/lib/funds-data";
+import { getFundCodes, loadFund, loadFundSeriesDoc, loadFundUniverse } from "@/lib/funds-data";
+import { longDate, seriesFor } from "@/lib/fund-series";
+import { FundAumSection, FundFlowSection, FundInvestorsSection } from "@/components/fund/FundSeriesSections";
 import { PriceChart, type ChartRange } from "@/components/PriceChart";
 import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
@@ -63,6 +65,18 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
   const catSlug = u ? categoryGroups(u.funds).find((c) => c.name === f.category)?.slug : undefined;
   const listRow = u?.funds.find((x) => x.code === f.code);
   const paragraphs = describeFund(f);
+  // Aylık seri dosyası yalnızca build zamanında okunur (sunucu bileşeni); istemciye yalnız bu fonun dilimi ve çizilen SVG gider.
+  const series = seriesFor(loadFundSeriesDoc(), code);
+  const infoRows: [string, string][] = [
+    ["Fon türü", listRow?.fund_type === "BYF" ? "Borsa yatırım fonu (BYF)" : "Yatırım fonu (YAT)"],
+    ["Kategori", f.category],
+    ...(f.tefas_category_rank ? [["TEFAS kategori sırası", `${fmtInt(f.tefas_category_rank.rank)} / ${fmtInt(f.tefas_category_rank.of)} (TEFAS'ın kendi hesabı)`] as [string, string]] : []),
+    ...(f.fee !== null && f.fee !== undefined ? [["Yönetim ücreti (yıllık)", fmtPct(f.fee)] as [string, string]] : []),
+    ...(f.risk !== null ? [["TEFAS risk değeri", riskLabel(f.risk)] as [string, string]] : []),
+    ["Kimler alabilir", isNitelikli(f) ? "Yalnızca nitelikli yatırımcılar (serbest fon)" : "Nitelikli yatırımcıya özel olduğuna dair işaret yok"],
+    ["TEFAS durumu", listRow?.tefas_open === true ? "TEFAS'ta işlem görüyor" : listRow?.tefas_open === false ? "TEFAS'ta işlem görmüyor" : "TEFAS durum bilgisi vermedi"],
+    ...(f.as_of ? [["Son veri tarihi", longDate(f.as_of)] as [string, string]] : []),
+  ];
   const medianByPeriod = f.category_median_1y;
 
   const jsonLd = {
@@ -200,6 +214,23 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
             </div>
           ))}
         </dl>
+      </section>
+
+      <FundAumSection series={series} />
+      <FundFlowSection series={series} />
+      <FundInvestorsSection series={series} current={f.investors} />
+
+      <section aria-labelledby="fon-bilgileri" className="mb-8">
+        <h2 id="fon-bilgileri" className="text-xl font-display font-bold mb-3">Fon bilgileri</h2>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {infoRows.map(([k, v]) => (
+            <div key={k} className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-4">
+              <dt className="text-xs text-zinc-400">{k}</dt>
+              <dd className="text-sm font-semibold text-white mt-1">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs text-zinc-400 mt-2">Kaynak: TEFAS. &quot;Kimler alabilir&quot; bilgisi SPK tebliğine göre fon türünden türetilmiştir; TEFAS&apos;ta ayrı bir alan yoktur.</p>
       </section>
 
       {f.allocation && f.allocation.length > 0 && (

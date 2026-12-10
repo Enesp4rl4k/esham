@@ -53,11 +53,15 @@ export function MiniTable({ series, labels, fmt = (v: number) => num(v, 1) ?? ""
  * `table`: true ise görünür özet tablo eklenir; false ise gizli (ekran okuyucu) tablo.
  */
 export function LineChart({
-  series, labels, caption, W = 360, H = 200, labelPoints = false, fmt = (v: number) => pct(v, 1) ?? "", table = false, legend = false, period,
+  series, labels, caption, W = 360, H = 200, labelPoints = false, fmt = (v: number) => pct(v, 1) ?? "", table = false, legend = false, period, exactFmt, rowsAt,
 }: {
   series: LineSeries[]; labels: string[]; caption: string; W?: number; H?: number; labelPoints?: boolean; fmt?: (v: number) => string; table?: boolean; legend?: boolean;
   /** Etiketler yıl ("2025") ya da çeyrek ("2025/6") ise ipucunda puan değişimi (önceki yıl / önceki çeyrek) gösterilir */
   period?: "year" | "quarter";
+  /** İpucundaki tam değer biçimi (varsayılan: yüzde) */
+  exactFmt?: (v: number) => string;
+  /** İpucuna eklenecek satırlar (ör. önceki noktaya göre değişim); i = nokta sırası */
+  rowsAt?: (i: number) => string[];
 }) {
   const allv = series.flatMap((s) => s.vals).filter((v): v is number => v !== null);
   if (!allv.length) return null;
@@ -76,7 +80,7 @@ export function LineChart({
   // Etkileşim: her etiket (dönem) bir sütun; ipucu o dönemde tüm serilerin değerini ve puan değişimini gösterir.
   const refs = period ? periodRefs(labels, period) : null;
   const colW = cnt > 1 ? (W - L - R) / (cnt - 1) : W - L - R;
-  const exact = (v: number) => pct(v, 2) ?? "";
+  const exact = exactFmt ?? ((v: number) => pct(v, 2) ?? "");
   const points: OvPoint[] = labels.map((lab, i) => {
     const rows: string[] = [];
     const hl: OvPoint["hl"] = [["l", X(i), T, H - B]];
@@ -97,6 +101,7 @@ export function LineChart({
         if (period === "quarter") cmp("Önceki çeyrek", refs[i].qoq.idx, refs[i].qoq.label);
       }
     }
+    if (rowsAt) rows.push(...rowsAt(i));
     return {
       x: X(i), ay: top - 12, hit: [X(i) - colW / 2, 0, colW, H], title: lab, rows,
       note: refs ? "değişim = puan farkı (oranlar zaten %)" : undefined,

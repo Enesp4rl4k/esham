@@ -70,6 +70,8 @@ export interface FundDetail {
   usd_1y: number | null;
   metrics: { volatility: number | null; max_drawdown: number | null; sharpe: number | null };
   category_rank: { rank: number; of: number; by: string } | null;
+  /** TEFAS'ın kendi kategori sırası (dayanak dönemi API'de belirtilmez); eski dosyalarda ve alınamazsa yok */
+  tefas_category_rank?: { rank: number; of: number } | null;
   category_median_1y: number | null;
   benchmarks: Record<string, number>;
   allocation: { type: string; pct: number }[] | null;

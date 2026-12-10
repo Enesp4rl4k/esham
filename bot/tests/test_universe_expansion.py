@@ -533,9 +533,11 @@ def test_nodata_retry_now_is_due_immediately_and_unknown_tickers_are_pruned(sand
     assert "CCC" not in PS.load_nodata()  # alındı → listeden çıktı
 
 
-def test_committed_nodata_entries_are_marked_for_immediate_retry():
-    nd = json.loads(PS.NODATA_PATH.read_text(encoding="utf-8"))["tickers"]
-    assert nd and all(v.get("retry_now") for v in nd.values())
+# Canlı stocks-nodata.json'a bakan test kaldırıldı: bot ``retry_now``'ı yeniden denedikten sonra yasal olarak siler.
+# Davranış fikstürlü testlerle kapsanır: test_nodata_retry_now_is_due_immediately_and_unknown_tickers_are_pruned
+# (retry_now hemen denenir, alınınca listeden çıkar, bilinmeyen girdi atılır) ve
+# test_no_data_ticker_is_recorded_not_published_and_retried_weekly (yeni girdi since/last_try/reason ile yazılır,
+# bekleme süresinde denenmez, 8 gün sonra yeniden denenir).
 
 
 @pytest.mark.parametrize("title,expected", [
