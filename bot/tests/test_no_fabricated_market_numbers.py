@@ -263,7 +263,11 @@ def _top_level_data_files():
 #: piyasa/makro dosyalarına (VİOP baz farkı, CDS, kur, Brent…) gömülmüştü, bu tablolara hiç girmedi; satırlardaki gerçek bir
 #: değerin (ör. bir fonun 254,0 getirisi) uydurma sayıyla tesadüfen eşit olması ihlal değildir. Satır dizileri atlanır,
 #: dosya düzeyindeki alanlar yine taranır.
-ROW_TABLE_KEYS = {"universe-funds.json": ("funds",), "universe.json": ("stocks",)}
+#: KAP bildirim kayıtları (``items``) da aynı türdendir: gerçek geri alım/temettü tutarları uydurma sayıyla tesadüfen eşit olabilir.
+ROW_TABLE_KEYS = {
+    "universe-funds.json": ("funds",), "universe.json": ("stocks",),
+    "kap-buybacks.json": ("items",), "kap-dividends.json": ("items",),
+}
 
 
 def _scannable(name, doc):
@@ -346,3 +350,9 @@ def test_row_tables_are_skipped_but_other_files_and_file_level_fields_are_still_
     assert set(_all_numbers(_scannable("universe-funds.json", doc))) == {254.0}  # dosya düzeyi alan hâlâ taranır
     assert 158.4 not in set(_all_numbers(_scannable("universe-funds.json", doc)))
     assert 158.4 in set(_all_numbers(_scannable("viop-basis.json", doc)))  # başka dosyada satır olsa da taranır
+    # KAP kayıt dizisi (items) atlanır; dosya düzeyi alan (scan, asOf…) ve kayıt dışı diziler hâlâ taranır
+    kap = {"asOf": "2026-12-01", "scan": {"count": 254.0}, "items": [{"ticker": "A", "price": 35.82}], "noDividend": [{"x": 34.3}]}
+    nums = set(_all_numbers(_scannable("kap-buybacks.json", kap)))
+    assert 35.82 not in nums and {254.0, 34.3} <= nums
+    assert 35.82 not in set(_all_numbers(_scannable("kap-dividends.json", kap)))
+    assert 35.82 in set(_all_numbers(_scannable("kap-other.json", kap)))
