@@ -869,6 +869,29 @@
       "deployed_at": 1796867236.0100136,
       "deployed_sha": "ca4cc77c168ef22ac263b12218490c4c611733af",
       "claimed_at": 1796867236.010997
+    },
+    {
+      "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-10",
+      "status": "pending",
+      "kind": "post",
+      "slug": "bist-kuresel-piyasalar-sabah-raporu-2026-12-10",
+      "kap_index": "",
+      "source_key": "",
+      "text": "BIST XU100 son işlem 10.839,46 (10.12.2026 18:10 TSİ), önceki kapanışa göre +%1,63. Sabah bülteni hazır.\n\nKüresel piyasalar, önceki kapanışa göre: S&P 500 7.046,57 (-%2,91) | NASDAQ 23.334,34 (-%3,03) | DAX 25.605,05 (-%1,43)\n\nTÜRİB Hububat endeksi: 8062.83 (+%0,32). Tarımsal emtia özeti bültende.\n\nSektör endeksleri, önceki kapanışa göre — yükselenler: Sınai (+%1,76), Bankacılık (+%0,50); düşenler: düşen sektör yok.\n\nDetaylı sabah bülteni web sitesinde.\nhttps://esham.pages.dev/rapor/bist-kuresel-piyasalar-sabah-raporu-2026-12-10\nPDF Bülten: https://esham.pages.dev/reports/bist-kuresel-piyasalar-sabah-raporu-2026-12-10.pdf\n#BIST100 #Borsa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_bist-kuresel-piyasalar-sabah-raporu-2026-12-10.png",
+      "image_card": "web/public/cards/bist-kuresel-piyasalar-sabah-raporu-2026-12-10.png",
+      "created_at": 1796937218.0507302,
+      "created_run": "48648758918-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
