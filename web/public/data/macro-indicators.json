@@ -1,6 +1,6 @@
 {
- "updatedAt": "2026-12-10T03:43:12+00:00",
- "fetchedAt": "2026-12-10T03:43:12+00:00",
+ "updatedAt": "2026-12-11T06:12:14+00:00",
+ "fetchedAt": "2026-12-11T06:12:14+00:00",
  "indicators": [
   {
    "id": "policy_rate",
@@ -10,20 +10,20 @@
    "asOf": "2026-10-23",
    "source": "T.C. Merkez Bankası — 1 Hafta Repo faiz oranları",
    "sourceUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Temel+Faaliyetler/Para+Politikasi/Merkez+Bankasi+Faiz+Oranlari/1+Hafta+Repo",
-   "fetchedAt": "2026-12-10T03:43:12+00:00",
+   "fetchedAt": "2026-12-11T06:12:14+00:00",
    "note": "Veri tarihi, tablodaki son faiz değişikliğinin tarihidir; sayfa değişikliği olmayan günlerde de aynı değeri gösterir. Kaynak: T.C. Merkez Bankası (tcmb.gov.tr)",
    "stale": false
   },
   {
    "id": "usdtry_30d",
    "label": "USD/TRY 30 günlük değişim",
-   "value": 1.78,
+   "value": 1.79,
    "unit": "%",
-   "asOf": "2026-12-09",
+   "asOf": "2026-12-10",
    "source": "T.C. Merkez Bankası — günlük döviz kurları (döviz alış)",
    "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-   "fetchedAt": "2026-12-10T03:43:12+00:00",
-   "note": "2026-11-09 bülteni 50.0878 → 2026-12-09 bülteni 50.9776 TL. Kaynak: T.C. Merkez Bankası (tcmb.gov.tr)",
+   "fetchedAt": "2026-12-11T06:12:14+00:00",
+   "note": "2026-11-10 bülteni 50.1078 → 2026-12-10 bülteni 51.0035 TL. Kaynak: T.C. Merkez Bankası (tcmb.gov.tr)",
    "stale": false
   },
   {
@@ -31,11 +31,11 @@
    "label": "USD/TRY 12 aylık değişim",
    "value": 19.96,
    "unit": "%",
-   "asOf": "2026-12-09",
+   "asOf": "2026-12-10",
    "source": "T.C. Merkez Bankası — günlük döviz kurları (döviz alış)",
    "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-   "fetchedAt": "2026-12-10T03:43:12+00:00",
-   "note": "2025-12-09 bülteni 42.4970 → 2026-12-09 bülteni 50.9776 TL. Kaynak: T.C. Merkez Bankası (tcmb.gov.tr)",
+   "fetchedAt": "2026-12-11T06:12:14+00:00",
+   "note": "2025-12-10 bülteni 42.5179 → 2026-12-10 bülteni 51.0035 TL. Kaynak: T.C. Merkez Bankası (tcmb.gov.tr)",
    "stale": false
   },
   {
@@ -46,7 +46,7 @@
    "asOf": "2026-11-01",
    "source": "T.C. Merkez Bankası EVDS (TP.RK.T1.Y)",
    "sourceUrl": "https://evds3.tcmb.gov.tr/",
-   "fetchedAt": "2026-12-10T03:43:12+00:00",
+   "fetchedAt": "2026-12-11T06:12:14+00:00",
    "note": "Endeksin yükselmesi TL'nin reel olarak değerlendiği, düşmesi değer kaybettiği anlamına gelir (TCMB tanımı). Kaynak: T.C. Merkez Bankası, Elektronik Veri Dağıtım Sistemi (EVDS)",
    "stale": false
   }
