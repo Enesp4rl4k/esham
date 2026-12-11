@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T04:32:57+03:00",
+  "updatedAt": "2026-12-11T09:45:28+03:00",
   "date": "2026-12-11",
   "indices": [
     {
@@ -458,94 +458,94 @@
     ]
   },
   "regionalArbitrage": {
-    "date": "2026-12-10",
-    "totalScannedTrades": 43,
-    "evaluation": "TÜRİB bülteninde SAMSUN ile YOZGAT lisanslı depoları arasında 1.75 TL/kg brüt fiyat farkı tespit edildi. Tahmini 0.50 TL nakliye düşüldükten sonra net %7.5 (1.25 TL/kg) net fiyat farkı hesaplanmaktadır.",
+    "date": "2026-12-08",
+    "totalScannedTrades": 50,
+    "evaluation": "TÜRİB bülteninde SAMSUN ile KONYA lisanslı depoları arasında 5.12 TL/kg brüt fiyat farkı tespit edildi. Tahmini 0.50 TL nakliye düşüldükten sonra net %27.6 (4.62 TL/kg) net fiyat farkı hesaplanmaktadır.",
     "opportunities": [
       {
         "commodity": "BUĞDAY",
         "cheapCity": "SAMSUN",
         "cheapLidas": "ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
         "cheapPrice": 16.75,
-        "expensiveCity": "YOZGAT",
-        "expensiveLidas": "MYSİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.5,
-        "grossSpread": 1.75,
-        "freightCost": 0.5,
-        "netArbitrage": 1.25,
-        "netArbitragePct": 7.46,
-        "opportunityLevel": "NET_FARK_0_50_USTU",
-        "notes": "SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, YOZGAT (MYSİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 1.25 TL/kg."
-      },
-      {
-        "commodity": "BUĞDAY",
-        "cheapCity": "SAMSUN",
-        "cheapLidas": "ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "cheapPrice": 16.75,
-        "expensiveCity": "NEVŞEHİR",
-        "expensiveLidas": "POLAT AGRO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.5,
-        "grossSpread": 1.75,
-        "freightCost": 0.5,
-        "netArbitrage": 1.25,
-        "netArbitragePct": 7.46,
-        "opportunityLevel": "NET_FARK_0_50_USTU",
-        "notes": "SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, NEVŞEHİR (POLAT AGRO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 1.25 TL/kg."
-      },
-      {
-        "commodity": "BUĞDAY",
-        "cheapCity": "SAMSUN",
-        "cheapLidas": "ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "cheapPrice": 16.75,
         "expensiveCity": "KONYA",
-        "expensiveLidas": "KONYA TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "expensiveLidas": "ŞİMŞEKLİ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "expensivePrice": 21.87,
+        "grossSpread": 5.12,
+        "freightCost": 0.5,
+        "netArbitrage": 4.62,
+        "netArbitragePct": 27.58,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, KONYA (ŞİMŞEKLİ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 21.87 TL; tahmini nakliye sonrası fark 4.62 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "KONYA",
+        "cheapLidas": "SARAÇ HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "cheapPrice": 17.75,
+        "expensiveCity": "KONYA",
+        "expensiveLidas": "ŞİMŞEKLİ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "expensivePrice": 21.87,
+        "grossSpread": 4.12,
+        "freightCost": 0.5,
+        "netArbitrage": 3.62,
+        "netArbitragePct": 20.39,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "KONYA (SARAÇ HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 17.75 TL, KONYA (ŞİMŞEKLİ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 21.87 TL; tahmini nakliye sonrası fark 3.62 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "KAYSERİ",
+        "cheapLidas": "KAYSERİ ŞEKER TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 17.75,
+        "expensiveCity": "KONYA",
+        "expensiveLidas": "ŞİMŞEKLİ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "expensivePrice": 21.87,
+        "grossSpread": 4.12,
+        "freightCost": 0.5,
+        "netArbitrage": 3.62,
+        "netArbitragePct": 20.39,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "KAYSERİ (KAYSERİ ŞEKER TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 17.75 TL, KONYA (ŞİMŞEKLİ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 21.87 TL; tahmini nakliye sonrası fark 3.62 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "SAMSUN",
+        "cheapLidas": "ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 16.75,
+        "expensiveCity": "ŞANLIURFA",
+        "expensiveLidas": "ÖZTAÇ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.72,
+        "grossSpread": 1.97,
+        "freightCost": 0.5,
+        "netArbitrage": 1.47,
+        "netArbitragePct": 8.78,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, ŞANLIURFA (ÖZTAÇ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.72 TL; tahmini nakliye sonrası fark 1.47 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "SAMSUN",
+        "cheapLidas": "ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 16.75,
+        "expensiveCity": "MARDİN",
+        "expensiveLidas": "AK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
         "expensivePrice": 18.5,
         "grossSpread": 1.75,
         "freightCost": 0.5,
         "netArbitrage": 1.25,
         "netArbitragePct": 7.46,
         "opportunityLevel": "NET_FARK_0_50_USTU",
-        "notes": "SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, KONYA (KONYA TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 1.25 TL/kg."
-      },
-      {
-        "commodity": "BUĞDAY",
-        "cheapCity": "ERZURUM",
-        "cheapLidas": "AZİZİYE TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "cheapPrice": 17.75,
-        "expensiveCity": "YOZGAT",
-        "expensiveLidas": "MYSİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.5,
-        "grossSpread": 0.75,
-        "freightCost": 0.5,
-        "netArbitrage": 0.25,
-        "netArbitragePct": 1.41,
-        "opportunityLevel": "NET_FARK_POZITIF",
-        "notes": "Bölgeler arası brüt fark 0.75 TL; tahmini nakliye sonrası fark 0.25 TL/kg."
-      },
-      {
-        "commodity": "BUĞDAY",
-        "cheapCity": "ERZURUM",
-        "cheapLidas": "AZİZİYE TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "cheapPrice": 17.75,
-        "expensiveCity": "NEVŞEHİR",
-        "expensiveLidas": "POLAT AGRO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.5,
-        "grossSpread": 0.75,
-        "freightCost": 0.5,
-        "netArbitrage": 0.25,
-        "netArbitragePct": 1.41,
-        "opportunityLevel": "NET_FARK_POZITIF",
-        "notes": "Bölgeler arası brüt fark 0.75 TL; tahmini nakliye sonrası fark 0.25 TL/kg."
+        "notes": "SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, MARDİN (AK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 1.25 TL/kg."
       }
     ]
   },
   "agriBist": {
     "date": "2026-12-11",
     "xgidaPrice": "10.499,40",
-    "xgidaChange": "+%2,01",
-    "turibHububatIndex": "8.062,83",
-    "turibHububatChange": "+0,32%",
-    "macroTakeaway": "BIST Gıda Endeksi (XGIDA) +%2,01 hareket ederken, TÜRİB Hububat Endeksi +0,32% seviyesinde.",
+    "xgidaChange": "%0,00",
+    "turibHububatIndex": "—",
+    "turibHububatChange": "—",
+    "macroTakeaway": "BIST Gıda Endeksi (XGIDA) %0,00 hareket ederken, TÜRİB Hububat Endeksi — seviyesinde.",
     "companies": [
       {
         "ticker": "ULUUN",
@@ -613,7 +613,7 @@
       "eurTryEnd": 55.4255,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-11T01:34:20+00:00",
+      "fetchedAt": "2026-12-11T06:48:12+00:00",
       "commentary": "'BUĞDAY EKMEKLİK' 2025-12-11 - 2026-12-10 döneminde TL bazında %30.2, USD bazında %8.6, EUR bazında %16.9 değişti (TCMB döviz alış kuru; 2025-12-11 ve 2026-12-10 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
@@ -635,19 +635,19 @@
       "eurTryEnd": 55.4255,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-11T01:34:28+00:00",
+      "fetchedAt": "2026-12-11T06:48:37+00:00",
       "commentary": "'BUĞDAY MAKARNALIK' 2025-12-11 - 2026-12-10 döneminde TL bazında %29.9, USD bazında %8.3, EUR bazında %16.6 değişti (TCMB döviz alış kuru; 2025-12-11 ve 2026-12-10 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-11T04:34:28+03:00",
+    "updatedAt": "2026-12-11T09:48:37+03:00",
     "date": "2026-12-11",
     "oilBenchmarks": {
       "brent": {
-        "price": 88.93,
-        "priceStr": "$88.93",
-        "changePct": -1.3861166555777333,
-        "changeStr": "-1.39%"
+        "price": 87.5,
+        "priceStr": "$87.50",
+        "changePct": -2.971834109558668,
+        "changeStr": "-2.97%"
       }
     },
     "straits": [
@@ -690,7 +690,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-10",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -699,7 +699,7 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-10",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -708,7 +708,7 @@
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "sourceUrl": "https://www.tmo.gov.tr",
       "asOf": "2026-12-10",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -717,7 +717,7 @@
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-11",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -725,8 +725,8 @@
       "label": "Bölgesel depo fiyat farkı",
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
-      "asOf": "2026-12-10",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "asOf": "2026-12-08",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -735,7 +735,7 @@
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-11",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -744,7 +744,7 @@
       "source": "TCMB döviz kurları + TÜRİB",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "asOf": "2026-12-10",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -753,7 +753,7 @@
       "source": "Yahoo Finance (Brent vadeli)",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-11",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -762,7 +762,7 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "sourceUrl": "https://portwatch.imf.org/",
       "asOf": "2026-12-06",
-      "fetchedAt": "2026-12-11T04:32:57+03:00",
+      "fetchedAt": "2026-12-11T09:45:28+03:00",
       "stale": false,
       "status": "fresh"
     }
