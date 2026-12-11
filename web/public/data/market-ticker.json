@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T01:13:36+03:00",
+  "updatedAt": "2026-12-11T03:23:25+03:00",
   "tickers": [
     {
       "label": "XU100",
@@ -40,19 +40,19 @@
     {
       "label": "EUR/USD",
       "value": "1,077",
-      "change": "-%1,17",
-      "up": false
+      "change": "+%0,01",
+      "up": true
     },
     {
       "label": "USD/TRY",
-      "value": "₺51,14",
-      "change": "+%0,16",
+      "value": "₺51,19",
+      "change": "+%0,11",
       "up": true
     },
     {
       "label": "ALTIN",
-      "value": "$3.705",
-      "change": "-%2,54",
+      "value": "$3.688",
+      "change": "-%1,56",
       "up": false
     },
     {
@@ -63,8 +63,8 @@
     },
     {
       "label": "BRENT",
-      "value": "$89,59",
-      "change": "-%0,12",
+      "value": "$89,31",
+      "change": "-%0,96",
       "up": false
     },
     {
@@ -80,21 +80,9 @@
       "up": true
     },
     {
-      "label": "GARAN",
-      "value": "137,30 TL",
-      "change": "+%0,81",
-      "up": true
-    },
-    {
-      "label": "BIMAS",
-      "value": "376,00 TL",
-      "change": "-%0,46",
-      "up": false
-    },
-    {
-      "label": "SAHOL",
-      "value": "74,05 TL",
-      "change": "+%0,89",
+      "label": "THYAO",
+      "value": "314,00 TL",
+      "change": "+%1,37",
       "up": true
     },
     {
@@ -104,15 +92,15 @@
       "up": true
     },
     {
-      "label": "THYAO",
-      "value": "314,00 TL",
-      "change": "+%1,37",
+      "label": "GARAN",
+      "value": "137,30 TL",
+      "change": "+%0,81",
       "up": true
     },
     {
-      "label": "ASELS",
-      "value": "350,00 TL",
-      "change": "-%0,14",
+      "label": "BIMAS",
+      "value": "376,00 TL",
+      "change": "-%0,46",
       "up": false
     },
     {
@@ -128,10 +116,22 @@
       "up": true
     },
     {
-      "label": "SISE",
-      "value": "30,22 TL",
-      "change": "+%0,94",
+      "label": "SAHOL",
+      "value": "74,05 TL",
+      "change": "+%0,89",
       "up": true
+    },
+    {
+      "label": "ASELS",
+      "value": "350,00 TL",
+      "change": "-%0,14",
+      "up": false
+    },
+    {
+      "label": "YKBNK",
+      "value": "31,50 TL",
+      "change": "-%0,38",
+      "up": false
     },
     {
       "label": "TUPRS",
@@ -140,10 +140,10 @@
       "up": false
     },
     {
-      "label": "YKBNK",
-      "value": "31,50 TL",
-      "change": "-%0,38",
-      "up": false
+      "label": "PGSUS",
+      "value": "149,40 TL",
+      "change": "+%2,19",
+      "up": true
     },
     {
       "label": "TCELL",
@@ -164,9 +164,9 @@
       "up": true
     },
     {
-      "label": "PGSUS",
-      "value": "149,40 TL",
-      "change": "+%2,19",
+      "label": "SISE",
+      "value": "30,22 TL",
+      "change": "+%0,94",
       "up": true
     }
   ]
