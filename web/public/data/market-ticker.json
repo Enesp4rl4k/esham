@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T01:17:28+03:00",
+  "updatedAt": "2026-12-12T02:05:24+03:00",
   "tickers": [
     {
       "label": "XU100",
@@ -80,9 +80,9 @@
       "up": true
     },
     {
-      "label": "EREGL",
-      "value": "30,22 TL",
-      "change": "-%2,45",
+      "label": "BIMAS",
+      "value": "375,75 TL",
+      "change": "-%0,53",
       "up": false
     },
     {
@@ -90,6 +90,30 @@
       "value": "56,65 TL",
       "change": "+%0,71",
       "up": true
+    },
+    {
+      "label": "GARAN",
+      "value": "138,80 TL",
+      "change": "+%1,02",
+      "up": true
+    },
+    {
+      "label": "EREGL",
+      "value": "30,22 TL",
+      "change": "-%2,45",
+      "up": false
+    },
+    {
+      "label": "ASELS",
+      "value": "349,00 TL",
+      "change": "-%0,14",
+      "up": false
+    },
+    {
+      "label": "SAHOL",
+      "value": "73,35 TL",
+      "change": "-%1,08",
+      "up": false
     },
     {
       "label": "THYAO",
@@ -104,27 +128,9 @@
       "up": false
     },
     {
-      "label": "ASELS",
-      "value": "349,00 TL",
-      "change": "-%0,14",
-      "up": false
-    },
-    {
-      "label": "GARAN",
-      "value": "138,80 TL",
-      "change": "+%1,02",
-      "up": true
-    },
-    {
-      "label": "BIMAS",
-      "value": "375,75 TL",
-      "change": "-%0,53",
-      "up": false
-    },
-    {
-      "label": "SAHOL",
-      "value": "73,35 TL",
-      "change": "-%1,08",
+      "label": "SISE",
+      "value": "29,38 TL",
+      "change": "-%2,97",
       "up": false
     },
     {
@@ -134,27 +140,21 @@
       "up": false
     },
     {
-      "label": "FROTO",
-      "value": "60,65 TL",
-      "change": "-%3,12",
-      "up": false
-    },
-    {
       "label": "TUPRS",
       "value": "317,50 TL",
       "change": "-%4,73",
       "up": false
     },
     {
-      "label": "SISE",
-      "value": "29,38 TL",
-      "change": "-%2,97",
-      "up": false
-    },
-    {
       "label": "TCELL",
       "value": "77,85 TL",
       "change": "-%1,77",
+      "up": false
+    },
+    {
+      "label": "FROTO",
+      "value": "60,65 TL",
+      "change": "-%3,12",
       "up": false
     },
     {
