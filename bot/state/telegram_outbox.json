@@ -1322,7 +1322,7 @@
     },
     {
       "key": "rapor:haftalik-piyasa-ozeti-12-aralik-2026-haftasi-2026-12-12",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "haftalik-piyasa-ozeti-12-aralik-2026-haftasi-2026-12-12",
       "kap_index": "",
@@ -1336,7 +1336,7 @@
       "created_run": "48948836950-1",
       "claim_run": "48948836950-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
