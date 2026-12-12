@@ -1322,7 +1322,7 @@
     },
     {
       "key": "rapor:haftalik-piyasa-ozeti-12-aralik-2026-haftasi-2026-12-12",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "haftalik-piyasa-ozeti-12-aralik-2026-haftasi-2026-12-12",
       "kap_index": "",
@@ -1334,14 +1334,15 @@
       "image_card": "web/public/cards/haftalik-piyasa-ozeti-12-aralik-2026-haftasi-2026-12-12.png",
       "created_at": 1797061715.613617,
       "created_run": "48948836950-1",
-      "claim_run": "",
+      "claim_run": "48948836950-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797061935.9904366,
+      "deployed_sha": "e510d90102287f4339242b85df98605b6e11fad2",
+      "claimed_at": 1797061935.99195
     }
   ]
 }
