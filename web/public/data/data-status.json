@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-15T02:27:22+03:00",
+  "generated_at": "2026-12-15T02:31:47+03:00",
   "sections": [
     {
       "id": "reports",
       "label": "Analiz raporları",
       "source": "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
       "source_url": "https://esham.pages.dev/arsiv",
-      "as_of": "2026-12-14T23:12:06+00:00",
-      "fetched_at": "2026-12-14T23:12:06+00:00",
+      "as_of": "2026-12-14T23:31:47+00:00",
+      "fetched_at": "2026-12-14T23:31:47+00:00",
       "status": "fresh",
-      "detail": "0.3 saat önce (sınır 26 saat)"
+      "detail": "0.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-12T07:55:40+00:00",
       "fetched_at": "2026-12-12T07:55:40+00:00",
       "status": "fresh",
-      "detail": "63.5 saat önce (sınır 120 saat)"
+      "detail": "63.6 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
