@@ -1322,7 +1322,7 @@
     },
     {
       "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-14",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "bist-kuresel-piyasalar-sabah-raporu-2026-12-14",
       "kap_index": "",
@@ -1336,7 +1336,7 @@
       "created_run": "49416705007-1",
       "claim_run": "49416705007-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
