@@ -2,30 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "key": "text:2026-11-30:44eba6153ce6e4f4579c",
-      "status": "skipped",
-      "kind": "post",
-      "slug": "",
-      "kap_index": "",
-      "source_key": "",
-      "text": "Para nereye akıyor? Kutucuk boyutu işlem hacmini, renkler ise güncel değişimi gösteriyor.\n\n#Borsa #BIST100 #Hisse #Piyasa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "verbatim": [],
-      "image": "text_2026-11-30_44eba6153ce6e4f4579c.png",
-      "image_card": "",
-      "created_at": 1796080097.052934,
-      "created_run": "46533723628-1",
-      "claim_run": "46533723628-1",
-      "attempts": 0,
-      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
-      "sent_at": null,
-      "message_id": "",
-      "needs_deploy": false,
-      "deployed_at": null,
-      "deployed_sha": "",
-      "claimed_at": 1796080241.260619
-    },
-    {
       "key": "text:2026-12-01:86fb8f0915edb3084feb",
       "status": "skipped",
       "kind": "post",
@@ -1346,7 +1322,7 @@
     },
     {
       "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-14",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "bist-kuresel-piyasalar-sabah-raporu-2026-12-14",
       "kap_index": "",
@@ -1358,14 +1334,15 @@
       "image_card": "web/public/cards/bist-kuresel-piyasalar-sabah-raporu-2026-12-14.png",
       "created_at": 1797289926.4523706,
       "created_run": "49416705007-1",
-      "claim_run": "",
+      "claim_run": "49416705007-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797290254.7697425,
+      "deployed_sha": "db01831d48c2d6d3318ad33963405dcb3657aba5",
+      "claimed_at": 1797290254.7712774
     }
   ]
 }
