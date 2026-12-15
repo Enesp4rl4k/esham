@@ -113,7 +113,7 @@ export function sectorStats(stocks: UniverseStock[]) {
 
 export interface Scan {
   slug: string;
-  /** StockScreener ön ayar kimliği (?f=) */
+  /** StockScreener ön ayar kimliği (?f=): URL'de kullanıldığı için sabit; görünen ad `title`/ön ayar etiketidir, kimlik bir yargı taşımaz. */
   id: string;
   title: string;
   h1: string;
@@ -126,25 +126,25 @@ export interface Scan {
 
 export const SCANS: Scan[] = [
   {
-    slug: "dusuk-fk", id: "ucuz", title: "Düşük F/K'lı Hisseler", h1: "F/K oranı düşük BIST hisseleri", hint: "F/K 8'in altı",
+    slug: "dusuk-fk", id: "ucuz", title: "F/K 8'in Altındaki Hisseler", h1: "F/K oranı 8'in altında olan BIST hisseleri", hint: "F/K 8'in altı",
     metric: "pe", dir: 1,
     explain: "F/K (fiyat/kazanç), hissenin fiyatının son 12 aylık net kârının kaç katı olduğunu gösterir. Oran; kârın geçici değişimi, sektörün yapısı ve enflasyon muhasebesi etkisinden etkilenir, bu nedenle sektör medyanıyla birlikte okunur.",
     test: (s) => s.pe !== null && s.pe > 0 && s.pe < 8,
   },
   {
-    slug: "yuksek-roe", id: "roe", title: "Yüksek ROE'li Hisseler", h1: "Özkaynak kârlılığı (ROE) yüksek BIST hisseleri", hint: "ROE %25 üzeri",
+    slug: "yuksek-roe", id: "roe", title: "ROE %25'in Üzerindeki Hisseler", h1: "Özkaynak kârlılığı (ROE) %25'in üzerinde olan BIST hisseleri", hint: "ROE %25 üzeri",
     metric: "roe", dir: -1,
     explain: "ROE (özkaynak kârlılığı), şirketin özkaynağıyla ne kadar kâr ürettiğini gösterir. Oran, yüksek borçla şişmiş olabilir; bu nedenle net borç/FAVÖK ile birlikte okunur. %200 üzerindeki değerler anlamsız kabul edilip listeden çıkarılır.",
     test: (s) => s.roe !== null && s.roe > 25 && s.roe < 200,
   },
   {
-    slug: "yuksek-temettu", id: "temettu", title: "Temettü Verimi Yüksek Hisseler", h1: "Temettü verimi yüksek BIST hisseleri", hint: "Verim %3 üzeri",
+    slug: "yuksek-temettu", id: "temettu", title: "Temettü Verimi %3'ün Üzerindeki Hisseler", h1: "Temettü verimi %3'ün üzerinde olan BIST hisseleri", hint: "Verim %3 üzeri",
     metric: "dividend_yield", dir: -1,
     explain: "Temettü verimi, son 12 ayda ödenen nakit kâr payının hisse fiyatına oranıdır. Geçmiş ödeme gelecekte tekrarlanacağını garanti etmez; dağıtım politikasını ve kârın sürdürülebilirliğini şirketin KAP açıklamalarından doğrulayın.",
     test: (s) => (s.dividend_yield ?? 0) > 3,
   },
   {
-    slug: "dusuk-borc", id: "borc", title: "Düşük Borçlu Hisseler", h1: "Net borcu düşük BIST hisseleri", hint: "Net borç/FAVÖK 1'in altı",
+    slug: "dusuk-borc", id: "borc", title: "Net Borç/FAVÖK 1'in Altındaki Hisseler", h1: "Net borç/FAVÖK oranı 1'in altında olan BIST hisseleri", hint: "Net borç/FAVÖK 1'in altı",
     metric: "net_debt_ebitda", dir: 1,
     explain: "Net borç/FAVÖK, şirketin net borcunu kaç yılda faaliyet kârıyla kapatabileceğini yaklaşık gösterir. Negatif değer net nakit pozisyonu demektir. Bankalar ve finansal kuruluşlar için bu oran anlamlı olmadığından listede yer almaz.",
     test: (s) => !s.financial && s.net_debt_ebitda !== null && s.net_debt_ebitda < 1,
@@ -156,7 +156,7 @@ export const SCANS: Scan[] = [
     test: (s) => s.pb !== null && s.pb > 0 && s.pb < 1,
   },
   {
-    slug: "yuksek-net-marj", id: "marj", title: "Net Kâr Marjı Yüksek Hisseler", h1: "Net kâr marjı yüksek BIST hisseleri", hint: "Net marj %20 üzeri",
+    slug: "yuksek-net-marj", id: "marj", title: "Net Marjı %20'nin Üzerindeki Hisseler", h1: "Net kâr marjı %20'nin üzerinde olan BIST hisseleri", hint: "Net marj %20 üzeri",
     metric: "net_margin", dir: -1,
     explain: "Net marj, satış gelirinin ne kadarının net kâra dönüştüğünü gösterir. Bankalarda ve holdinglerde gelir tanımı farklı olduğundan marjlar sektörler arasında doğrudan kıyaslanmamalıdır.",
     test: (s) => s.net_margin !== null && s.net_margin > 20 && s.net_margin < 100,

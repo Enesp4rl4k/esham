@@ -252,7 +252,7 @@ function DcfTerminalCardInner({ dcf }: DcfTerminalCardProps) {
             </span>
           </div>
           <h3 className="text-lg font-bold text-white tracking-tight">
-            ${dcf.ticker} Adil Hisse Değeri & İskonto Analizi
+            ${dcf.ticker} DCF modeli: hisse başına hesaplanan değer
           </h3>
           <p className="text-xs text-zinc-400 mt-1">
             Finansal Raporlama:{" "}
@@ -274,7 +274,7 @@ function DcfTerminalCardInner({ dcf }: DcfTerminalCardProps) {
         <div className="flex items-center gap-4 bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 self-start lg:self-auto min-w-[260px]">
           <div>
             <span className="text-xs uppercase font-bold tracking-wider text-zinc-400 block">
-              Model Hedef Değeri
+              Modelin hesapladığı değer (₺) — varsayımlara bağlıdır
             </span>
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-2xl md:text-3xl font-mono font-extrabold text-white">
@@ -519,10 +519,10 @@ function DcfTerminalCardInner({ dcf }: DcfTerminalCardProps) {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h4 className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">
-                WACC vs. Uç Büyüme (gt) Duyarlılık Matrisi (Hedef Fiyat ₺)
+                WACC vs. Uç Büyüme (gt) Duyarlılık Matrisi (modelin hesapladığı değer, ₺)
               </h4>
               <p className="text-xs text-zinc-400">
-                Farklı iskonto ve kalıcı büyüme senaryolarında modelin ürettiği hedef hisse fiyatları
+                Farklı iskonto ve kalıcı büyüme senaryolarında modelin hesapladığı hisse başına değerler; her hücre o iki varsayımın sonucudur, bir fiyat beklentisi değildir
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs font-mono">
@@ -615,7 +615,7 @@ function DcfTerminalCardInner({ dcf }: DcfTerminalCardProps) {
           <div className="text-xs text-zinc-400 bg-zinc-900/40 p-4 rounded-xl border border-zinc-800/60 flex items-start gap-2">
             <Info className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
             <p>
-              Net Borç köprüsü, şirketin sahip olduğu nakit varlıkları eklerken tüm finansal yükümlülüklerini düşerek hisse senedi sahiplerine kalan gerçek nakit yaratma potansiyelini izole eder. Dolaşımdaki toplam <strong>{dcf.hisse_adedi.toLocaleString("tr-TR")}</strong> adet hisseye bölünerek hisse başına <strong>{calculation.fairValueTry.toFixed(2)} TL</strong> adil değere ulaşılır.
+              Net Borç köprüsü, şirketin sahip olduğu nakit varlıkları eklerken tüm finansal yükümlülüklerini düşerek hisse senedi sahiplerine kalan gerçek nakit yaratma potansiyelini izole eder. Dolaşımdaki toplam <strong>{dcf.hisse_adedi.toLocaleString("tr-TR")}</strong> adet hisseye bölünerek hisse başına <strong>{calculation.fairValueTry.toFixed(2)} TL</strong> model değerine ulaşılır (seçili WACC ve büyüme varsayımlarıyla).
             </p>
           </div>
         </div>
