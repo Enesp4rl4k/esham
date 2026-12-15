@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/config";
 import Link from "next/link";
 import { ArrowUpRight, TrendingUp, AlertCircle, Clock } from "lucide-react";
 import { getAllReports, formatDate, type Report } from "@/lib/content";
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
   title: "Halka Arz Takvimi",
   description:
     "KAP izahnameleri ve fiyat tespit raporlarının kamuya açık özetleri: iskonto oranı, fon kullanımı, risk faktörleri.",
+  alternates: { canonical: `${SITE_URL}/halka-arz-takvimi` },
   openGraph: {
     title: "Halka Arz Takvimi — Esham",
     description:
@@ -112,7 +114,7 @@ function IpoCard({ report }: { report: Report }) {
           <>
             <div className="w-px h-8 bg-zinc-800" />
             <div className="flex-1 min-w-0">
-              <span className="text-zinc-400 block mb-0.5">Karar</span>
+              <span className="text-zinc-400 block mb-0.5">Belge özeti</span>
               <span className="text-zinc-300 truncate block">{verdict}</span>
             </div>
           </>
@@ -135,14 +137,10 @@ function EmptyState() {
       <div className="mb-4 rounded-full bg-zinc-900 p-4 border border-zinc-800">
         <Clock className="h-8 w-8 text-zinc-400" />
       </div>
-      <h3 className="text-lg font-semibold text-zinc-300">Henüz halka arz analizi yok</h3>
+      <h3 className="text-lg font-semibold text-zinc-300">Henüz halka arz kaydı yok</h3>
       <p className="mt-2 text-sm text-zinc-400 max-w-sm">
-        KAP&apos;ta yeni bir fiyat tespit raporu yayınlandığında bot otomatik olarak
-        analiz üretir ve burada görüntülenir.
+        KAP&apos;ta yayımlanan izahname ve fiyat tespit raporlarından özet çıkarıldığında burada listelenir.
       </p>
-      <code className="mt-4 text-xs text-amber-400 bg-zinc-900 px-3 py-1.5 rounded border border-zinc-800">
-        py -m esham.main news-stream --once
-      </code>
     </div>
   );
 }
@@ -159,6 +157,12 @@ export default function HalkaArzTakvimiPage() {
   const sorted = [...ipoReports].sort((a, b) => eventTime(b) - eventTime(a));
 
   const recent = sorted.slice(0, 30);
+
+  // Takvim "güncel" gibi durmasın: en yeni kaydın tarihi 30 günden eskiyse bunu açıkça söyle (kayıtlar yine de listelenir).
+  const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+  const newest = sorted.length > 0 ? eventTime(sorted[0]) : 0;
+  const stale = newest === 0 || Date.now() - newest > MONTH_MS;
+  const newestIso = sorted.length > 0 ? (sorted[0].ipo?.disclosureDate ?? sorted[0].publishedAt) : null;
 
   return (
     <div className="container mx-auto px-6 py-12 max-w-5xl">
@@ -240,6 +244,16 @@ export default function HalkaArzTakvimiPage() {
             <span className="text-zinc-400">&lt;%15 — düşük</span>
           </span>
         </div>
+      )}
+
+      {/* Bayatlık notu: son 30 günde kayıt yoksa takvim güncel gibi sunulmaz */}
+      {stale && newestIso && (
+        <p role="status" className="mb-6 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-300" data-ipo-stale>
+          Son kayıt: {formatDate(newestIso)}. Daha yeni kayıt yok ya da veri güncellenmedi.
+        </p>
+      )}
+      {stale && newestIso && recent.length > 0 && (
+        <h2 className="text-sm font-semibold text-zinc-300 mb-3">Önceki kayıtlar (en yeni {recent.length})</h2>
       )}
 
       {/* Kart listesi veya boş durum */}

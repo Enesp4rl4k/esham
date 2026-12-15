@@ -19,6 +19,7 @@ import {
 } from "@/lib/content";
 import { Markdown } from "@/components/Markdown";
 import { Disclaimer, SummaryNotice } from "@/components/Disclaimer";
+import { noticeKind } from "@/lib/home-feed";
 import { RelatedReports } from "@/components/RelatedReports";
 import { ShareButtons } from "@/components/ShareButtons";
 import { ReadingProgress } from "@/components/ReadingProgress";
@@ -123,7 +124,7 @@ export default async function ReportPage({
     dateModified: report.publishedAt,
     author: {
       "@type": "Organization",
-      name: "Esham Finansal İstihbarat",
+      name: "Esham",
       url: SITE_URL,
     },
     publisher: {
@@ -215,7 +216,7 @@ export default async function ReportPage({
         <p className="text-xl text-zinc-400 leading-relaxed mb-8">{distinctSummary(report)}</p>
       )}
 
-      <SummaryNotice kap={report.sources.some((s) => s.toUpperCase() === "KAP")} />
+      <SummaryNotice kap={noticeKind(report) === "kap"} />
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-y border-zinc-800 py-4 mb-10">
         <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">

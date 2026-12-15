@@ -86,8 +86,8 @@ test("kaynak: ayrıntı sayfası/yol/site haritası yalnızca detail satırlarda
   const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
   assert.match(read("./funds-data.ts"), /getFundCodes.*detail === true/);
   assert.match(read("../app/sitemap.ts"), /detailRows\(fu\.funds\)\.map\(\(f\) => \(\{ url: `\$\{SITE_URL\}\/fon\//);
-  assert.match(read("../components/FundScreener.tsx"), /hasDetail\(f\) \?/);
-  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /hasDetail\(f\) \?/);
+  assert.match(read("../components/FundScreenerClient.tsx"), /hasDetail\(f\) \?/);
+  assert.match(read("../components/FundCategoryView.tsx"), /hasDetail\(f\) \?/);
   assert.match(read("../app/fon/[kod]/page.tsx"), /detailRows\(u\.funds\)/);
 });
 
@@ -101,7 +101,7 @@ test("erişim sınıflaması liste düzeyi satırlar için de çalışır (ad + 
 
 test("kaynak: ayrıntı sayfası olmayan fona /fon/<kod> bağlantısı yazılmaz (statik dışa aktarımda 404 olurdu)", () => {
   const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
-  for (const p of ["../components/FundScreener.tsx", "../app/fonlar/kategori/[slug]/page.tsx", "../app/fonlar/page.tsx"]) {
+  for (const p of ["../components/FundScreenerClient.tsx", "../components/FundCategoryView.tsx", "../app/fonlar/page.tsx"]) {
     const lines = read(p).split("\n");
     lines.forEach((ln, i) => {
       if (!/href=\{`\/fon\/\$\{/.test(ln)) return;
@@ -136,9 +136,9 @@ test("metinler nötr; rozet/bildirim kaynakta bağlı", () => {
   assert.match(TEFAS_CLOSED_NOTICE, /alınıp satılamıyor/);
   assert.doesNotMatch(`${TEFAS_CLOSED_NOTICE} ${BYF_NOTICE}`, /öneriyoruz|tavsiye|satın al|fırsat/i);
   const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
-  assert.match(read("../components/FundScreener.tsx"), /isTefasClosed\(f\) && .*data-tefas-closed/);
-  assert.match(read("../components/FundScreener.tsx"), /params\.get\("tefas"\)/);
-  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /isTefasClosed\(f\) && /);
+  assert.match(read("../components/FundScreenerClient.tsx"), /isTefasClosed\(f\) && .*data-tefas-closed/);
+  assert.match(read("../components/FundScreenerClient.tsx"), /params\.get\("tefas"\)/);
+  assert.match(read("../components/FundCategoryView.tsx"), /isTefasClosed\(f\) && /);
   const page = read("../app/fon/[kod]/page.tsx");
   assert.match(page, /isTefasClosed\(listRow\)/);
   assert.match(page, /listRow\?\.fund_type === "BYF"/);

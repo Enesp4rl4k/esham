@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/config";
+import { StockLink } from "@/components/StockLink";
 import { SourceStamp } from "@/components/SourceStamp";
 import { fmtDate, fmtInt, fmtNum, loadBuybacks, type BuybackItem } from "@/lib/kap-events";
 
@@ -59,7 +60,7 @@ export default function BuybacksPage() {
                   {rows.map(({ item: it, n }) => (
                     <tr key={it.ticker}>
                       <td className="px-3 py-2">
-                        <Link href={`/hisse/${it.ticker}`} className="font-semibold text-white hover:underline">{it.ticker}</Link>
+                        <StockLink ticker={it.ticker} className="font-semibold text-white hover:underline" />
                         <span className="block text-xs text-zinc-400">{it.name} · pencerede {n} bildirim</span>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">{fmtDate(it.lastTradeDate)}</td>

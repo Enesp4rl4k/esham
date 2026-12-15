@@ -23,11 +23,11 @@ const COLS: { key: SortKey; label: string; unit?: "x" | "%" | "mcap"; title: str
 
 type Preset = { id: string; label: string; test: (s: UniverseStock) => boolean };
 const PRESETS: Preset[] = [
-  { id: "ucuz", label: "Düşük F/K (<8)", test: (s) => s.pe !== null && s.pe > 0 && s.pe < 8 },
-  { id: "roe", label: "Yüksek ROE (>%25)", test: (s) => s.roe !== null && s.roe > 25 && s.roe < 200 },
-  { id: "temettu", label: "Temettü > %3", test: (s) => (s.dividend_yield ?? 0) > 3 },
-  { id: "borc", label: "Düşük borç (ND/FAVÖK<1)", test: (s) => s.net_debt_ebitda !== null && s.net_debt_ebitda < 1 },
-  { id: "iskonto", label: "PD/DD < 1", test: (s) => s.pb !== null && s.pb > 0 && s.pb < 1 },
+  { id: "ucuz", label: "F/K 8'in altında", test: (s) => s.pe !== null && s.pe > 0 && s.pe < 8 },
+  { id: "roe", label: "ROE %25'in üzerinde", test: (s) => s.roe !== null && s.roe > 25 && s.roe < 200 },
+  { id: "temettu", label: "Temettü verimi %3'ün üzerinde", test: (s) => (s.dividend_yield ?? 0) > 3 },
+  { id: "borc", label: "Net borç/FAVÖK 1'in altında", test: (s) => s.net_debt_ebitda !== null && s.net_debt_ebitda < 1 },
+  { id: "iskonto", label: "PD/DD 1'in altında", test: (s) => s.pb !== null && s.pb > 0 && s.pb < 1 },
 ];
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

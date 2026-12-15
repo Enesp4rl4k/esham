@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/config";
+import { StockLink } from "@/components/StockLink";
 import { SourceStamp } from "@/components/SourceStamp";
 import { fmtDate, fmtNum, istanbulDay, isPastExDate, loadDividends, type DividendItem, type Installment } from "@/lib/kap-events";
 
@@ -34,7 +35,7 @@ function RowsTable({ rows, past }: { rows: Row[]; past: boolean }) {
           {rows.map(({ it, x, k }) => (
             <tr key={`${it.disclosureIndex}-${k}`}>
               <td className="px-3 py-2">
-                <Link href={`/hisse/${it.ticker}`} className="font-semibold text-white hover:underline">{it.ticker}</Link>
+                <StockLink ticker={it.ticker} className="font-semibold text-white hover:underline" />
                 <span className="block text-xs text-zinc-400">{it.name}{it.installments.length > 1 ? ` · ${x.label}` : ""}</span>
               </td>
               <td className="px-3 py-2 text-xs">

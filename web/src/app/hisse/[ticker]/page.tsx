@@ -31,6 +31,7 @@ import { NavCalculator } from "@/components/NavCalculator";
 import { SectorComparison } from "@/components/SectorComparison";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { slugify } from "@/lib/programmatic";
+import { priceStampLabel } from "@/lib/price-stamp";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
@@ -239,6 +240,9 @@ export default async function TickerPage({
   const normPrices = normalizePrices(prices ?? []);
   const last52 = normPrices.slice(-52).map((p) => p[1]);
   const headerPrice: number | null = stockRatios?.price ?? (normPrices.length ? normPrices[normPrices.length - 1][1] : null);
+  // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
+  // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
+  const priceStamp = priceStampLabel(livePrice !== null ? tickerData?.updatedAt : stockRatios?.updated_at);
   const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   // Tasarım kartları için güvenli (null'a düşen) veri modeli; dosya yoksa kartlar hiç çizilmez.
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
@@ -490,7 +494,7 @@ export default async function TickerPage({
             {sd?.financial && <p className="meta">finansal şirket</p>}
             <div className="stats">
               <div className="stat">
-                <span>{liveQuote?.value ? "Anlık fiyat" : "Son fiyat"}</span>
+                <span data-price-stamp>{priceStamp}</span>
                 <b>
                   {livePrice !== null
                     ? `${livePrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`

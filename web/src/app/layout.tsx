@@ -10,6 +10,7 @@ import { SearchCommandPalette } from "@/components/SearchCommandPalette";
 import { loadUniverse } from "@/lib/stocks";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WatchlistDrawer } from "@/components/WatchlistDrawer";
+import { FOOTER_TAGLINE, HOME_TITLE, SOCIAL_TITLE, promiseDescription } from "@/lib/site-copy";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -26,82 +27,76 @@ const outfit = Outfit({
 const CF_ANALYTICS_TOKEN = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN;
 const GSC_VERIFICATION = process.env.NEXT_PUBLIC_GSC_VERIFICATION;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(`${SITE_URL}`),
-  ...(GSC_VERIFICATION ? { verification: { google: GSC_VERIFICATION } } : {}),
-  title: {
-    default: "Esham — BIST & Piyasa İstihbarat Platformu",
-    template: "%s | Esham",
-  },
-  description:
-    "Borsa İstanbul (BIST), VİOP, KAP bildirimleri, TÜRİB tarımsal emtia, temettü takvimi ve kur şoku radarı için kamuya açık bildirim ve veri özetleri.",
-  keywords: [
-    "BIST 100",
-    "Borsa İstanbul",
-    "Hisse Analizi",
-    "KAP Bildirimleri",
-    "VİOP",
-    "TÜRİB Tarımsal Emtia",
-    "Halka Arz Takvimi",
-    "Temettü Takvimi",
-    "Pay Geri Alımları",
-    "Devalüasyon Radarı",
-    "DCF Değerleme",
-    "Finansal İstihbarat",
-    "BIST 30",
-    "Takasbank Teminat",
-    "Ham Petrol ve Tanker Navlun"
-  ],
-  authors: [{ name: "Esham Finansal İstihbarat", url: `${SITE_URL}` }],
-  creator: "Esham",
-  publisher: "Esham",
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
-  alternates: {
-    canonical: "/",
-    types: { "application/rss+xml": "/feed.xml" },
-  },
-  openGraph: {
-    title: "Esham — BIST & Piyasa İstihbarat Platformu",
-    description:
-      "Borsa İstanbul, VİOP, KAP bildirimleri, TÜRİB emtia ve makro piyasa analizleri.",
-    url: `${SITE_URL}`,
-    siteName: "Esham",
-    locale: "tr_TR",
-    type: "website",
-    images: [
-      {
-        url: "/cards/default-bist.png",
-        width: 1200,
-        height: 630,
-        alt: "Esham Piyasa İstihbaratı",
-      },
+export function generateMetadata(): Metadata {
+  const description = promiseDescription(loadUniverse()?.count);
+  return {
+    metadataBase: new URL(`${SITE_URL}`),
+    ...(GSC_VERIFICATION ? { verification: { google: GSC_VERIFICATION } } : {}),
+    title: {
+      default: HOME_TITLE,
+      template: "%s | Esham",
+    },
+    description,
+    keywords: [
+      "BIST hisseleri",
+      "Borsa İstanbul",
+      "hisse oranları",
+      "F/K",
+      "PD/DD",
+      "KAP bildirimleri",
+      "TEFAS fonları",
+      "temettü takvimi",
+      "pay geri alımları",
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Esham — BIST & Piyasa İstihbarat Platformu",
-    description:
-      "Borsa İstanbul, VİOP, KAP ve TÜRİB için kamuya açık bildirim ve veri özetleri.",
-    images: ["/cards/default-bist.png"],
-    creator: "@eshamcomtr",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+    authors: [{ name: "Esham", url: `${SITE_URL}` }],
+    creator: "Esham",
+    publisher: "Esham",
+    formatDetection: {
+      email: false,
+      address: false,
+      telephone: false,
+    },
+    // Kanonik adres burada TANIMLANMAZ: her sayfa kendi adresini bildirir (ana sayfa dahil).
+    // Kök düzende sabit "/" bırakmak, kendi kanoniği olmayan her sayfayı ana sayfanın kopyası gösterir.
+    alternates: {
+      types: { "application/rss+xml": "/feed.xml" },
+    },
+    openGraph: {
+      title: SOCIAL_TITLE,
+      description,
+      siteName: "Esham",
+      locale: "tr_TR",
+      type: "website",
+      images: [
+        {
+          url: "/cards/default-bist.png",
+          width: 1200,
+          height: 630,
+          alt: "Esham — Her hisseyi rakamlarla anla",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: SOCIAL_TITLE,
+      description,
+      images: ["/cards/default-bist.png"],
+      creator: "@eshamcomtr",
+    },
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
     },
-  },
-  category: "finance",
-};
+    category: "finance",
+  };
+}
 
 const navItems: { href: string; label: string }[] = [
   { href: "/", label: "Ana Sayfa" },
@@ -148,7 +143,7 @@ export default function RootLayout({
                     "width": 1200,
                     "height": 630
                   },
-                  "description": "Borsa İstanbul, VİOP, KAP bildirimleri, TÜRİB tarımsal emtia ve makroekonomik veriler için kamuya açık bildirim ve veri özetleri."
+                  "description": promiseDescription(loadUniverse()?.count)
                 },
                 {
                   "@type": "WebSite",
@@ -305,14 +300,7 @@ export default function RootLayout({
                 <span style={{ color: "var(--accent)" }} className="font-semibold">Esham</span>.
                 {" "}Buradaki içerikler yatırım tavsiyesi değildir.
               </p>
-
-              {/* Easter Egg */}
-              <span
-                className="text-xs font-mono tracking-[0.22em] text-zinc-600/80 hover:text-zinc-400 transition-colors duration-300 select-none cursor-default"
-                title="OODA Loop"
-              >
-                observe orient decide act
-              </span>
+              <p className="text-xs max-w-md text-center sm:text-left" style={{ color: "var(--text-muted)" }}>{FOOTER_TAGLINE}</p>
 
               <div className="flex items-center gap-6">
                 <Link

@@ -36,7 +36,7 @@ test("her görünümde bayat işareti kodda var (screener, sektör/tarama tablos
     assert.match(src, /isStale\(/, f);
     assert.match(src, /data-stale-row/, f);
   }
-  assert.match(read("../components/FundScreener.tsx"), /bayat — son veri/);
+  assert.match(read("../components/FundScreenerClient.tsx"), /bayat — son veri/);
   assert.match(read("../components/MorningCockpit.tsx"), /Takvim güncel değil/);
   // dosya düzeyi tarih artık "itibarıyla" diye veri tarihi gibi sunulmaz
   for (const f of ["../app/hisseler/sektor/[slug]/page.tsx", "../app/hisseler/tarama/[slug]/page.tsx", "../app/karsilastir/[pair]/page.tsx"]) {

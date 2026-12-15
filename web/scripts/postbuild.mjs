@@ -34,3 +34,17 @@ if (total >= WARN_AT) {
   console.warn(`⚠ Dosya bütçesi ${WARN_AT}'i geçti (${total}). Eski raporları arşiv sayfasına taşımayı planlayın.`);
   if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Dosya bütçesi::Statik çıktı ${total} dosya (limit ${FILE_LIMIT})`);
 }
+
+// Çıktı denetimi: kanonik adresler, sitemap/robots uyumu, kırık iç bağlantılar, benzersiz başlık/açıklama (scripts/check-export.mjs)
+if (!process.env.NO_EXPORT_CHECK) {
+  const { runChecks } = await import("./check-export.mjs");
+  const r = runChecks(out);
+  console.log(`Çıktı denetimi: ${r.pages} sayfa, sitemap ${r.sitemapUrls} adres, tekrar özeti ${JSON.stringify(r.duplicates)}`);
+  if (r.errors.length) {
+    for (const e of r.errors.slice(0, 60)) console.error("✖ " + e);
+    if (r.errors.length > 60) console.error(`… ve ${r.errors.length - 60} ihlal daha`);
+    console.error(`✖ Çıktı denetimi başarısız (${r.errors.length} ihlal).`);
+    process.exit(1);
+  }
+  console.log("✔ canonical, sitemap/robots, iç bağlantılar ve benzersiz meta denetimi geçti");
+}

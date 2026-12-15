@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
   Star,
   Bookmark,
@@ -13,7 +14,7 @@ import {
   Plus,
 } from "lucide-react";
 
-const STORAGE_KEY = "esham_user_watchlist";
+import { WATCHLIST_EXAMPLES, WATCHLIST_STORAGE_KEY as STORAGE_KEY, parseWatchlist, toggleWatch } from "@/lib/watchlist";
 
 interface TickerPrice {
   label: string;
@@ -34,17 +35,10 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
   // 1. LocalStorage'dan takip listesini yükle
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setWatchlist(JSON.parse(saved));
-      } else {
-        // Varsayılan BIST favorileri
-        const defaults = ["THYAO", "ASELS", "BIMAS"];
-        setWatchlist(defaults);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaults));
-      }
+      // Ön tanımlı hisse eklenmez: kayıt yoksa liste boştur.
+      setWatchlist(parseWatchlist(localStorage.getItem(STORAGE_KEY)));
     } catch {
-      // Hata durumunda varsayılan
+      // Depolama kapalıysa liste boş kalır
     }
   }, []);
 
@@ -69,13 +63,7 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
 
   // Takip Listesine Ekle / Çıkar
   const toggleTicker = (ticker: string) => {
-    const clean = ticker.toUpperCase();
-    let updated: string[];
-    if (watchlist.includes(clean)) {
-      updated = watchlist.filter((t) => t !== clean);
-    } else {
-      updated = [...watchlist, clean];
-    }
+    const updated = toggleWatch(watchlist, ticker);
     setWatchlist(updated);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -112,13 +100,16 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
       >
         <Bookmark className="w-3.5 h-3.5 text-amber-400" />
         <span className="hidden sm:inline">İzleme Listem</span>
-        <span className="px-1.5 py-0.2 rounded-full font-mono text-xs bg-amber-500/20 text-amber-400 font-bold border border-amber-500/30">
-          {watchlist.length}
-        </span>
+        {watchlist.length > 0 && (
+          <span className="px-1.5 py-0.2 rounded-full font-mono text-xs bg-amber-500/20 text-amber-400 font-bold border border-amber-500/30">
+            {watchlist.length}
+          </span>
+        )}
       </button>
 
       {/* Slide-over Drawer Paneli */}
-      {isOpen && (
+      {/* Portal: üst çubuktaki backdrop-filter, fixed çocuğu çubuğun kutusuna (60px) hapsediyordu */}
+      {isOpen && createPortal(
         <div className="fixed inset-0 z-[110] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="w-full max-w-sm h-full bg-zinc-950 border-l border-zinc-800 shadow-2xl flex flex-col"
@@ -150,9 +141,9 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
               {watchlist.length === 0 ? (
                 <div className="py-16 text-center text-xs text-zinc-400">
                   <Bookmark className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
-                  <p className="font-semibold text-zinc-400">İzleme listeniz henüz boş.</p>
+                  <p className="font-semibold text-zinc-300">İzleme listeniz boş.</p>
                   <p className="mt-1 text-xs text-zinc-400">
-                    Hisse sayfalarındaki "Listeye Ekle" butonuna basarak hisseleri buraya ekleyebilirsiniz.
+                    İzleme listenize hisse ekleyin: hisse sayfalarındaki &quot;Listeye Ekle&quot; düğmesini kullanın ya da aşağıdan bir örneğe dokunun.
                   </p>
                 </div>
               ) : (
@@ -192,7 +183,7 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
                           </div>
                         ) : (
                           <span className="text-xs text-zinc-400 font-mono block mt-0.5">
-                            Terminal Verisi Hazır
+                            Fiyat için hisse sayfasına bakın
                           </span>
                         )}
                       </Link>
@@ -213,10 +204,10 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
             {/* Hızlı Ekleme ve Alt Bilgi */}
             <div className="p-4 border-t border-zinc-800 bg-zinc-900/40">
               <span className="text-xs uppercase font-bold tracking-wider text-zinc-400 block mb-2">
-                Hızlı Ekle (BIST 30)
+                {watchlist.length === 0 ? "Örnek hisseler (dokununca eklenir)" : "Hızlı ekle"}
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {["THYAO", "ASELS", "BIMAS", "TUPRS", "EREGL", "KCHOL"].map((sym) => {
+                {WATCHLIST_EXAMPLES.map((sym) => {
                   const added = watchlist.includes(sym);
                   return (
                     <button
@@ -235,7 +226,8 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

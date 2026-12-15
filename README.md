@@ -1,8 +1,10 @@
 # Esham
 
-> **Esham** (Osmanlıca سهام — "sehim"in çoğulu, *hisse senetleri*), yapay zeka
-> destekli bir ekonomi/piyasa medya aracıdır. BIST, küresel makro veriler ve KAP
-> halka arz belgelerini her gün otomatik analiz ederek profesyonel raporlar yayınlar.
+> **Esham** (Osmanlıca سهام — "sehim"in çoğulu, *hisse senetleri*): Borsa İstanbul
+> hisselerinin ve TEFAS fonlarının oranlarını, finansallarını ve değerlemesini
+> bilançodan hesaplayıp **kaynağı ve tarihiyle** gösteren bir veri sitesidir.
+> Yorum ve yatırım tavsiyesi içermez. Bot, KAP bildirimlerini ve piyasa verilerini
+> kural tabanlı olarak özetleyip rapor dosyaları üretir.
 
 ## Mimari
 
