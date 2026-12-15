@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { HeroSearch } from "./HeroSearch";
 import type { Universe, UniverseStock } from "@/lib/stocks";
 import { SCANS, runScan } from "@/lib/programmatic";
+import { PROMISE_H1, stocksPhrase } from "@/lib/site-copy";
 
 const POPULAR = ["THYAO", "ASELS", "BIMAS", "GARAN", "EREGL", "TUPRS"];
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -59,10 +60,10 @@ export function HomeHero({ u }: { u: Universe | null }) {
           <div className="lg:col-span-7">
             <p className="text-sm font-semibold mb-2" style={{ color: "var(--text-muted)" }}>Borsa İstanbul için hisse analiz aracı</p>
             <h1 className="font-display font-extrabold text-4xl md:text-5xl leading-[1.05] mb-4" style={{ letterSpacing: "-0.03em" }}>
-              Her hisseyi rakamlarla anla.
+              {PROMISE_H1}
             </h1>
             <p className="text-base md:text-lg mb-6 max-w-xl" style={{ color: "var(--text-secondary)" }}>
-              {u ? `${u.count} hissenin` : "Hisselerin"} oranları, finansalları ve değerlemesi. Bilançodan hesaplanır, kaynağı yanında yazar.
+              {stocksPhrase(u?.count)} oranları, finansalları ve değerlemesi. Bilançodan hesaplanır, kaynağı yanında yazar.
             </p>
             {u && <HeroSearch stocks={u.stocks.map((s) => ({ ticker: s.ticker, name: s.name, sector: s.sector }))} />}
             <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
+import { HOME_TITLE, promiseDescription } from "@/lib/site-copy";
+import { loadUniverse } from "@/lib/stocks";
 
 export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Esham — BIST & Piyasa İstihbarat Platformu",
+    name: HOME_TITLE,
     short_name: "Esham",
-    description:
-      "Borsa İstanbul, VİOP, KAP bildirimleri, TÜRİB emtia ve makroekonomik veriler için finansal istihbarat platformu.",
+    description: promiseDescription(loadUniverse()?.count),
     start_url: "/",
     display: "standalone",
     background_color: "#0a0a0a",
