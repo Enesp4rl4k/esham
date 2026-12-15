@@ -38,6 +38,7 @@ export function isHomeFeedItem(r: Report): boolean {
   if (!HOME_FEED_CATEGORIES.has(r.category)) return false;
   if (!(isKapSummary(r) || isFundNote(r))) return false;
   if (!isTurkishTitle(r.title)) return false;
+  if (r.legacyMinimal) return false; // "eski kayıt" yalın görünümleri ana sayfada yer almaz (rapor sayfasında durur)
   return r.sources.length > 0 && !!r.publishedAt;
 }
 

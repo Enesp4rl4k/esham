@@ -23,6 +23,10 @@ test("KAP etiketi olmayan şablon raporlar (sabah bülteni, makro) akışta değ
   assert.equal(isHomeFeedItem(rep({ title: "BIST & Küresel Piyasalar Sabah Raporu", tags: ["BIST100", "Sabah Raporu", "Makro"], sources: ["KAP", "BIST", "Ekonomik Takvim"] })), false);
 });
 
+test("eski (yalın görünümlü) kayıtlar ana sayfaya girmez", () => {
+  assert.equal(isHomeFeedItem(rep({ legacyMinimal: true })), false);
+});
+
 test("İngilizce başlık elenir, Türkçe başlık kalır", () => {
   assert.equal(isTurkishTitle("Trezor says more data leaked from Skladon, affecting 114K customers"), false);
   assert.equal(isTurkishTitle("S&P 500 önceki kapanışa göre -%1,15 (6.984,58)."), true);
