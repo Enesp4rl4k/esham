@@ -1496,6 +1496,29 @@
       "deployed_at": 1797297587.3693912,
       "deployed_sha": "232225351cd2dec15bbc587a45a05107474ff576",
       "claimed_at": 1797297587.3713663
+    },
+    {
+      "key": "rapor:holding-sektoru-carpan-tablosu-2026-12-15",
+      "status": "pending",
+      "kind": "post",
+      "slug": "holding-sektoru-carpan-tablosu-2026-12-15",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Holding çarpan tablosu yayında: medyan F/K 7,01.\nhttps://esham.pages.dev/rapor/holding-sektoru-carpan-tablosu-2026-12-15 #BIST #Çarpan\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_holding-sektoru-carpan-tablosu-2026-12-15.png",
+      "image_card": "web/public/cards/holding-sektoru-carpan-tablosu-2026-12-15.png",
+      "created_at": 1797298302.9359927,
+      "created_run": "49438926860-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }

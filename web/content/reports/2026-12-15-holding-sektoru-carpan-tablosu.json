@@ -1,0 +1,21 @@
+{
+  "slug": "holding-sektoru-carpan-tablosu-2026-12-15",
+  "title": "Holding Sektörü Çarpan Tablosu",
+  "category": "bist",
+  "summary": "Holding çarpan tablosu: medyan F/K 7,01, medyan PD/DD 0,44.",
+  "publishedAt": "2026-12-15T01:31:42.925262Z",
+  "author": "Esham AI",
+  "aiGenerated": false,
+  "sources": [
+    "Yahoo Finance"
+  ],
+  "tags": [
+    "Peer",
+    "Çarpan",
+    "Holding",
+    "BIST"
+  ],
+  "body": "## Holding — Çarpan Tablosu\n\n| Hisse | Fiyat | Günlük | F/K | PD/DD | FD/FAVÖK | Temettü % | FÖK % |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| KCHOL | 179,30 | +%0,39 | 7,01 | 0,53 | 7,82 | %3,8 | %10,2 |\n| SAHOL | 73,60 | +%0,34 | 5,71 | 0,34 | — | %1,9 | %6,0 |\n| OYAKC | 16,92 | +%1,20 | 12,17 | 0,99 | 5,45 | %3,0 | %6,5 |\n| IHEVA | 1,99 | +%9,94 | — | 0,30 | 6,95 | — | — |\n| **Medyan** | — | — | **7,01** | **0,44** | **6,95** | **%3,0** | — |\n\n- Medyan, bu tablodaki hisselerden hesaplanır ve gün içi fiyatlarla değişir.\n\n*Çarpanlar Yahoo Finance özet verisinden alınır.*",
+  "image": "/cards/holding-sektoru-carpan-tablosu-2026-12-15.png",
+  "schemaVersion": 2
+}
