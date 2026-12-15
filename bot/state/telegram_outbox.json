@@ -1499,7 +1499,7 @@
     },
     {
       "key": "rapor:holding-sektoru-carpan-tablosu-2026-12-15",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "holding-sektoru-carpan-tablosu-2026-12-15",
       "kap_index": "",
@@ -1511,14 +1511,15 @@
       "image_card": "web/public/cards/holding-sektoru-carpan-tablosu-2026-12-15.png",
       "created_at": 1797298302.9359927,
       "created_run": "49438926860-1",
-      "claim_run": "",
+      "claim_run": "49438926860-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797298513.345302,
+      "deployed_sha": "eebc271e6fc5e147953949434b6b685d0e702fae",
+      "claimed_at": 1797298513.350516
     }
   ]
 }
