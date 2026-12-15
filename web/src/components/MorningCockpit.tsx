@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { Report } from "@/lib/content";
+import { formatDate } from "@/lib/content-utils";
 
 interface MorningCockpitProps {
   viopData?: any;
@@ -252,11 +253,11 @@ export function MorningCockpit({
                       <FileText className="w-4 h-4" />
                     </span>
                     <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
-                      Sabah KAP Akışı
+                      KAP bildirim özetleri
                     </h3>
                   </div>
                   <span className="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                    Son 24 Saat
+                    Son kayıtlar
                   </span>
                 </div>
 
@@ -278,6 +279,7 @@ export function MorningCockpit({
                       <p className="text-xs text-zinc-300 group-hover:text-amber-300 transition-colors line-clamp-1 font-medium">
                         {r.title}
                       </p>
+                      <p className="text-xs text-zinc-400 mt-0.5">Kaynak: {r.sources[0] ?? "KAP"} · {formatDate(r.publishedAt)}</p>
                     </Link>
                   ))}
                 </div>

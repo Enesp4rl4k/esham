@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_URL } from "@/lib/config";
 import { promises as fs } from "fs";
 import path from "path";
 import {
@@ -28,6 +30,13 @@ import { HomeHero } from "@/components/HomeHero";
 import { HomeSections, type HomePreset, type HomeSection } from "@/components/HomeSections";
 import { loadUniverse } from "@/lib/stocks";
 import { distinctSummary } from "@/lib/neutral";
+import { selectHomeFeed } from "@/lib/home-feed";
+import { slimReport } from "@/lib/report-slim";
+
+// Ana sayfa kendi adresini bildirir; kök düzende kanonik tanımlı değildir (her sayfa kendi adresini yazar).
+export const metadata: Metadata = {
+  alternates: { canonical: SITE_URL, types: { "application/rss+xml": "/feed.xml" } },
+};
 
 // Kategori etiket renkleri — CSS değişkenleriyle
 const catColors: Record<CategorySlug, string> = {
@@ -105,8 +114,11 @@ async function loadQuantValuation() {
 export default async function Home() {
   const universe = loadUniverse();
   const reports = getAllReports();
-  const more = reports.slice(7, 13);
-  const featured = reports[0];
+  // Ana sayfadaki otomatik özet bloğu yalnızca vaadin içindeki kayıtlardan beslenir (BIST bildirim özetleri, fon notları);
+  // diğer raporlar (küresel haber, kripto, teknoloji...) kendi kategori sayfalarında ve arşivde durur. Bkz. lib/home-feed.ts
+  const feed = selectHomeFeed(reports, 13);
+  const more = feed.slice(7, 13);
+  const featured = feed[0];
   const [
     turibData,
     tickerData,
@@ -136,14 +148,14 @@ export default async function Home() {
       <div className="container mx-auto px-6">
         <div className="flex items-baseline justify-between mb-10">
           <h2 className="text-lg font-display font-semibold text-white">
-            Son Yayınlar
+            Önceki bildirim özetleri
           </h2>
           <Link
             href="/arsiv"
             className="text-xs flex items-center gap-1 transition-opacity hover:opacity-70"
             style={{ color: "var(--text-secondary)" }}
           >
-            Arşiv <ArrowUpRight className="w-3 h-3" />
+            Tüm raporlar <ArrowUpRight className="w-3 h-3" />
           </Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -283,19 +295,22 @@ export default async function Home() {
   </section>
   );
 
-  // ── Haberler: kompakt, ilk ekranda (öne çıkan + 6 son rapor) ──
+  // ── Otomatik bildirim özetleri: kompakt, ilk ekranda (öne çıkan + 6 kayıt); her satırda kaynak ve tarih ──
   const newsNode = featured ? (
     <section className="py-5 border-b" style={{ borderColor: "var(--border)" }}>
       <div className="container mx-auto px-6">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <h2 className="text-lg font-display font-semibold text-white whitespace-nowrap">Haberler ve analizler</h2>
+            <h2 className="text-lg font-display font-semibold text-white whitespace-nowrap">Otomatik bildirim özetleri</h2>
             <span className="text-xs whitespace-nowrap hidden sm:inline" style={{ color: "var(--text-muted)" }}>{formatDate(featured.publishedAt)}</span>
           </div>
           <Link href="/arsiv" className="flex items-center gap-1 text-xs hover:opacity-70 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>
             Tüm raporlar <ArrowUpRight className="w-3 h-3" />
           </Link>
         </div>
+        <p className="text-xs mb-4" style={{ color: "var(--text-muted)" }}>
+          Kamuya açık KAP bildirimlerinin otomatik özetleri; her satırda kaynak ve yayın tarihi yazar. Yatırım tavsiyesi değildir.
+        </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Link href={`/rapor/${featured.slug}`} className="group block lg:col-span-5">
@@ -316,10 +331,11 @@ export default async function Home() {
             {distinctSummary(featured) && (
               <p className="text-sm leading-relaxed line-clamp-3" style={{ color: "var(--text-secondary)" }}>{distinctSummary(featured)}</p>
             )}
+            <p className="text-xs mt-1.5" style={{ color: "var(--text-muted)" }}>Kaynak: {featured.sources.join(", ")} · {formatDate(featured.publishedAt)}</p>
           </Link>
 
           <ul className="lg:col-span-7 grid sm:grid-cols-2 gap-x-6 content-start">
-            {reports.slice(1, 7).map((report) => (
+            {feed.slice(1, 7).map((report) => (
               <li key={report.slug} className="border-b" style={{ borderColor: "var(--border)" }}>
                 <Link href={`/rapor/${report.slug}`} className="group flex gap-3 py-3 hover:opacity-75 transition-opacity">
                   <div className="w-16 h-12 rounded-md overflow-hidden flex-shrink-0" style={{ background: "var(--surface-2)" }}>
@@ -330,7 +346,7 @@ export default async function Home() {
                       {CATEGORIES[report.category].label}
                     </span>
                     <h3 className="text-sm font-semibold leading-snug line-clamp-2">{report.title}</h3>
-                    <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{formatDate(report.publishedAt)}</p>
+                    <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Kaynak: {report.sources[0]} · {formatDate(report.publishedAt)}</p>
                   </div>
                 </Link>
               </li>
@@ -343,7 +359,7 @@ export default async function Home() {
     <section className="py-8 border-b" style={{ borderColor: "var(--border)" }}>
       <div className="container mx-auto px-6">
         <div className="rounded-xl border p-10 text-center" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Henüz rapor yayınlanmadı.</p>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Henüz bildirim özeti yok.</p>
         </div>
       </div>
     </section>
@@ -353,7 +369,7 @@ export default async function Home() {
   const marketNode = (
     <section className="py-6 border-b" style={{ borderColor: "var(--border)" }}>
       <div className="container mx-auto px-6">
-        <MorningCockpit viopData={viopData} tickerData={tickerData} quantData={quantData} calendarData={calendarData} reports={reports} />
+        <MorningCockpit viopData={viopData} tickerData={tickerData} quantData={quantData} calendarData={calendarData} reports={feed.slice(0, 3).map(slimReport)} />
       </div>
     </section>
   );
@@ -363,11 +379,11 @@ export default async function Home() {
   const newsletterNode = <Newsletter />;
 
   const sections: HomeSection[] = [
-    { id: "haberler", label: "Haberler & analizler", description: "Öne çıkan haber ve son 6 rapor", node: newsNode },
+    { id: "haberler", label: "Otomatik bildirim özetleri", description: "Öne çıkan KAP bildirimi özeti ve son 6 kayıt", node: newsNode },
     { id: "piyasa", label: "Piyasa kokpiti", description: "Seans açılışı, VİOP, ekonomik takvim", node: marketNode },
     { id: "hisseler", label: "Hisse liderlik tabloları", description: "En düşük F/K, en yüksek ROE, temettü, FD/FAVÖK", node: stocksNode },
     { id: "sektorler", label: "Sektör kartları", description: "Sektörlere göre hisse sayısı, medyan F/K ve ROE", node: sectorsNode },
-    { id: "yayinlar", label: "Daha fazla yayın", description: "Haber bloğunun devamı: önceki raporlar", node: latestNode },
+    { id: "yayinlar", label: "Önceki bildirim özetleri", description: "Özet bloğunun devamı: önceki kayıtlar", node: latestNode },
     { id: "radar", label: "Kur riski & makro radar", description: "Devalüasyon radarı, makro barometre, VİOP baz", node: radarNode },
     { id: "emtia", label: "Tarım emtia (TÜRİB)", description: "Buğday, mısır, TMO verileri", node: commodityNode },
     { id: "kategoriler", label: "Kapsama alanları", description: "Kategori kısayolları", node: categoriesNode },
@@ -381,7 +397,7 @@ export default async function Home() {
     hidden: ["sektorler", "kategoriler"].filter((x) => ALL_IDS.includes(x)),
   };
   const PRESETS: HomePreset[] = [
-    { id: "haber", label: "Haber odaklı", hint: "Haberler en üstte (varsayılan)", layout: DEFAULT_LAYOUT },
+    { id: "haber", label: "Bildirim odaklı", hint: "Bildirim özetleri en üstte (varsayılan)", layout: DEFAULT_LAYOUT },
     {
       id: "piyasa",
       label: "Piyasa odaklı",
@@ -391,7 +407,7 @@ export default async function Home() {
         hidden: ["yayinlar", "kategoriler"].filter((x) => ALL_IDS.includes(x)),
       },
     },
-    { id: "minimal", label: "Minimal", hint: "Yalnızca haberler, hisseler ve bülten", layout: only(["haberler", "hisseler", "bulten"]) },
+    { id: "minimal", label: "Minimal", hint: "Yalnızca bildirim özetleri, hisseler ve bülten", layout: only(["haberler", "hisseler", "bulten"]) },
   ];
 
   return (
