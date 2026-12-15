@@ -1367,6 +1367,107 @@
       "deployed_at": 1797291312.7718804,
       "deployed_sha": "566869cf043213d39b1891129fccb2caa3471437",
       "claimed_at": 1797291312.773113
+    },
+    {
+      "key": "rapor:s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15",
+      "status": "pending",
+      "kind": "event",
+      "slug": "s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15",
+      "kap_index": "",
+      "source_key": "",
+      "text": "S&P 500 önceki kapanışa göre -%1,15 (6.984,58).\n\nhttps://esham.pages.dev/rapor/s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15\n#Makro #S&P500 #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "S&P 500 önceki kapanışa göre -%1,15 (6.984,58)."
+      ],
+      "image": "rapor_s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15.png",
+      "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15.png",
+      "created_at": 1797296621.3181717,
+      "created_run": "49434484444-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15",
+      "status": "pending",
+      "kind": "event",
+      "slug": "fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Fitch: Yüksek konut kredisi faizleri küresel konut piyasalarını baskılayacak\n\nhttps://esham.pages.dev/rapor/fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15\n#Gündem #Ekonomi #Türkiye\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Fitch: Yüksek konut kredisi faizleri küresel konut piyasalarını baskılayacak"
+      ],
+      "image": "rapor_fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15.png",
+      "image_card": "web/public/cards/fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15.png",
+      "created_at": 1797296624.6209803,
+      "created_run": "49434484444-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15",
+      "status": "pending",
+      "kind": "event",
+      "slug": "oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Oracle, yapay zekaya karşı burun kıvırıyor ve yapay zekanın geliştirilmesi için…\n\nhttps://esham.pages.dev/rapor/oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15\n#Teknoloji #YapayZeka #AI\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Oracle, yapay zekaya karşı burun kıvırıyor ve yapay zekanın geliştirilmesi için…"
+      ],
+      "image": "rapor_oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15.png",
+      "image_card": "web/public/cards/oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15.png",
+      "created_at": 1797296627.4550877,
+      "created_run": "49434484444-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1711378",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "vestel-elektronik-sanayi-ve-ticaret-a-s-eurobond-sahiplerine-yonelik-takas-teklifi-ve-muvafakat-talebi-kapsaminda-2032-vadeli-yeni-eurobond-ihracinin-tamamlanmasi-1711378-2026-12-15",
+      "kap_index": "1711378",
+      "source_key": "VESTEL ELEKTRONİK SANAYİ VE TİCARET A.Ş.:VESTEL ELEKTRONİK SANAYİ VE TİCARET A.Ş.: Eurobond sahiplerine yönelik takas teklifi ve muvafakat talebi kapsamında 2032 vadeli yeni Eurobond ihracının tamamlanması:2026-12-14",
+      "text": "VESTEL ELEKTRONİK SANAYİ VE TİCARET A.Ş…\n\nhttps://esham.pages.dev/rapor/vestel-elektronik-sanayi-ve-ticaret-a-s-eurobond-sahiplerine-yonelik-takas-teklifi-ve-muvafakat-talebi-kapsaminda-2032-vadeli-yeni-eurobond-ihracinin-tamamlanmasi-1711378-2026-12-15\n#VESTL #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "VESTEL ELEKTRONİK SANAYİ VE TİCARET A.Ş.: Eurobond sahiplerine yönelik takas teklifi ve muvafakat talebi kapsamında 2032 vadeli yeni Eurobond ihracının tamamlanması",
+        "VESTEL ELEKTRONİK SANAYİ VE TİCARET A.Ş…"
+      ],
+      "image": "kap_1711378.png",
+      "image_card": "web/public/cards/vestel-elektronik-sanayi-ve-ticaret-a-s-eurobond-sahiplerine-yonelik-takas-teklifi-ve-muvafakat-talebi-kapsaminda-2032-vadeli-yeni-eurobond-ihracinin-tamamlanmasi-1711378-2026-12-15.png",
+      "created_at": 1797296629.7284532,
+      "created_run": "49434484444-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
