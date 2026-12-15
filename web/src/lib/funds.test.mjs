@@ -138,7 +138,7 @@ test("metinler nötr; rozet/bildirim kaynakta bağlı", () => {
   const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf-8");
   assert.match(read("../components/FundScreenerClient.tsx"), /isTefasClosed\(f\) && .*data-tefas-closed/);
   assert.match(read("../components/FundScreenerClient.tsx"), /params\.get\("tefas"\)/);
-  assert.match(read("../app/fonlar/kategori/[slug]/page.tsx"), /isTefasClosed\(f\) && /);
+  assert.match(read("../components/FundCategoryView.tsx"), /isTefasClosed\(f\) && /);
   const page = read("../app/fon/[kod]/page.tsx");
   assert.match(page, /isTefasClosed\(listRow\)/);
   assert.match(page, /listRow\?\.fund_type === "BYF"/);
