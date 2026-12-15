@@ -1,0 +1,19 @@
+{
+  "slug": "haftalik-sektor-endeksi-degisimleri-2026-12-15",
+  "title": "Haftalık Sektör Endeksi Değişimleri",
+  "category": "bist",
+  "summary": "Sektör endeksleri — haftalık değişim (önceki haftanın son kapanışına göre; veri tarihi 11.12.2026). Yükselenler: yükselen sektör yok. Düşenler: Sınai (-%3,16), Bankacılık (-%1,90).",
+  "publishedAt": "2026-12-15T01:15:28.540524Z",
+  "author": "Esham AI",
+  "aiGenerated": false,
+  "sources": [
+    "TradingView"
+  ],
+  "tags": [
+    "Sektör",
+    "BIST"
+  ],
+  "body": "## Haftalık Sektör Endeksi Değişimleri\n\nSektör endeksleri — haftalık değişim (önceki haftanın son kapanışına göre; veri tarihi 11.12.2026).\n\n| Sektör | Haftalık değişim |\n| --- | --- |\n| Bankacılık | -%1,90 |\n| Sınai | -%3,16 |\n\n- **Yükselen sektörler (en yüksek haftalık değişim):** yükselen sektör yok\n- **Düşen sektörler (en düşük haftalık değişim):** Sınai (-%3,16), Bankacılık (-%1,90)",
+  "image": "/cards/haftalik-sektor-endeksi-degisimleri-2026-12-15.png",
+  "schemaVersion": 2
+}

@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-15T04:03:50+03:00",
+  "generated_at": "2026-12-15T04:15:29+03:00",
   "sections": [
     {
       "id": "reports",
       "label": "Analiz raporları",
       "source": "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
       "source_url": "https://esham.pages.dev/arsiv",
-      "as_of": "2026-12-15T01:03:49+00:00",
-      "fetched_at": "2026-12-15T01:03:49+00:00",
+      "as_of": "2026-12-15T01:15:28+00:00",
+      "fetched_at": "2026-12-15T01:15:28+00:00",
       "status": "fresh",
       "detail": "0.0 saat önce (sınır 26 saat)"
     },
@@ -19,7 +19,7 @@
       "as_of": "2026-12-15T04:03:25+03:00",
       "fetched_at": "2026-12-15T04:03:25+03:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 26 saat)"
+      "detail": "0.2 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,7 +29,7 @@
       "as_of": "2026-12-15T04:03:25+03:00",
       "fetched_at": "2026-12-15T04:03:25+03:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 26 saat)"
+      "detail": "0.2 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-12T07:55:40+00:00",
       "fetched_at": "2026-12-12T07:55:40+00:00",
       "status": "fresh",
-      "detail": "65.1 saat önce (sınır 120 saat)"
+      "detail": "65.3 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-11T08:10:56+00:00",
       "fetched_at": "2026-12-11T08:10:56+00:00",
       "status": "stale",
-      "detail": "88.9 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 271 saat önce (sınır 240 saat)"
+      "detail": "89.1 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 271 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-11",
       "fetched_at": "2026-12-12T08:29:35+00:00",
       "status": "stale",
-      "detail": "64.6 saat önce (sınır 52 saat); 626 hisseden 113'inde bildirim, 103 işlendi, 0 bekliyor"
+      "detail": "64.8 saat önce (sınır 52 saat); 626 hisseden 113'inde bildirim, 103 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-11",
       "fetched_at": "2026-12-12T08:29:40+00:00",
       "status": "stale",
-      "detail": "64.6 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 285 işlendi, 507 bekliyor"
+      "detail": "64.8 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 285 işlendi, 507 bekliyor"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-12-12T06:11:16+00:00",
       "fetched_at": "2026-12-12T06:11:16+00:00",
       "status": "stale",
-      "detail": "66.9 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
+      "detail": "67.1 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
     },
     {
       "id": "turib:indices",
