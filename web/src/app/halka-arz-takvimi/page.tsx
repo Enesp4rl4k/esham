@@ -114,7 +114,7 @@ function IpoCard({ report }: { report: Report }) {
           <>
             <div className="w-px h-8 bg-zinc-800" />
             <div className="flex-1 min-w-0">
-              <span className="text-zinc-400 block mb-0.5">Karar</span>
+              <span className="text-zinc-400 block mb-0.5">Belge özeti</span>
               <span className="text-zinc-300 truncate block">{verdict}</span>
             </div>
           </>
@@ -248,7 +248,7 @@ export default function HalkaArzTakvimiPage() {
 
       {/* Bayatlık notu: son 30 günde kayıt yoksa takvim güncel gibi sunulmaz */}
       {stale && newestIso && (
-        <p role="status" className="mb-6 rounded-xl border border-amber-900/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-200" data-ipo-stale>
+        <p role="status" className="mb-6 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-300" data-ipo-stale>
           Son kayıt: {formatDate(newestIso)}. Daha yeni kayıt yok ya da veri güncellenmedi.
         </p>
       )}

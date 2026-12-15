@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
   Star,
   Bookmark,
@@ -107,7 +108,8 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
       </button>
 
       {/* Slide-over Drawer Paneli */}
-      {isOpen && (
+      {/* Portal: üst çubuktaki backdrop-filter, fixed çocuğu çubuğun kutusuna (60px) hapsediyordu */}
+      {isOpen && createPortal(
         <div className="fixed inset-0 z-[110] flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div
             className="w-full max-w-sm h-full bg-zinc-950 border-l border-zinc-800 shadow-2xl flex flex-col"
@@ -224,7 +226,8 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

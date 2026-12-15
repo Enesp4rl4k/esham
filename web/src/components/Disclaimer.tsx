@@ -12,7 +12,7 @@ export function SummaryNotice({ kap }: { kap: boolean }) {
   return (
     <p
       role="note"
-      className="mb-8 rounded-xl border border-amber-900/30 bg-amber-950/10 px-4 py-3 text-sm text-amber-200/90 leading-relaxed"
+      className="mb-8 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-300 leading-relaxed"
     >
       {kap ? NOTE_KAP : NOTE_GENERIC}
     </p>

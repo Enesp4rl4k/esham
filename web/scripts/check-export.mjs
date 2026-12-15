@@ -1,7 +1,7 @@
 // Statik çıktı (out/) kapıları: kanonik adresler, sitemap/robots uyumu, iç bağlantıların çözülmesi, benzersiz başlık/açıklama.
 // `npm run build` sonunda (postbuild.mjs) çalışır; ihlal varsa çıkış kodu 1 olur. Birim testi: src/lib/export-check.test.mjs
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /** Kanonik adres beklenmeyen (ve denetlenmeyen) sayfalar: Next'in kendi 404 çıktıları. */
 export const NO_CANONICAL_PAGES = new Set(["404.html", "_not-found.html"]);
@@ -154,7 +154,16 @@ export function checkHomeMeta(pages) {
   return errs;
 }
 
-export function runChecks(out, env = process.env) {
+/** Çıktı klasörü yalnızca çalışma dizininin altında olabilir (komut satırı argümanıyla dışarı çıkılmaz). */
+export function safeOutDir(out) {
+  const root = resolve(String(out));
+  const rel = relative(process.cwd(), root);
+  if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`çıktı klasörü çalışma dizini dışında: ${out}`);
+  return root;
+}
+
+export function runChecks(outArg, env = process.env) {
+  const out = safeOutDir(outArg);
   const base = siteUrl(env);
   const pages = readPages(out);
   const sitemap = existsSync(join(out, "sitemap.xml")) ? readFileSync(join(out, "sitemap.xml"), "utf8") : "";
