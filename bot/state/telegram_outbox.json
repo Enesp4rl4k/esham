@@ -1370,7 +1370,7 @@
     },
     {
       "key": "rapor:s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15",
       "kap_index": "",
@@ -1384,18 +1384,19 @@
       "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-1-15-6-984-58-2026-12-15.png",
       "created_at": 1797296621.3181717,
       "created_run": "49434484444-1",
-      "claim_run": "",
+      "claim_run": "49434484444-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797296888.809608,
+      "deployed_sha": "399f6299e2f7f494658976f2478dd2e4dfc3f2e1",
+      "claimed_at": 1797296888.8117607
     },
     {
       "key": "rapor:fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15",
       "kap_index": "",
@@ -1409,18 +1410,19 @@
       "image_card": "web/public/cards/fitch-yuksek-konut-kredisi-faizleri-kuresel-konut-piyasalarini-baskilayacak-2026-12-15.png",
       "created_at": 1797296624.6209803,
       "created_run": "49434484444-1",
-      "claim_run": "",
+      "claim_run": "49434484444-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797296888.8096094,
+      "deployed_sha": "399f6299e2f7f494658976f2478dd2e4dfc3f2e1",
+      "claimed_at": 1797296888.8117607
     },
     {
       "key": "rapor:oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15",
       "kap_index": "",
@@ -1434,18 +1436,19 @@
       "image_card": "web/public/cards/oracle-yapay-zekaya-karsi-burun-kiviriyor-ve-yapay-zekanin-gelistirilmesi-icin-2030-a-kadar-tamamen-finanse-edildigini-soyluyor-2026-12-15.png",
       "created_at": 1797296627.4550877,
       "created_run": "49434484444-1",
-      "claim_run": "",
+      "claim_run": "49434484444-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797296888.80961,
+      "deployed_sha": "399f6299e2f7f494658976f2478dd2e4dfc3f2e1",
+      "claimed_at": 1797296888.8117607
     },
     {
       "key": "kap:1711378",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "vestel-elektronik-sanayi-ve-ticaret-a-s-eurobond-sahiplerine-yonelik-takas-teklifi-ve-muvafakat-talebi-kapsaminda-2032-vadeli-yeni-eurobond-ihracinin-tamamlanmasi-1711378-2026-12-15",
       "kap_index": "1711378",
@@ -1460,14 +1463,15 @@
       "image_card": "web/public/cards/vestel-elektronik-sanayi-ve-ticaret-a-s-eurobond-sahiplerine-yonelik-takas-teklifi-ve-muvafakat-talebi-kapsaminda-2032-vadeli-yeni-eurobond-ihracinin-tamamlanmasi-1711378-2026-12-15.png",
       "created_at": 1797296629.7284532,
       "created_run": "49434484444-1",
-      "claim_run": "",
+      "claim_run": "49434484444-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797296888.8096106,
+      "deployed_sha": "399f6299e2f7f494658976f2478dd2e4dfc3f2e1",
+      "claimed_at": 1797296888.8117607
     }
   ]
 }
