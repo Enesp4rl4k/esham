@@ -2,8 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { Search, X } from "lucide-react";
-import { ReportCard } from "@/components/ReportCard";
-import type { Report } from "@/lib/content-utils";
+import Link from "next/link";
+import { CATEGORIES, formatDate, type Report } from "@/lib/content-utils";
 
 /**
  * Tamamen istemci taraflı arama — statik export için sunucu gerekmez.
@@ -63,9 +63,15 @@ export function SearchClient({ reports }: { reports: Report[] }) {
           </p>
 
           {results.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {results.map((report) => (
-                <ReportCard key={report.slug} report={report} />
+                <Link key={report.slug} href={`/rapor/${report.slug}`} className="group block rounded-xl border border-zinc-800 bg-zinc-950 p-5 hover:border-zinc-600">
+                  <p className="text-xs text-zinc-400 mb-1">
+                    {CATEGORIES[report.category].label} · <time dateTime={report.publishedAt}>{formatDate(report.publishedAt)}</time>
+                  </p>
+                  <h3 className="text-base font-display font-semibold leading-snug mb-1 group-hover:opacity-75">{report.title}</h3>
+                  {report.summary && <p className="text-sm text-zinc-400 line-clamp-2">{report.summary}</p>}
+                </Link>
               ))}
             </div>
           ) : (
