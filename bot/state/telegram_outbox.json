@@ -1499,7 +1499,7 @@
     },
     {
       "key": "rapor:holding-sektoru-carpan-tablosu-2026-12-15",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "holding-sektoru-carpan-tablosu-2026-12-15",
       "kap_index": "",
@@ -1513,7 +1513,7 @@
       "created_run": "49438926860-1",
       "claim_run": "49438926860-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
