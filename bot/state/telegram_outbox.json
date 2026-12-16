@@ -1568,6 +1568,29 @@
       "deployed_at": 1797384828.5143921,
       "deployed_sha": "5e867ad0f96e7795b98747a39ea8af0cc4f413e7",
       "claimed_at": 1797384828.5156622
+    },
+    {
+      "key": "rapor:kuresel-makro-gorunumu-2026-12-16",
+      "status": "pending",
+      "kind": "post",
+      "slug": "kuresel-makro-gorunumu-2026-12-16",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Küresel makro görünümü. Önceki kapanışa göre: S&P 500 -%1,30 | NASDAQ -%0,87 | DAX -%0,85\n\nhttps://esham.pages.dev/rapor/kuresel-makro-gorunumu-2026-12-16\n#Makro #Borsa #KüreselPiyasalar\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_kuresel-makro-gorunumu-2026-12-16.png",
+      "image_card": "web/public/cards/kuresel-makro-gorunumu-2026-12-16.png",
+      "created_at": 1797385193.9064968,
+      "created_run": "49694101068-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
