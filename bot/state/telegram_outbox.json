@@ -1595,7 +1595,7 @@
     },
     {
       "key": "rapor:ethereum-gelistiricisi-kuantum-guvenli-cuzdanlara-yonelmenin-riske-degmeyecegini-soyluyor-2026-12-16",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "ethereum-gelistiricisi-kuantum-guvenli-cuzdanlara-yonelmenin-riske-degmeyecegini-soyluyor-2026-12-16",
       "kap_index": "",
@@ -1609,18 +1609,19 @@
       "image_card": "web/public/cards/ethereum-gelistiricisi-kuantum-guvenli-cuzdanlara-yonelmenin-riske-degmeyecegini-soyluyor-2026-12-16.png",
       "created_at": 1797386711.8743415,
       "created_run": "49698076928-1",
-      "claim_run": "",
+      "claim_run": "49698076928-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797386983.366627,
+      "deployed_sha": "a9f8446c250f4b80e52d194b207c9157fb1ebb75",
+      "claimed_at": 1797386983.3688405
     },
     {
       "key": "rapor:s-p-500-onceki-kapanisa-gore-1-30-6-893-46-2026-12-16",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "s-p-500-onceki-kapanisa-gore-1-30-6-893-46-2026-12-16",
       "kap_index": "",
@@ -1634,18 +1635,19 @@
       "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-1-30-6-893-46-2026-12-16.png",
       "created_at": 1797386713.3428895,
       "created_run": "49698076928-1",
-      "claim_run": "",
+      "claim_run": "49698076928-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797386983.3666286,
+      "deployed_sha": "a9f8446c250f4b80e52d194b207c9157fb1ebb75",
+      "claimed_at": 1797386983.3688405
     },
     {
       "key": "rapor:tcmb-kredi-ve-kmh-limit-buyumesine-dayali-zorunlu-karsilik-uygulamalarinin-suresini-uzatti-2026-12-16",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "tcmb-kredi-ve-kmh-limit-buyumesine-dayali-zorunlu-karsilik-uygulamalarinin-suresini-uzatti-2026-12-16",
       "kap_index": "",
@@ -1659,18 +1661,19 @@
       "image_card": "web/public/cards/tcmb-kredi-ve-kmh-limit-buyumesine-dayali-zorunlu-karsilik-uygulamalarinin-suresini-uzatti-2026-12-16.png",
       "created_at": 1797386716.7239006,
       "created_run": "49698076928-1",
-      "claim_run": "",
+      "claim_run": "49698076928-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797386983.3666294,
+      "deployed_sha": "a9f8446c250f4b80e52d194b207c9157fb1ebb75",
+      "claimed_at": 1797386983.3688405
     },
     {
       "key": "rapor:uc-eski-sequoia-yatirimcisi-hintli-kuruculara-20-bahis-yapmak-icin-335-milyon-dolar-topladi-2026-12-16",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "uc-eski-sequoia-yatirimcisi-hintli-kuruculara-20-bahis-yapmak-icin-335-milyon-dolar-topladi-2026-12-16",
       "kap_index": "",
@@ -1684,18 +1687,19 @@
       "image_card": "web/public/cards/uc-eski-sequoia-yatirimcisi-hintli-kuruculara-20-bahis-yapmak-icin-335-milyon-dolar-topladi-2026-12-16.png",
       "created_at": 1797386718.3932168,
       "created_run": "49698076928-1",
-      "claim_run": "",
+      "claim_run": "49698076928-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797386983.3666296,
+      "deployed_sha": "a9f8446c250f4b80e52d194b207c9157fb1ebb75",
+      "claimed_at": 1797386983.3688405
     },
     {
       "key": "kap:1712033",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "turkiye-sise-ve-cam-fabrikalari-a-s-sirketimizin-kolaylastirilmis-usulde-istirak-modeliyle-kismi-bolunme-islemi-hk-1712033-2026-12-16",
       "kap_index": "1712033",
@@ -1710,14 +1714,15 @@
       "image_card": "web/public/cards/turkiye-sise-ve-cam-fabrikalari-a-s-sirketimizin-kolaylastirilmis-usulde-istirak-modeliyle-kismi-bolunme-islemi-hk-1712033-2026-12-16.png",
       "created_at": 1797386720.7908833,
       "created_run": "49698076928-1",
-      "claim_run": "",
+      "claim_run": "49698076928-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797386983.3666298,
+      "deployed_sha": "a9f8446c250f4b80e52d194b207c9157fb1ebb75",
+      "claimed_at": 1797386983.3688405
     }
   ]
 }
