@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T06:51:23+03:00",
+  "updated_at": "2026-12-16T04:28:20+03:00",
   "events": [
     {
       "time": "00:00",
@@ -9,67 +9,179 @@
       "forecast": ""
     },
     {
-      "time": "13:00",
-      "country": "Euro Bölgesi",
-      "event": "ZEW Economic Sentiment Index",
+      "time": "00:30",
+      "country": "ABD",
+      "event": "API Crude Oil Stock Change",
       "importance": "Orta",
       "forecast": ""
     },
     {
+      "time": "12:00",
+      "country": "Euro Bölgesi",
+      "event": "S&P Global Composite PMI Flash",
+      "importance": "Orta",
+      "forecast": "52"
+    },
+    {
+      "time": "12:00",
+      "country": "Euro Bölgesi",
+      "event": "S&P Global Manufacturing PMI Flash",
+      "importance": "Orta",
+      "forecast": "52,9"
+    },
+    {
+      "time": "12:00",
+      "country": "Euro Bölgesi",
+      "event": "S&P Global Services PMI Flash",
+      "importance": "Orta",
+      "forecast": "51,5"
+    },
+    {
       "time": "13:00",
       "country": "Euro Bölgesi",
-      "event": "Industrial Production MoM",
+      "event": "Balance of Trade",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Contract Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Effective Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 15-Year Mortgage Contract Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 15-Year Mortgage Effective Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 15-Year Mortgage Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 30-Year Mortgage Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Retail Sales Ex Autos MoM",
       "importance": "Orta",
       "forecast": "-0,1"
     },
     {
-      "time": "14:00",
-      "country": "Euro Bölgesi",
-      "event": "Reserve Assets",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:15",
-      "country": "ABD",
-      "event": "ADP Employment Change Weekly",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
       "time": "16:30",
       "country": "ABD",
-      "event": "NY Empire State Manufacturing Index",
-      "importance": "Orta",
-      "forecast": "9,5"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "PPI MoM",
+      "event": "Retail Sales MoM",
       "importance": "Yüksek",
-      "forecast": "-0,2"
+      "forecast": "0"
     },
     {
-      "time": "16:30",
+      "time": "17:15",
       "country": "ABD",
-      "event": "Core PPI MoM",
+      "event": "Industrial Production MoM",
       "importance": "Orta",
-      "forecast": "0,2"
+      "forecast": "0,1"
     },
     {
-      "time": "16:30",
+      "time": "17:45",
       "country": "ABD",
-      "event": "PPI Machinery Manufacturing",
+      "event": "S&P Global Services PMI Flash",
+      "importance": "Orta",
+      "forecast": "54,5"
+    },
+    {
+      "time": "17:45",
+      "country": "ABD",
+      "event": "S&P Global Composite PMI Flash",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "20:00",
+      "time": "17:45",
       "country": "ABD",
-      "event": "NOPA Soybean Oil Stocks",
+      "event": "S&P Global Manufacturing PMI Flash",
       "importance": "Orta",
-      "forecast": "1,207"
+      "forecast": "54"
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "Business Inventories MoM",
+      "importance": "Orta",
+      "forecast": "0,7"
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "NAHB Housing Market Index",
+      "importance": "Orta",
+      "forecast": "26"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Production",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Stocks",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Stocks Change",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Gasoline Stocks Change",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Exports Change",
+      "importance": "Orta",
+      "forecast": ""
     }
   ]
 }
