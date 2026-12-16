@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T06:00:16+03:00",
+  "updated_at": "2026-12-16T19:54:46+03:00",
   "events": [
     {
       "time": "00:00",
@@ -13,7 +13,7 @@
       "country": "ABD",
       "event": "API Crude Oil Stock Change",
       "importance": "Orta",
-      "forecast": ""
+      "forecast": "0,8"
     },
     {
       "time": "12:00",
@@ -40,6 +40,13 @@
       "time": "13:00",
       "country": "Euro Bölgesi",
       "event": "Balance of Trade",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "13:00",
+      "country": "Euro Bölgesi",
+      "event": "Balance of Trade s.a",
       "importance": "Orta",
       "forecast": ""
     },
@@ -118,7 +125,7 @@
       "country": "ABD",
       "event": "S&P Global Services PMI Flash",
       "importance": "Orta",
-      "forecast": "54,5"
+      "forecast": "54,4"
     },
     {
       "time": "17:45",
@@ -146,7 +153,7 @@
       "country": "ABD",
       "event": "NAHB Housing Market Index",
       "importance": "Orta",
-      "forecast": "26"
+      "forecast": "25"
     },
     {
       "time": "18:30",
@@ -167,14 +174,14 @@
       "country": "ABD",
       "event": "EIA Crude Oil Stocks Change",
       "importance": "Orta",
-      "forecast": ""
+      "forecast": "0,8"
     },
     {
       "time": "18:30",
       "country": "ABD",
       "event": "EIA Gasoline Stocks Change",
       "importance": "Orta",
-      "forecast": ""
+      "forecast": "2"
     },
     {
       "time": "18:30",

@@ -1747,6 +1747,81 @@
       "deployed_at": null,
       "deployed_sha": "",
       "claimed_at": 1797396214.0500085
+    },
+    {
+      "key": "rapor:bitcoin-onceki-gunluk-kapanisa-utc-gore-3-18-42-831-2026-12-16",
+      "status": "pending",
+      "kind": "event",
+      "slug": "bitcoin-onceki-gunluk-kapanisa-utc-gore-3-18-42-831-2026-12-16",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Bitcoin önceki günlük kapanışa (UTC) göre -%3,18 ($42.831).\n\nhttps://esham.pages.dev/rapor/bitcoin-onceki-gunluk-kapanisa-utc-gore-3-18-42-831-2026-12-16\n#Kripto #Bitcoin\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Bitcoin önceki günlük kapanışa (UTC) göre -%3,18 ($42.831)."
+      ],
+      "image": "rapor_bitcoin-onceki-gunluk-kapanisa-utc-gore-3-18-42-831-2026-12-16.png",
+      "image_card": "web/public/cards/bitcoin-onceki-gunluk-kapanisa-utc-gore-3-18-42-831-2026-12-16.png",
+      "created_at": 1797440102.3461814,
+      "created_run": "49851796919-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:dax-onceki-kapanisa-gore-2-11-24-823-37-2026-12-16",
+      "status": "pending",
+      "kind": "event",
+      "slug": "dax-onceki-kapanisa-gore-2-11-24-823-37-2026-12-16",
+      "kap_index": "",
+      "source_key": "",
+      "text": "DAX önceki kapanışa göre -%2,11 (24.823,37).\n\nhttps://esham.pages.dev/rapor/dax-onceki-kapanisa-gore-2-11-24-823-37-2026-12-16\n#Makro #DAX #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "DAX önceki kapanışa göre -%2,11 (24.823,37)."
+      ],
+      "image": "rapor_dax-onceki-kapanisa-gore-2-11-24-823-37-2026-12-16.png",
+      "image_card": "web/public/cards/dax-onceki-kapanisa-gore-2-11-24-823-37-2026-12-16.png",
+      "created_at": 1797440103.798924,
+      "created_run": "49851796919-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:borsa-gunu-dususle-tamamladi-2026-12-16",
+      "status": "pending",
+      "kind": "event",
+      "slug": "borsa-gunu-dususle-tamamladi-2026-12-16",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Borsa günü düşüşle tamamladı\n\nhttps://esham.pages.dev/rapor/borsa-gunu-dususle-tamamladi-2026-12-16\n#Gündem #Ekonomi #Türkiye\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Borsa günü düşüşle tamamladı"
+      ],
+      "image": "rapor_borsa-gunu-dususle-tamamladi-2026-12-16.png",
+      "image_card": "web/public/cards/borsa-gunu-dususle-tamamladi-2026-12-16.png",
+      "created_at": 1797440106.6512735,
+      "created_run": "49851796919-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
