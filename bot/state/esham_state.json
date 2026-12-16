@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.0983,
+  "margin_prev_pct": 0.4502,
   "seen_market_events": {
     "hisse:PGSUS:2026-12-16": 1797386635.2413633,
     "hisse:TCELL:2026-12-16": 1797386635.263326,
@@ -4421,7 +4421,7 @@
   "daily_post_counts": {
     "2026-12-14": 2,
     "2026-12-15": 8,
-    "2026-12-16": 7
+    "2026-12-16": 8
   },
   "run_publications": [
     {
