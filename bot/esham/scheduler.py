@@ -103,6 +103,10 @@ class MarginWatcher:
 
     def check(self) -> None:
         snap = ViopSource().margin_snapshot()
+        if snap is None or getattr(snap, "is_sample", False):
+            # Takasbank verisi yok: önceki değer korunur, hiçbir şey uydurulmaz/yayınlanmaz.
+            log.warning("Margin izleme: Takasbank teminat verisi okunamadı; bu tur atlandı.")
+            return
         pct = snap.margin_call_to_required_pct
         stress = assess_margin_stress(pct, self._prev_pct, jump_threshold=self.jump_threshold)
         if self._prev_pct is not None and stress.level == "Yükseliyor":

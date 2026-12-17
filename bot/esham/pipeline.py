@@ -274,7 +274,7 @@ def run_viop_report(
         log.error("VİOP piyasa kotasyonu temin edilemedi; örnek veri yayınlanamaz.")
         return None
     snap = src.margin_snapshot()
-    if snap is None or snap.required_margin_total_tl <= 0:
+    if snap is None or getattr(snap, "is_sample", False) or snap.required_margin_total_tl <= 0:
         log.error("Takasbank resmi teminat verisi temin edilemedi; yapay veri yayınlanamaz.")
         return None
 
