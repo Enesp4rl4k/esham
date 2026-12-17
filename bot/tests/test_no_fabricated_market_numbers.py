@@ -265,7 +265,7 @@ def _top_level_data_files():
 #: dosya düzeyindeki alanlar yine taranır.
 #: KAP bildirim kayıtları (``items``) da aynı türdendir: gerçek geri alım/temettü tutarları uydurma sayıyla tesadüfen eşit olabilir.
 ROW_TABLE_KEYS = {
-    "universe-funds.json": ("funds",), "universe.json": ("stocks",),
+    "universe-funds.json": ("funds",), "universe.json": ("stocks",), "funds-series.json": ("funds",),
     "kap-buybacks.json": ("items",), "kap-dividends.json": ("items",),
 }
 
