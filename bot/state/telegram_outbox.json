@@ -2031,7 +2031,7 @@
     },
     {
       "key": "rapor:bist-seans-acilisi-17-12-2026-xu100-0-63-2026-12-17",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "bist-seans-acilisi-17-12-2026-xu100-0-63-2026-12-17",
       "kap_index": "",
@@ -2045,7 +2045,7 @@
       "created_run": "50075988918-1",
       "claim_run": "50075988918-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
