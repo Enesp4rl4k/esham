@@ -2076,6 +2076,82 @@
       "deployed_at": null,
       "deployed_sha": "",
       "claimed_at": 1797524555.4775658
+    },
+    {
+      "key": "rapor:s-p-500-onceki-kapanisa-gore-2-97-7-181-25-2026-12-17",
+      "status": "pending",
+      "kind": "event",
+      "slug": "s-p-500-onceki-kapanisa-gore-2-97-7-181-25-2026-12-17",
+      "kap_index": "",
+      "source_key": "",
+      "text": "S&P 500 önceki kapanışa göre +%2,97 (7.181,25).\n\nhttps://esham.pages.dev/rapor/s-p-500-onceki-kapanisa-gore-2-97-7-181-25-2026-12-17\n#Makro #S&P500 #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "S&P 500 önceki kapanışa göre +%2,97 (7.181,25)."
+      ],
+      "image": "rapor_s-p-500-onceki-kapanisa-gore-2-97-7-181-25-2026-12-17.png",
+      "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-2-97-7-181-25-2026-12-17.png",
+      "created_at": 1797530763.4185433,
+      "created_run": "50121376837-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:meta-nin-muse-u-uygulamanizin-sesi-olmak-istiyor-2026-12-17",
+      "status": "pending",
+      "kind": "event",
+      "slug": "meta-nin-muse-u-uygulamanizin-sesi-olmak-istiyor-2026-12-17",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Meta'nın Muse'u uygulamanızın sesi olmak istiyor\n\nhttps://esham.pages.dev/rapor/meta-nin-muse-u-uygulamanizin-sesi-olmak-istiyor-2026-12-17\n#Teknoloji #YapayZeka #AI\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Meta'nın Muse'u uygulamanızın sesi olmak istiyor"
+      ],
+      "image": "rapor_meta-nin-muse-u-uygulamanizin-sesi-olmak-istiyor-2026-12-17.png",
+      "image_card": "web/public/cards/meta-nin-muse-u-uygulamanizin-sesi-olmak-istiyor-2026-12-17.png",
+      "created_at": 1797530767.7156847,
+      "created_run": "50121376837-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1713387",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "imas-makina-sanayi-a-s-sermaye-artirimindan-elde-edilecek-fonun-kullanim-yerlerine-iliskin-guncelleme-hk-1713387-2026-12-17",
+      "kap_index": "1713387",
+      "source_key": "İMAŞ MAKİNA SANAYİ A.Ş.:İMAŞ MAKİNA SANAYİ A.Ş.: Sermaye Artırımından Elde Edilecek Fonun Kullanım Yerlerine İlişkin Güncelleme Hk.:2026-12-17",
+      "text": "İMAŞ MAKİNA SANAYİ A.Ş.: Sermaye Artırımından Elde Edilecek Fonun Kullanım Yerlerine İlişkin Güncelleme Hk.\n\nhttps://esham.pages.dev/rapor/imas-makina-sanayi-a-s-sermaye-artirimindan-elde-edilecek-fonun-kullanim-yerlerine-iliskin-guncelleme-hk-1713387-2026-12-17\n#IMASM #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "İMAŞ MAKİNA SANAYİ A.Ş.: Sermaye Artırımından Elde Edilecek Fonun Kullanım Yerlerine İlişkin Güncelleme Hk.",
+        "İMAŞ MAKİNA SANAYİ A.Ş.: Sermaye Artırımından Elde Edilecek Fonun Kullanım Yerlerine İlişkin Güncelleme Hk."
+      ],
+      "image": "kap_1713387.png",
+      "image_card": "web/public/cards/imas-makina-sanayi-a-s-sermaye-artirimindan-elde-edilecek-fonun-kullanim-yerlerine-iliskin-guncelleme-hk-1713387-2026-12-17.png",
+      "created_at": 1797530770.0771465,
+      "created_run": "50121376837-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
