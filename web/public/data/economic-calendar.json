@@ -1,192 +1,143 @@
 {
-  "updated_at": "2026-12-16T21:07:41+03:00",
+  "updated_at": "2026-12-17T14:52:16+03:00",
   "events": [
     {
-      "time": "00:00",
-      "country": "ABD",
-      "event": "Net Long-term TIC Flows",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "00:30",
-      "country": "ABD",
-      "event": "API Crude Oil Stock Change",
-      "importance": "Orta",
-      "forecast": "0,8"
-    },
-    {
-      "time": "12:00",
-      "country": "Euro Bölgesi",
-      "event": "S&P Global Composite PMI Flash",
-      "importance": "Orta",
-      "forecast": "52"
-    },
-    {
-      "time": "12:00",
-      "country": "Euro Bölgesi",
-      "event": "S&P Global Manufacturing PMI Flash",
-      "importance": "Orta",
-      "forecast": "52,9"
-    },
-    {
-      "time": "12:00",
-      "country": "Euro Bölgesi",
-      "event": "S&P Global Services PMI Flash",
-      "importance": "Orta",
-      "forecast": "51,5"
-    },
-    {
       "time": "13:00",
       "country": "Euro Bölgesi",
-      "event": "Balance of Trade",
+      "event": "HICP Excluding Tobacco",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "13:00",
+      "time": "14:30",
+      "country": "Türkiye",
+      "event": "Net Foreign Exchange Reserves",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:15",
       "country": "Euro Bölgesi",
-      "event": "Balance of Trade s.a",
-      "importance": "Orta",
-      "forecast": ""
+      "event": "Deposit Facility Rate",
+      "importance": "Yüksek",
+      "forecast": "2,75"
     },
     {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 5/1 ARM Contract Rate",
-      "importance": "Orta",
-      "forecast": ""
+      "time": "16:15",
+      "country": "Euro Bölgesi",
+      "event": "ECB Interest Rate Decision",
+      "importance": "Yüksek",
+      "forecast": "2,9"
     },
     {
-      "time": "15:00",
+      "time": "16:30",
       "country": "ABD",
-      "event": "MBA 5/1 ARM Effective Rate",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 15-Year Mortgage Contract Rate",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 15-Year Mortgage Effective Rate",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 15-Year Mortgage Points",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 30-Year Mortgage Rate",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "15:00",
-      "country": "ABD",
-      "event": "MBA 5/1 ARM Points",
+      "event": "United States-Imports/Exports-Export Prices YY *",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "16:30",
       "country": "ABD",
-      "event": "Retail Sales Ex Autos MoM",
+      "event": "Export Prices MoM",
+      "importance": "Orta",
+      "forecast": "-0,8"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Import Prices MoM",
+      "importance": "Orta",
+      "forecast": "-0,4"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Housing Starts",
+      "importance": "Yüksek",
+      "forecast": "1,254"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Housing Starts MoM",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Building Permits Prel",
+      "importance": "Yüksek",
+      "forecast": "1,31"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Building Permits MoM Prel",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Philadelphia Fed Manufacturing Index",
+      "importance": "Orta",
+      "forecast": "12"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "USDA Pork Net Export Sales",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "USDA Pork Gross Export Sales",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Initial Jobless Claims",
+      "importance": "Orta",
+      "forecast": "195"
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "Pending Home Sales Index",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "Pending Home Sales MoM",
       "importance": "Orta",
       "forecast": "-0,1"
     },
     {
-      "time": "16:30",
+      "time": "19:30",
       "country": "ABD",
-      "event": "Retail Sales MoM",
-      "importance": "Yüksek",
-      "forecast": "0"
-    },
-    {
-      "time": "17:15",
-      "country": "ABD",
-      "event": "Industrial Production MoM",
-      "importance": "Orta",
-      "forecast": "0,1"
-    },
-    {
-      "time": "17:45",
-      "country": "ABD",
-      "event": "S&P Global Services PMI Flash",
-      "importance": "Orta",
-      "forecast": "54,4"
-    },
-    {
-      "time": "17:45",
-      "country": "ABD",
-      "event": "S&P Global Composite PMI Flash",
+      "event": "4-Week Bill Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "17:45",
+      "time": "19:30",
       "country": "ABD",
-      "event": "S&P Global Manufacturing PMI Flash",
-      "importance": "Orta",
-      "forecast": "54"
-    },
-    {
-      "time": "18:00",
-      "country": "ABD",
-      "event": "Business Inventories MoM",
-      "importance": "Orta",
-      "forecast": "0,7"
-    },
-    {
-      "time": "18:00",
-      "country": "ABD",
-      "event": "NAHB Housing Market Index",
-      "importance": "Orta",
-      "forecast": "25"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Ethanol Production",
+      "event": "4-Week Bill Auction Bid-to-Cover",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "18:30",
+      "time": "19:30",
       "country": "ABD",
-      "event": "EIA Ethanol Stocks",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Crude Oil Stocks Change",
-      "importance": "Orta",
-      "forecast": "0,8"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Gasoline Stocks Change",
-      "importance": "Orta",
-      "forecast": "2"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Crude Oil Exports Change",
+      "event": "4-Week Bill Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }
