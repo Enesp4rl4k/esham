@@ -16,6 +16,7 @@ from esham.sources.real_returns import TcmbRate
 FIX = Path(__file__).parent / "fixtures"
 SECRET = "TEST-SECRET-KEY-0123456789abcdef"
 TODAY = date(2026, 11, 23)
+CPI = "TP.TUKFIY2025.GENEL"  # TÜFE (2025=100); eski 2003=100 serisi TP.FG.J0 EVDS'de arşivlendi
 
 
 # ---- TCMB politika faizi ------------------------------------------------------------------
@@ -167,13 +168,13 @@ def test_evds_success_carries_series_source_and_date(monkeypatch, tmp_path):
 
     def evds_fetch(series, start, end, key):
         assert key == SECRET
-        doc = EVDS_DOC if series == "TP.FG.J0" else {"items": [{"Tarih": "2026-9", "TP_RK_T1_Y": "55.5"}]}
-        return EV.parse_series(doc, series)
+        doc = EVDS_DOC if series == CPI else {"items": [{"Tarih": "2026-9", "TP_RK_T1_Y": "55.5"}]}
+        return EV.parse_series(doc, "TP.FG.J0" if series == CPI else series)  # EVDS_DOC alan adı TP_FG_J0
 
     pm.run_macro(data_dir=tmp_path, today=TODAY, get=_policy_get, fx=_Fx_today(), evds_fetch=evds_fetch)
     doc = json.loads((tmp_path / pm.OUT_FILE).read_text(encoding="utf-8"))
     by = {i["id"]: i for i in doc["indicators"]}
-    assert by["cpi_yoy"]["value"] == 50.0 and by["cpi_yoy"]["asOf"] == "2026-09-01" and "TP.FG.J0" in by["cpi_yoy"]["source"]
+    assert by["cpi_yoy"]["value"] == 50.0 and by["cpi_yoy"]["asOf"] == "2026-09-01" and CPI in by["cpi_yoy"]["source"]
     assert by["reer"]["value"] == 55.5
     assert all(i["fetchedAt"] and i["sourceUrl"] and i["asOf"] for i in doc["indicators"])
     assert SECRET not in (tmp_path / pm.OUT_FILE).read_text(encoding="utf-8")
@@ -183,30 +184,31 @@ def test_evds_failures_are_recorded_with_series_and_reason_and_reach_data_status
     monkeypatch.setenv(EV.ENV_KEY, SECRET)
 
     def evds_fetch(series, start, end, key):
-        if series == "TP.FG.J0":
-            raise EV.EvdsError("EVDS HTTP 404: TP.FG.J0")
+        if series in (CPI, "TP.FG.J0"):
+            raise EV.EvdsError(f"EVDS HTTP 404: {series}")
         return [], 0  # boş seri
 
     pm.run_macro(data_dir=tmp_path, today=TODAY, get=_policy_get, fx=_Fx_today(), evds_fetch=evds_fetch)
     doc = json.loads((tmp_path / pm.OUT_FILE).read_text(encoding="utf-8"))
     by = {i["series"]: i for i in doc["evdsIssues"]}
-    assert set(by) == {"TP.FG.J0", "TP.RK.T1.Y"}
-    assert "404" in by["TP.FG.J0"]["reason"] and "boş" in by["TP.RK.T1.Y"]["reason"]
+    assert set(by) == {CPI, "TP.RK.T1.Y"}
+    assert "404" in by[CPI]["reason"] and "TP.FG.J0" in by[CPI]["reason"]  # yedek seri de denendi, nedeni yazıldı
+    assert "404" in by[CPI]["reason"] and "boş" in by["TP.RK.T1.Y"]["reason"]
     assert SECRET not in (tmp_path / pm.OUT_FILE).read_text(encoding="utf-8")
     now = datetime.fromisoformat(doc["fetchedAt"])
     s = {x.id: x for x in freshness._kap_event_sections(now, tmp_path)}["macro_indicators"]
-    assert s.status == "stale" and "TP.FG.J0 (EVDS HTTP 404" in s.detail and "TP.RK.T1.Y (EVDS serisi boş" in s.detail
+    assert s.status == "stale" and f"{CPI} (EVDS HTTP 404" in s.detail and "TP.RK.T1.Y (EVDS serisi boş" in s.detail
 
 
 def test_missing_key_is_listed_per_series_in_file_and_status(monkeypatch, tmp_path):
     monkeypatch.delenv(EV.ENV_KEY, raising=False)
     pm.run_macro(data_dir=tmp_path, today=TODAY, get=_policy_get, fx=_Fx_today())
     doc = json.loads((tmp_path / pm.OUT_FILE).read_text(encoding="utf-8"))
-    assert {i["series"] for i in doc["evdsIssues"]} == {"TP.FG.J0", "TP.RK.T1.Y"}
+    assert {i["series"] for i in doc["evdsIssues"]} == {CPI, "TP.RK.T1.Y"}
     assert all(EV.ENV_KEY in i["reason"] for i in doc["evdsIssues"])
     now = datetime.fromisoformat(doc["fetchedAt"])
     s = {x.id: x for x in freshness._kap_event_sections(now, tmp_path)}["macro_indicators"]
-    assert "TP.FG.J0" in s.detail and s.status != "fresh"
+    assert CPI in s.detail and s.status != "fresh"
 
 
 def test_total_failure_still_prints_evds_issues(monkeypatch, tmp_path, capsys):
@@ -260,3 +262,48 @@ def test_freshness_sections_missing_without_files_and_stale_when_old(tmp_path):
     secs = {s.id: s for s in freshness._kap_event_sections(now, tmp_path)}
     assert secs["kap_dividends"].status == "stale" and "110 hisseden 3" in secs["kap_dividends"].detail
     assert secs["macro_indicators"].status == "stale" and "EVDS_API_KEY" in secs["macro_indicators"].detail
+
+
+# ---- 2026-12: TÜFE yıllık göstergesi (arşivlenen eski seri) ----------------------------------
+
+def _cpi_pts(series_code, rows):
+    return EV.parse_series({"items": [{"Tarih": t, series_code.replace(".", "_"): v} for t, v in rows]}, series_code)
+
+
+def test_archived_series_cannot_pass_as_current(monkeypatch):
+    """Eski seri Ocak 2026'da bitiyor: 12 ay öncesi olsa bile 11 aylık değer "güncel TÜFE" diye gösterilmez."""
+    pts, _ = _cpi_pts("TP.FG.J0", [("2025-1", "2000"), ("2026-1", "3000")])
+    today = date(2026, 12, 16)
+    with pytest.raises(EV.EvdsError, match="güncel değil.*2026-01-01"):
+        EV.compute(EV.INDICATORS[0], pts, today, "TP.FG.J0")
+
+
+def test_cpi_falls_back_to_next_series_and_stamps_the_series_actually_used(tmp_path):
+    new_rows = [("2025-10", "2000"), ("2026-10", "2800")]
+
+    def fetch(series, start, end, key):
+        if series == CPI:
+            raise EV.EvdsError(f"EVDS HTTP 404: {series}")
+        if series == "TP.FG.J0":
+            return _cpi_pts(series, [("2025-1", "2000"), ("2026-1", "3000")])  # arşiv: bayat
+        return _cpi_pts(series, [("2026-10", "55.5")])
+
+    got, failed = pm.evds_indicators("k", date(2026, 12, 16), "t", fetch)
+    assert [i["id"] for i in got] == ["reer"]
+    assert failed[0]["id"] == "cpi_yoy" and failed[0]["series"] == CPI
+    assert "404" in failed[0]["reason"] and "güncel değil" in failed[0]["reason"]  # iki adayın nedeni de yazılı
+
+    def fetch2(series, start, end, key):
+        return _cpi_pts("TP.TUKFIY2025.GENEL", new_rows) if series == CPI else _cpi_pts(series, [("2026-10", "55.5")])
+
+    got, failed = pm.evds_indicators("k", date(2026, 12, 16), "t", fetch2)
+    cpi = next(i for i in got if i["id"] == "cpi_yoy")
+    assert failed == [] and cpi["value"] == 40.0 and cpi["asOf"] == "2026-10-01" and CPI in cpi["source"]
+
+
+def test_evds_issue_with_key_is_a_workflow_warning_line(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv(EV.ENV_KEY, SECRET)
+    pm.run_macro(data_dir=tmp_path, today=TODAY, get=_policy_get, fx=_Fx_today(),
+                 evds_fetch=lambda s, a, b, k: (_ for _ in ()).throw(EV.EvdsError(f"EVDS HTTP 500: {s}")))
+    out = capsys.readouterr().out
+    assert "::warning title=EVDS göstergesi alınamadı (cpi_yoy)::" in out and SECRET not in out

@@ -92,18 +92,26 @@ def fx_pace_indicators(fx: TcmbFxSource, today: date, fetched: str) -> list[dict
 
 
 def evds_indicators(key: str, today: date, fetched: str, fetch=EV.fetch_series) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    """(göstergeler, hatalar). Hata = {id, series, reason}; neden anahtarsız kısa metindir (EvdsError)."""
+    """(göstergeler, hatalar). Hata = {id, series, reason}; neden anahtarsız kısa metindir (EvdsError).
+
+    Her gösterge için ``candidates`` sırayla denenir; ilk geçerli ve GÜNCEL seri kazanır. Hepsi düşerse hata satırı birincil
+    seriyi ve her adayın nedenini taşır."""
     out, failed = [], []
     for ind in EV.INDICATORS:
-        try:
-            pts, _skipped = fetch(ind.series, today - timedelta(days=500), today, key)
-            c = EV.compute(ind, pts)
-        except EV.EvdsError as exc:
-            log.warning("EVDS göstergesi alınamadı (%s): %s", ind.id, exc)
-            failed.append({"id": ind.id, "series": ind.series, "reason": str(exc)})
-            continue
-        out.append(_stamp(ind.id, ind.label, c["value"], ind.unit, c["asOf"], f"T.C. Merkez Bankası EVDS ({ind.series})",
-                          EV.SOURCE_URL, fetched, ind.note + " " + EV.ATTRIBUTION))
+        reasons: list[str] = []
+        for code in ind.candidates:
+            try:
+                pts, _skipped = fetch(code, today - timedelta(days=500), today, key)
+                c = EV.compute(ind, pts, today, code)
+            except EV.EvdsError as exc:
+                log.warning("EVDS göstergesi alınamadı (%s, %s): %s", ind.id, code, exc)
+                reasons.append(str(exc))
+                continue
+            out.append(_stamp(ind.id, ind.label, c["value"], ind.unit, c["asOf"], f"T.C. Merkez Bankası EVDS ({code})",
+                              EV.SOURCE_URL, fetched, ind.note + " " + EV.ATTRIBUTION))
+            break
+        else:
+            failed.append({"id": ind.id, "series": ind.series, "reason": " | ".join(reasons)})
     return out, failed
 
 
@@ -146,6 +154,8 @@ def run_macro(data_dir: Path | None = None, today: date | None = None, get: Call
         print(f"{EV.ENV_KEY} tanımlı değil: EVDS göstergeleri (TÜFE yıllık, REK) çekilmedi ve sayfada gösterilmeyecek.")
     for i in evds_issues:
         print(f"EVDS sorunu: {i['series']} ({i['id']}): {i['reason']}")
+        if key:  # anahtar tanımlıyken alınamayan seri sessiz kalmasın: Actions özetinde uyarı olarak görünür
+            print(f"::warning title=EVDS göstergesi alınamadı ({i['id']})::{i['series']}: {i['reason']}; gösterge sayfada yok, nedeni sayfada yazılı.")
     if not new:
         print("Hiçbir makro gösterge alınamadı; dosya değiştirilmedi.")
         return 0
