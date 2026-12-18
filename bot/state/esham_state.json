@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.6087,
+  "margin_prev_pct": 0.7799,
   "seen_market_events": {
     "news:https://www.bloomberg.com/news/articles/2026-12-16/latest-oil-market-news-and-analysis-for-dec-17": 1797511261.2641993,
     "crypto:ETH-USD:2026-12-17": 1797511261.2735171,
@@ -5406,7 +5406,7 @@
   "daily_post_counts": {
     "2026-12-16": 13,
     "2026-12-17": 14,
-    "2026-12-18": 5
+    "2026-12-18": 6
   },
   "run_publications": [
     {
