@@ -2512,7 +2512,7 @@
     },
     {
       "key": "rapor:haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18",
       "kap_index": "",
@@ -2526,7 +2526,7 @@
       "created_run": "50376904551-1",
       "claim_run": "50376904551-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
