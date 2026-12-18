@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowUpRight, TrendingUp, AlertCircle, Clock } from "lucide-react";
 import { getAllReports, formatDate, type Report } from "@/lib/content";
 import { NOTE_GENERIC } from "@/lib/neutral";
+import { ipoCalendarNote } from "@/lib/feed-notes";
+import { loadIpoScan } from "@/lib/kap-events";
 
 export const metadata: Metadata = {
   title: "Halka Arz Takvimi",
@@ -158,11 +160,11 @@ export default function HalkaArzTakvimiPage() {
 
   const recent = sorted.slice(0, 30);
 
-  // Takvim "güncel" gibi durmasın: en yeni kaydın tarihi 30 günden eskiyse bunu açıkça söyle (kayıtlar yine de listelenir).
-  const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
-  const newest = sorted.length > 0 ? eventTime(sorted[0]) : 0;
-  const stale = newest === 0 || Date.now() - newest > MONTH_MS;
+  // Takvim "güncel" gibi durmasın: en yeni kayıt 30 günden eskiyse bunu açıkça söyle (kayıtlar yine de listelenir).
+  // Not, KAP taramasının çalışıp çalışmadığını da yazar: "yeni halka arz yok" ile "tarama çalışmadı" ayrı cümlelerdir.
   const newestIso = sorted.length > 0 ? (sorted[0].ipo?.disclosureDate ?? sorted[0].publishedAt) : null;
+  const note = ipoCalendarNote(loadIpoScan(), newestIso, Date.now());
+  const stale = note !== null;
 
   return (
     <div className="container mx-auto px-6 py-12 max-w-5xl">
@@ -247,12 +249,12 @@ export default function HalkaArzTakvimiPage() {
       )}
 
       {/* Bayatlık notu: son 30 günde kayıt yoksa takvim güncel gibi sunulmaz */}
-      {stale && newestIso && (
-        <p role="status" className="mb-6 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-300" data-ipo-stale>
-          Son kayıt: {formatDate(newestIso)}. Daha yeni kayıt yok ya da veri güncellenmedi.
+      {note && (
+        <p role="status" className={`mb-6 rounded-xl border px-4 py-3 text-sm ${note.tone === "warn" ? "border-amber-900/50 text-amber-300" : "border-zinc-800 text-zinc-300"} bg-zinc-950`} data-ipo-stale data-ipo-note={note.tone}>
+          {note.text}
         </p>
       )}
-      {stale && newestIso && recent.length > 0 && (
+      {stale && recent.length > 0 && (
         <h2 className="text-sm font-semibold text-zinc-300 mb-3">Önceki kayıtlar (en yeni {recent.length})</h2>
       )}
 

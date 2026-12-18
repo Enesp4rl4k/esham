@@ -21,6 +21,7 @@ from typing import Union
 
 from .analysis import analyze_ipo_document
 from .config import get_logger, settings
+from .ipo_scan import record_scan
 from .news_queue import NewsQueue
 from .pipeline import last_news_status, run_news_report
 from .publish_gate import record_publication, reset_run_publications
@@ -167,7 +168,9 @@ class NewsStream:
         """
         added = 0
         skipped = 0
-        for d in self.kap.latest_disclosures():
+        disclosures = self.kap.latest_disclosures()
+        self._record_ipo_scan(disclosures)
+        for d in disclosures:
             key = self._key(d)
             if key in self._seen or key in self._queued:
                 continue
@@ -205,6 +208,17 @@ class NewsStream:
                 added, skipped, len(self.queue),
             )
         return added
+
+    def _record_ipo_scan(self, disclosures: list[Disclosure]) -> None:
+        """Halka arz takvimi için tarama kaydı (başarı/başarısızlık; bkz. ipo_scan). Kayıt hatası taramayı düşürmez."""
+        fetch = getattr(self.kap, "last_fetch", None)
+        if not isinstance(fetch, dict):
+            return
+        try:
+            dates = [d.date for d in disclosures if d.date and _classify(d)[0] == "ipo" and not _is_post_ipo(d)]
+            record_scan(ok=bool(fetch.get("ok")), rows=int(fetch.get("rows") or 0), ipo_notice_dates=dates, error=fetch.get("error"))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Halka arz tarama kaydı yazılamadı: %s", exc)
 
     # ---- makro/sektör taraması -------------------------------------------------
 

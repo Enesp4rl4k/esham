@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/config";
+import { macroIssueNotes } from "@/lib/feed-notes";
 import { STALE_AFTER_DAYS, ageDays, fmtDate, fmtDateTime, fmtNum, loadMacro } from "@/lib/kap-events";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 export default function MacroPage() {
   const doc = loadMacro();
+  const issueNotes = doc ? macroIssueNotes(doc.evdsIssues, doc.indicators.map((i) => i.id)) : [];
   return (
     <div className="container mx-auto px-6 py-12 max-w-4xl">
       <p className="text-xs text-zinc-400 mb-6">
@@ -30,6 +32,11 @@ export default function MacroPage() {
             {(ageDays(doc.fetchedAt) ?? 0) > STALE_AFTER_DAYS && <span className="text-amber-400"> Güncelleme alınamadı; değerler kendi tarihleriyle son geçerli veridir.</span>}
             {!doc.evdsEnabled && " TÜFE ve reel efektif kur göstergeleri TCMB EVDS anahtarı tanımlanana kadar kapalıdır."}
           </p>
+          {doc.evdsEnabled && issueNotes.length > 0 && (
+            <ul role="status" data-evds-issues className="mb-4 space-y-1 rounded-xl border border-amber-900/50 bg-zinc-950 px-4 py-3 text-xs text-amber-300">
+              {issueNotes.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {doc.indicators.map((i) => (
               <div key={i.id} className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
