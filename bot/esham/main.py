@@ -39,11 +39,19 @@ from .risk.margin import MarginMonitor, default_parameters, load_parameters_file
 from .sources.peer import available_groups
 from .sources.viop import ViopSource, assess_margin_stress
 from .state import get_state
+from . import timing
 
 log = get_logger(__name__)
 
 
+def _timed(command: str) -> bool:
+    """Zamana bağlı rapor: gerçek koşu anına göre karar (bkz. timing.py). False ise rapor ATLANIR (çıkış 0)."""
+    return timing.guard(command).publish
+
+
 def _cmd_morning_report(args: argparse.Namespace) -> None:
+    if not _timed("morning-report"):
+        return
     run_morning_report(publish_social=not args.no_social)
 
 
@@ -54,6 +62,8 @@ def _cmd_fear_greed(args: argparse.Namespace) -> None:
 
 def _cmd_heatmap(args: argparse.Namespace) -> None:
     from .jobs.publish_heatmap import run_heatmap
+    if not _timed("heatmap"):
+        return
     run_heatmap()
 
 
@@ -193,6 +203,8 @@ def _cmd_mcp(args: argparse.Namespace) -> None:
 
 
 def _cmd_viop(args: argparse.Namespace) -> None:
+    if args.publish and not _timed("viop"):
+        return
     src = ViopSource()
     quote = src.market_quote()
     print("\n=== VİOP Piyasa ===")
@@ -206,17 +218,23 @@ def _cmd_viop(args: argparse.Namespace) -> None:
             f"{quote.futures_change or '—'}  hacim {quote.futures_volume or '—'}"
         )
 
+    # Takasbank verisi alınamazsa (None) teminat bölümü yazılmaz/raporlanmaz; çalışan parçalar (kotasyon, hesap
+    # margin monitor) yine tamamlanır. Kaynak yok → diğer işler gibi çıkış kodu 1 (kaynak alınamadı).
     snap = src.margin_snapshot()
-    prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
-    stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
-    print("\n=== VİOP Piyasa Geneli Teminat (Takasbank) ===")
-    print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
-    print(f"  Margin-call toplam: {snap.margin_call_pretty()}")
-    print(f"  Gereken teminat: {snap.required_pretty()}")
-    print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
-    print(f"  Stres: [{stress.level}] {stress.note}")
-    if snap.is_sample:
-        print("  (örnek veri — Takasbank URL tanımlı değil)")
+    margin_ok = snap is not None and not getattr(snap, "is_sample", False) and snap.required_margin_total_tl > 0
+    if not margin_ok:
+        msg = "Takasbank VİOP teminat verisi okunamadı; teminat bölümü ve teminat raporu atlandı (örnek/uydurma değer kullanılmaz)."
+        log.error(msg)
+        print(f"\n  {msg}")
+    else:
+        prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
+        stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
+        print("\n=== VİOP Piyasa Geneli Teminat (Takasbank) ===")
+        print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
+        print(f"  Margin-call toplam: {snap.margin_call_pretty()}")
+        print(f"  Gereken teminat: {snap.required_pretty()}")
+        print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
+        print(f"  Stres: [{stress.level}] {stress.note}")
 
     if args.positions:
         account, cash, positions = load_positions_file(args.positions)
@@ -231,11 +249,16 @@ def _cmd_viop(args: argparse.Namespace) -> None:
         for alert in report.alerts:
             print(f"  {alert}")
 
-    if args.publish:
+    if args.publish and margin_ok and quote is not None:
         slug = run_viop_report(
-            prior_pct=prior, publish=True, publish_social=not args.no_social
+            prior_pct=args.prior_pct, publish=True, publish_social=not args.no_social
         )
-        print(f"\n  Web raporu yayınlandı: /rapor/{slug}")
+        if slug:
+            print(f"\n  Web raporu yayınlandı: /rapor/{slug}")
+    elif args.publish:
+        print("\n  VİOP raporu yayınlanmadı: kaynak verisi eksik.")
+    if not margin_ok or quote is None:
+        sys.exit(1)
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
@@ -247,10 +270,14 @@ def _cmd_run(args: argparse.Namespace) -> None:
 
 
 def _cmd_opening(_: argparse.Namespace) -> None:
+    if not _timed("opening"):
+        return
     run_opening_report(publish_social=True)
 
 
 def _cmd_closing(_: argparse.Namespace) -> None:
+    if not _timed("closing"):
+        return
     run_closing_report()
 
 
@@ -267,6 +294,8 @@ def _cmd_gundem(args: argparse.Namespace) -> None:
 
 
 def _cmd_sector(_: argparse.Namespace) -> None:
+    if not _timed("sector"):
+        return
     run_sector_report()
 
 
@@ -276,16 +305,22 @@ def _cmd_peer(args: argparse.Namespace) -> None:
         for key in available_groups():
             print(f"  - {key}")
         return
+    if not _timed("peer"):
+        return
     slug = run_peer_report(args.sector, publish_social=not args.no_social)
     if slug:
         print(f"Peer kıyas raporu yayınlandı: /rapor/{slug}")
 
 
 def _cmd_global(_: argparse.Namespace) -> None:
+    if not _timed("global-report"):
+        return
     run_global_report()
 
 
 def _cmd_weekly_summary(args: argparse.Namespace) -> None:
+    if not _timed("weekly-summary"):
+        return
     slug = run_weekly_summary(publish_social=not args.no_social)
     if slug:
         print(f"Haftalık özet yayınlandı: /rapor/{slug}")
@@ -294,6 +329,9 @@ def _cmd_weekly_summary(args: argparse.Namespace) -> None:
 def _cmd_newsletter(args: argparse.Namespace) -> None:
     from .newsletter import run_newsletter
 
+    # Elle test (--test-to / --dry-run) zamana bağlı değildir; abonelere giden gerçek gönderim zamana bağlıdır.
+    if not args.test_to and not args.dry_run and not _timed("newsletter"):
+        return
     sent = run_newsletter(limit=args.limit, test_to=args.test_to, dry_run=args.dry_run)
     if sent:
         print(f"Bülten gönderildi: {sent} alıcı")

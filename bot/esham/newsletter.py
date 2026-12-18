@@ -228,8 +228,14 @@ def _date_tr(iso: str) -> str:
 
 def build_digest(reports: list[dict]) -> tuple[str, str, str]:
     """`(konu, html, düz metin)` üretir. Raporda tavsiye yok; tümü zaten guardrail'den geçti."""
-    today = datetime.now(timezone.utc).strftime("%d.%m.%Y")
+    from . import timing
+
+    n = timing.tr_now()
+    today = n.strftime("%d.%m.%Y")  # TSİ tarihi (UTC değil: gece yarısından sonra yanlış güne düşerdi)
     subject = f"Esham Günlük Bülten — {today} ({len(reports)} rapor)"
+    d = timing.current()
+    if d and d.late:  # geç gönderimde gerçek saat konuda ve metinde
+        subject = f"Esham Bülten — {today} {n:%H:%M} TSİ'de gönderildi, planlanan {d.slot_dt:%H:%M} ({len(reports)} rapor)"
 
     items_html: list[str] = []
     items_text: list[str] = []
@@ -290,7 +296,7 @@ def build_digest(reports: list[dict]) -> tuple[str, str, str]:
 </body></html>"""
 
     text_body = (
-        f"Esham Günlük Bülten — {today}\n{'=' * 40}\n\n"
+        f"{subject}\n{'=' * 40}\n\n"
         + "\n\n".join(items_text)
         + f"\n\n---\n{NOTE_GENERIC}"
     )

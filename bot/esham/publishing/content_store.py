@@ -173,6 +173,10 @@ class ContentStore:
             self.last_status = "paused"
             return "paused"
 
+        # Geç başlayan zamana bağlı rapor: başlık/özet/gövde gerçek saati söyler (zamanında koşuda değişmez).
+        from .. import timing
+        draft.title, draft.summary, draft.body = timing.relabel(draft.title, draft.summary, draft.body)
+
         from ..translation import ensure_turkish, is_mostly_english
         if not draft.facts and is_mostly_english(draft.title):
             tr_title = ensure_turkish(draft.title)

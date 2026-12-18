@@ -1,7 +1,9 @@
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 from ..config import get_logger, settings
+from ..formatting import TR_TZ
 from ..publishing.social import SocialPublisher
 from ..sources.heatmap import generate_heatmap
 
@@ -22,8 +24,9 @@ def run_heatmap(publish_social: bool = True) -> bool:
 
         if publish_social:
             text = (
-                "🔥 Güncel BIST30 Isı Haritası\n\n"
-                "Para nereye akıyor? Kutucuk boyutu işlem hacmini, renkler ise güncel değişimi gösteriyor.\n\n"
+                f"🔥 BIST30 Isı Haritası ({datetime.now(TR_TZ):%d.%m.%Y %H:%M} TSİ itibarıyla)\n\n"
+                "Kutucuk boyutu işlem hacmini, renkler önceki kapanışa göre değişimi gösteriyor; "
+                "kaynak verisi ~15 dk gecikmelidir, seans kapalıysa son işlem anıdır.\n\n"
                 "#Borsa #BIST100 #Hisse #Piyasa"
             )
             SocialPublisher().broadcast(text, image_path=out_path)

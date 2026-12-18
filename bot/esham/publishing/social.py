@@ -81,6 +81,8 @@ class SocialPublisher:
         if settings.paused:
             log.info("[PAUSED] Paylaşım atlandı: %s", message[:60])
             return
+        from .. import timing
+        message = timing.late_prefix() + (message or "")
         verbatim = [v for v in verbatim if v]
         lines = []
         for line in (message or "").splitlines():
@@ -128,6 +130,8 @@ class SocialPublisher:
         """
         if settings.paused or not tweets:
             return
+        from .. import timing
+        tweets = [timing.late_prefix() + tweets[0], *tweets[1:]]
         parts = [p for p in (strip_banned(t) for t in tweets) if p]
         if not parts:
             return
