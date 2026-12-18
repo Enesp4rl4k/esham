@@ -2227,6 +2227,82 @@
       "deployed_at": 1797594424.834603,
       "deployed_sha": "cf2b0c21b66218975efd1e1e99cc5fa99c2fa4ea",
       "claimed_at": 1797594424.8369095
+    },
+    {
+      "key": "rapor:s-p-500-onceki-kapanisa-gore-3-19-7-196-60-2026-12-18",
+      "status": "pending",
+      "kind": "event",
+      "slug": "s-p-500-onceki-kapanisa-gore-3-19-7-196-60-2026-12-18",
+      "kap_index": "",
+      "source_key": "",
+      "text": "S&P 500 önceki kapanışa göre +%3,19 (7.196,60).\n\nhttps://esham.pages.dev/rapor/s-p-500-onceki-kapanisa-gore-3-19-7-196-60-2026-12-18\n#Makro #S&P500 #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "S&P 500 önceki kapanışa göre +%3,19 (7.196,60)."
+      ],
+      "image": "rapor_s-p-500-onceki-kapanisa-gore-3-19-7-196-60-2026-12-18.png",
+      "image_card": "web/public/cards/s-p-500-onceki-kapanisa-gore-3-19-7-196-60-2026-12-18.png",
+      "created_at": 1797596255.9739153,
+      "created_run": "50293238871-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:thinking-machines-gercek-zamanli-yapay-zeka-modelini-sinirli-onizlemeyle-baslatiyor-2026-12-18",
+      "status": "pending",
+      "kind": "event",
+      "slug": "thinking-machines-gercek-zamanli-yapay-zeka-modelini-sinirli-onizlemeyle-baslatiyor-2026-12-18",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Thinking Machines, gerçek zamanlı yapay zeka modelini sınırlı önizlemeyle başlatıyor\n\nhttps://esham.pages.dev/rapor/thinking-machines-gercek-zamanli-yapay-zeka-modelini-sinirli-onizlemeyle-baslatiyor-2026-12-18\n#Teknoloji #YapayZeka #AI\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Thinking Machines, gerçek zamanlı yapay zeka modelini sınırlı önizlemeyle başlatıyor"
+      ],
+      "image": "rapor_thinking-machines-gercek-zamanli-yapay-zeka-modelini-sinirli-onizlemeyle-baslatiyor-2026-12-18.png",
+      "image_card": "web/public/cards/thinking-machines-gercek-zamanli-yapay-zeka-modelini-sinirli-onizlemeyle-baslatiyor-2026-12-18.png",
+      "created_at": 1797596261.7935839,
+      "created_run": "50293238871-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1713532",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "sumer-faktoring-a-s-sirketimizin-trssumfa2817-isin-kodlu-50-000-000-tl-nominal-tutarli-ve-728-gun-vadeli-degisken-getirili-uc-ayda-bir-kupon-odemeli-ozel-sektor-tahvil-ihracinin-gerceklesmesi-hakkinda-1713532-2026-12-18",
+      "kap_index": "1713532",
+      "source_key": "SÜMER FAKTORİNG A.Ş.:SÜMER FAKTORİNG A.Ş.: Şirketimizin TRSSUMFA2817 ISIN kodlu, 50.000.000-TL nominal tutarlı ve 728 gün vadeli, değişken getirili, üç ayda bir kupon ödemeli Özel Sektör Tahvil İhracının gerçekleşmesi hakkında:2026-12-18",
+      "text": "SÜMER…\n\nhttps://esham.pages.dev/rapor/sumer-faktoring-a-s-sirketimizin-trssumfa2817-isin-kodlu-50-000-000-tl-nominal-tutarli-ve-728-gun-vadeli-degisken-getirili-uc-ayda-bir-kupon-odemeli-ozel-sektor-tahvil-ihracinin-gerceklesmesi-hakkinda-1713532-2026-12-18\n#SMRFA #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "SÜMER FAKTORİNG A.Ş.: Şirketimizin TRSSUMFA2817 ISIN kodlu, 50.000.000-TL nominal tutarlı ve 728 gün vadeli, değişken getirili, üç ayda bir kupon ödemeli Özel Sektör Tahvil İhracının gerçekleşmesi hakkında",
+        "SÜMER…"
+      ],
+      "image": "kap_1713532.png",
+      "image_card": "web/public/cards/sumer-faktoring-a-s-sirketimizin-trssumfa2817-isin-kodlu-50-000-000-tl-nominal-tutarli-ve-728-gun-vadeli-degisken-getirili-uc-ayda-bir-kupon-odemeli-ozel-sektor-tahvil-ihracinin-gerceklesmesi-hakkinda-1713532-2026-12-18.png",
+      "created_at": 1797596264.1729455,
+      "created_run": "50293238871-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
