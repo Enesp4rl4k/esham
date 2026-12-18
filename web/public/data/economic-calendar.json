@@ -1,143 +1,38 @@
 {
-  "updated_at": "2026-12-17T22:42:24+03:00",
+  "updated_at": "2026-12-18T14:32:53+03:00",
   "events": [
+    {
+      "time": "12:00",
+      "country": "Euro Bölgesi",
+      "event": "Current Account s.a",
+      "importance": "Orta",
+      "forecast": ""
+    },
     {
       "time": "13:00",
       "country": "Euro Bölgesi",
-      "event": "HICP Excluding Tobacco",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "14:30",
-      "country": "Türkiye",
-      "event": "Net Foreign Exchange Reserves",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:15",
-      "country": "Euro Bölgesi",
-      "event": "Deposit Facility Rate",
-      "importance": "Yüksek",
-      "forecast": "2,75"
-    },
-    {
-      "time": "16:15",
-      "country": "Euro Bölgesi",
-      "event": "ECB Interest Rate Decision",
-      "importance": "Yüksek",
-      "forecast": "2,9"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "United States-Imports/Exports-Export Prices YY *",
+      "event": "Construction Output MoM",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "16:30",
       "country": "ABD",
-      "event": "Export Prices MoM",
+      "event": "Current Account",
       "importance": "Orta",
-      "forecast": "-0,8"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Import Prices MoM",
-      "importance": "Orta",
-      "forecast": "-0,4"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Housing Starts",
-      "importance": "Yüksek",
-      "forecast": "1,254"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Housing Starts MoM",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Building Permits Prel",
-      "importance": "Yüksek",
-      "forecast": "1,31"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Building Permits MoM Prel",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Philadelphia Fed Manufacturing Index",
-      "importance": "Orta",
-      "forecast": "12"
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "USDA Pork Net Export Sales",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "USDA Pork Gross Export Sales",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:30",
-      "country": "ABD",
-      "event": "Initial Jobless Claims",
-      "importance": "Orta",
-      "forecast": "195"
+      "forecast": "-320"
     },
     {
       "time": "18:00",
       "country": "ABD",
-      "event": "Pending Home Sales Index",
+      "event": "Michigan Consumer Sentiment Final",
       "importance": "Orta",
-      "forecast": ""
+      "forecast": "55,7"
     },
     {
-      "time": "18:00",
+      "time": "22:00",
       "country": "ABD",
-      "event": "Pending Home Sales MoM",
-      "importance": "Orta",
-      "forecast": "-0,1"
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "4-Week Bill Auction Allotted at High",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "4-Week Bill Auction Bid-to-Cover",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "4-Week Bill Auction Total Accepted",
+      "event": "Baker Hughes Gas Rig Count",
       "importance": "Orta",
       "forecast": ""
     }
