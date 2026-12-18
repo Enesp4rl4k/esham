@@ -2509,6 +2509,29 @@
       "deployed_at": 1797623595.021373,
       "deployed_sha": "892c2c1ff3a2e01859a9b78535ae1ed03d93a491",
       "claimed_at": 1797623595.0243616
+    },
+    {
+      "key": "rapor:haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18",
+      "status": "pending",
+      "kind": "post",
+      "slug": "haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Haftalık piyasa özeti yayında. BIST XU100 endeksi 18.12.2026 kapanışında 11.009,96; 11.12.2026 kapanışına göre haftalık değişim +%2,17.\nhttps://esham.pages.dev/rapor/haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18\n#BIST100 #HaftalıkÖzet #Borsa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18.png",
+      "image_card": "web/public/cards/haftalik-piyasa-ozeti-18-aralik-2026-haftasi-2026-12-18.png",
+      "created_at": 1797623958.4292264,
+      "created_run": "50376904551-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
