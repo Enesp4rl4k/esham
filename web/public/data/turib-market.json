@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T21:18:40+03:00",
+  "updatedAt": "2026-12-18T22:44:23+03:00",
   "date": "2026-12-18",
   "indices": [
     {
@@ -14,7 +14,8 @@
       "high": 8071.52,
       "low": 7893.1,
       "volumeTon": 36955175.0,
-      "volumeStr": "36.955.175,0 Ton"
+      "volumeStr": "36.955.175,0 Ton",
+      "stale": true
     },
     {
       "code": "TRBBGD",
@@ -28,7 +29,8 @@
       "high": 8189.4,
       "low": 8189.4,
       "volumeTon": 14681294.0,
-      "volumeStr": "14.681.294,0 Ton"
+      "volumeStr": "14.681.294,0 Ton",
+      "stale": true
     },
     {
       "code": "TRBMSR",
@@ -42,7 +44,8 @@
       "high": 8332.72,
       "low": 8149.28,
       "volumeTon": 22273881.0,
-      "volumeStr": "22.273.881,0 Ton"
+      "volumeStr": "22.273.881,0 Ton",
+      "stale": true
     },
     {
       "code": "TRBARP",
@@ -56,7 +59,8 @@
       "high": 7383.37,
       "low": 7383.37,
       "volumeTon": 2270200.0,
-      "volumeStr": "2.270.200,0 Ton"
+      "volumeStr": "2.270.200,0 Ton",
+      "stale": true
     }
   ],
   "spotCommodities": [
@@ -73,7 +77,8 @@
       "volumeTon": 11776.8,
       "volumeStr": "11.776,8 Ton",
       "volumeTl": 213838314.73,
-      "volumeTlStr": "213.838.315 ₺"
+      "volumeTlStr": "213.838.315 ₺",
+      "stale": true
     },
     {
       "name": "BUĞDAY MAKARNALIK",
@@ -88,17 +93,18 @@
       "volumeTon": 2904.5,
       "volumeStr": "2.904,5 Ton",
       "volumeTl": 53733250.0,
-      "volumeTlStr": "53.733.250 ₺"
+      "volumeTlStr": "53.733.250 ₺",
+      "stale": true
     }
   ],
   "bulletinSummary": {
-    "totalVolumeTon": 14681.294,
-    "totalVolumeTonStr": "14.681,3 Ton",
-    "totalValueTl": 267571564.73,
-    "totalValueTlStr": "267.571.565 ₺",
-    "asOf": "2026-12-15",
-    "hububatIndex": 7901.81,
-    "summaryText": "TÜRİB Hububat Endeksi (TRBHUB): 7.901,81 (-2,18%)\nBUĞDAY EKMEKLİK: 18,16 TL/kg (+0,04%) | BUĞDAY MAKARNALIK: 18,50 TL/kg (+1,63%)\nİşlem Hacmi: 14.681,3 Ton (267,6 milyon TL)"
+    "totalVolumeTon": 0.0,
+    "totalVolumeTonStr": "0,0 Ton",
+    "totalValueTl": 0,
+    "totalValueTlStr": "0 ₺",
+    "asOf": null,
+    "hububatIndex": null,
+    "summaryText": ""
   },
   "tmoComparison": [
     {
@@ -119,7 +125,8 @@
       "spreadPct": 10.06,
       "totalSpreadPct": -6.94,
       "status": "TMO_USTUNDE_PRIMLI",
-      "commentary": "Serbest piyasa fiyatı (18.16 TL/kg), TMO alım tabanının (16.50 TL/kg) %10.1 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor."
+      "commentary": "Serbest piyasa fiyatı (18.16 TL/kg), TMO alım tabanının (16.50 TL/kg) %10.1 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor.",
+      "stale": true
     },
     {
       "commodity": "BUĞDAY MAKARNALIK",
@@ -139,7 +146,8 @@
       "spreadPct": 12.12,
       "totalSpreadPct": -5.2,
       "status": "TMO_USTUNDE_PRIMLI",
-      "commentary": "Serbest piyasa fiyatı (18.50 TL/kg), TMO alım tabanının (16.50 TL/kg) %12.1 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor."
+      "commentary": "Serbest piyasa fiyatı (18.50 TL/kg), TMO alım tabanının (16.50 TL/kg) %12.1 üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor.",
+      "stale": true
     }
   ],
   "storageBacktest": {
@@ -454,14 +462,89 @@
           }
         ]
       }
-    ],
-    "stale": true
+    ]
   },
   "regionalArbitrage": {
-    "date": "2026-12-18",
-    "totalScannedTrades": 0,
-    "evaluation": "Taranan 0 farklı lisanslı depoda fiyatlar bölgesel lojistik dengede seyretmektedir; nakliye maliyetini aşan net fiyat farkı hesaplanmamaktadır.",
-    "opportunities": []
+    "date": "2026-12-17",
+    "totalScannedTrades": 25,
+    "evaluation": "TÜRİB bülteninde YOZGAT ile MARDİN lisanslı depoları arasında 2.75 TL/kg brüt fiyat farkı tespit edildi. Tahmini 0.50 TL nakliye düşüldükten sonra net %14.3 (2.25 TL/kg) net fiyat farkı hesaplanmaktadır.",
+    "opportunities": [
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "YOZGAT",
+        "cheapLidas": "YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 15.75,
+        "expensiveCity": "MARDİN",
+        "expensiveLidas": "VENÜS SİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 2.75,
+        "freightCost": 0.5,
+        "netArbitrage": 2.25,
+        "netArbitragePct": 14.29,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "YOZGAT (YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 15.75 TL, MARDİN (VENÜS SİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 2.25 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "YOZGAT",
+        "cheapLidas": "YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 15.75,
+        "expensiveCity": "KIRKLARELİ",
+        "expensiveLidas": "LÜLEBURGAZ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 2.75,
+        "freightCost": 0.5,
+        "netArbitrage": 2.25,
+        "netArbitragePct": 14.29,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "YOZGAT (YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 15.75 TL, KIRKLARELİ (LÜLEBURGAZ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 2.25 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "YOZGAT",
+        "cheapLidas": "YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 15.75,
+        "expensiveCity": "YOZGAT",
+        "expensiveLidas": "MYSİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 2.75,
+        "freightCost": 0.5,
+        "netArbitrage": 2.25,
+        "netArbitragePct": 14.29,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "YOZGAT (YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 15.75 TL, YOZGAT (MYSİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; tahmini nakliye sonrası fark 2.25 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "KIRIKKALE",
+        "cheapLidas": "ULİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "cheapPrice": 17.75,
+        "expensiveCity": "MARDİN",
+        "expensiveLidas": "VENÜS SİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 0.75,
+        "freightCost": 0.5,
+        "netArbitrage": 0.25,
+        "netArbitragePct": 1.41,
+        "opportunityLevel": "NET_FARK_POZITIF",
+        "notes": "Bölgeler arası brüt fark 0.75 TL; tahmini nakliye sonrası fark 0.25 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "KIRIKKALE",
+        "cheapLidas": "ULİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "cheapPrice": 17.75,
+        "expensiveCity": "KIRKLARELİ",
+        "expensiveLidas": "LÜLEBURGAZ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 0.75,
+        "freightCost": 0.5,
+        "netArbitrage": 0.25,
+        "netArbitragePct": 1.41,
+        "opportunityLevel": "NET_FARK_POZITIF",
+        "notes": "Bölgeler arası brüt fark 0.75 TL; tahmini nakliye sonrası fark 0.25 TL/kg."
+      }
+    ]
   },
   "agriBist": {
     "date": "2026-12-18",
@@ -537,7 +620,7 @@
       "eurTryEnd": 54.9333,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-18T18:24:06+00:00",
+      "fetchedAt": "2026-12-18T19:48:30+00:00",
       "commentary": "'BUĞDAY EKMEKLİK' 2025-12-18 - 2026-12-18 döneminde TL bazında %34.6, USD bazında %12.1, EUR bazında %22.6 değişti (TCMB döviz alış kuru; 2025-12-18 ve 2026-12-18 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
@@ -559,20 +642,19 @@
       "eurTryEnd": 54.9333,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-18T15:06:24+00:00",
-      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-18 - 2026-12-18 döneminde TL bazında %42.0, USD bazında %18.2, EUR bazında %29.3 değişti (TCMB döviz alış kuru; 2025-12-18 ve 2026-12-18 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur.",
-      "stale": true
+      "fetchedAt": "2026-12-18T19:48:40+00:00",
+      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-18 - 2026-12-18 döneminde TL bazında %42.0, USD bazında %18.2, EUR bazında %29.3 değişti (TCMB döviz alış kuru; 2025-12-18 ve 2026-12-18 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-18T21:24:47+03:00",
+    "updatedAt": "2026-12-18T22:48:40+03:00",
     "date": "2026-12-18",
     "oilBenchmarks": {
       "brent": {
-        "price": 88.05,
-        "priceStr": "$88.05",
-        "changePct": 0.3876410899555392,
-        "changeStr": "+0.39%"
+        "price": 87.77,
+        "priceStr": "$87.77",
+        "changePct": 0.06840725116862648,
+        "changeStr": "+0.07%"
       }
     },
     "straits": [
@@ -615,43 +697,43 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-15",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "spotCommodities": {
       "label": "TÜRİB spot ürünler",
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "tmoComparison": {
       "label": "TMO alım fiyatları",
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "sourceUrl": "https://www.tmo.gov.tr",
       "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "storageBacktest": {
       "label": "Depolama geriye dönük testi",
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
-      "stale": true,
-      "status": "stale"
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "regionalArbitrage": {
       "label": "Bölgesel depo fiyat farkı",
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
-      "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
+      "asOf": "2026-12-17",
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -660,7 +742,7 @@
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -669,16 +751,16 @@
       "source": "TCMB döviz kurları + TÜRİB",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
-      "stale": true,
-      "status": "stale"
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "petrolTanker": {
       "label": "Brent petrol",
       "source": "Yahoo Finance (Brent vadeli)",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-18",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -687,7 +769,7 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "sourceUrl": "https://portwatch.imf.org/",
       "asOf": "2026-12-13",
-      "fetchedAt": "2026-12-18T21:18:40+03:00",
+      "fetchedAt": "2026-12-18T22:44:23+03:00",
       "stale": false,
       "status": "fresh"
     }
