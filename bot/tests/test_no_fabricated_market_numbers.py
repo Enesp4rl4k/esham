@@ -267,6 +267,8 @@ def _top_level_data_files():
 ROW_TABLE_KEYS = {
     "universe-funds.json": ("funds",), "universe.json": ("stocks",),
     "kap-buybacks.json": ("items",), "kap-dividends.json": ("items",),
+    # Fon başına günlük seriler (fiyat, yatırımcı sayısı…): gerçek bir değer (ör. 254 yatırımcı) tesadüfen eşit olabilir.
+    "funds-series.json": ("funds",),
 }
 
 
