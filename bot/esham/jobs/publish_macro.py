@@ -157,12 +157,81 @@ def run_macro(data_dir: Path | None = None, today: date | None = None, get: Call
         if key:  # anahtar tanımlıyken alınamayan seri sessiz kalmasın: Actions özetinde uyarı olarak görünür
             print(f"::warning title=EVDS göstergesi alınamadı ({i['id']})::{i['series']}: {i['reason']}; gösterge sayfada yok, nedeni sayfada yazılı.")
     if not new:
-        print("Hiçbir makro gösterge alınamadı; dosya değiştirilmedi.")
-        return 0
+        carried = merge_with_previous([], prev, attempted) if prev else []
+        if not carried:
+            print("Hiçbir makro gösterge alınamadı; dosya değiştirilmedi.")
+            return 0
+        # Önceki iyi değerler KENDİ tarihleriyle "eski" işaretlenir; updatedAt/fetchedAt son BAŞARILI çekilişte kalır (tazelik
+        # ölçümü yaşlanır), başarısız deneme ayrıca yazılır → site/data-status "sessizce eski" değil "son deneme başarısız" der.
+        doc = {"updatedAt": prev.get("updatedAt") or prev.get("fetchedAt"), "fetchedAt": prev.get("fetchedAt"), "indicators": carried,
+               "evdsEnabled": bool(key), "evdsIssues": evds_issues, "attribution": TCMB_ATTRIBUTION,
+               "lastAttemptAt": fetched, "lastAttemptOk": False,
+               "lastAttemptNote": "Hiçbir makro gösterge alınamadı (TCMB/EVDS erişilemedi); önceki değerler kendi tarihleriyle gösteriliyor."}
+        _write_doc(ddir, doc)
+        print(f"::error title=Makro göstergeler yenilenemedi::Hiçbir gösterge alınamadı; önceki {len(carried)} değer eski işaretiyle korundu "
+              f"(son başarılı çekiliş {doc['fetchedAt']}).")
+        return 2
     items = merge_with_previous(new, prev, attempted)
     doc = {"updatedAt": fetched, "fetchedAt": fetched, "indicators": items,
-           "evdsEnabled": bool(key), "evdsIssues": evds_issues, "attribution": TCMB_ATTRIBUTION}
-    (ddir / OUT_FILE).parent.mkdir(parents=True, exist_ok=True)
-    (ddir / OUT_FILE).write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+           "evdsEnabled": bool(key), "evdsIssues": evds_issues, "attribution": TCMB_ATTRIBUTION,
+           "lastAttemptAt": fetched, "lastAttemptOk": True}
+    _write_doc(ddir, doc)
     print(f"{OUT_FILE}: {len(items)} gösterge ({sum(1 for i in items if i['stale'])} eski).")
     return 1
+
+
+def _write_doc(ddir: Path, doc: dict[str, Any]) -> None:
+    (ddir / OUT_FILE).parent.mkdir(parents=True, exist_ok=True)
+    (ddir / OUT_FILE).write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+# ---- yakalama: kaçan/gecikmiş cron olayı bir günü kaybettirmesin ---------------------------------------------------
+
+#: Makro cron'u (esham-schedule.yml: "50 12 * * 1-5"). GitHub zamanlanmış olayları saatlerce geciktirir ya da hiç göndermez.
+MACRO_RUN_UTC = (12, 50)
+#: Başarısız bir yakalama denemesinden sonra bu kadar süre yeniden denenmez (sık çalışan işte her turda ağ zaman aşımı yememek için).
+CATCHUP_RETRY_AFTER = timedelta(hours=3)
+
+
+def _parse_ts(v: Any) -> datetime | None:
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def last_expected_run(now: datetime) -> datetime:
+    """``now``'dan önceki (dahil) en son hafta içi 12:50 UTC."""
+    d = now.astimezone(timezone.utc).replace(hour=MACRO_RUN_UTC[0], minute=MACRO_RUN_UTC[1], second=0, microsecond=0)
+    if d > now:
+        d -= timedelta(days=1)
+    while d.weekday() > 4:
+        d -= timedelta(days=1)
+    return d
+
+
+def catch_up_due(now: datetime, data_dir: Path | None = None) -> bool:
+    """Son beklenen makro koşusundan sonra BAŞARILI çekiliş yoksa (ve son deneme yakın değilse) True."""
+    ddir = data_dir or DATA_DIR
+    expected = last_expected_run(now)
+    try:
+        doc = json.loads((ddir / OUT_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    if not isinstance(doc, dict):
+        return True
+    ok = _parse_ts(doc.get("fetchedAt"))
+    if ok is not None and ok >= expected:
+        return False
+    attempt = _parse_ts(doc.get("lastAttemptAt"))
+    return not (attempt is not None and attempt >= expected and now - attempt < CATCHUP_RETRY_AFTER)
+
+
+def run_macro_if_due(now: datetime | None = None, **kw: Any) -> int | None:
+    """Sık çalışan işlerden (haber taraması) çağrılır: bugünkü makro koşusu yapılmadıysa şimdi yapar. None = gerek yok."""
+    now = now or datetime.now(timezone.utc)
+    if not catch_up_due(now, kw.get("data_dir")):
+        return None
+    print(f"::notice title=Makro yakalama::{last_expected_run(now).isoformat()} koşusunun çekilişi yok; makro göstergeler şimdi çekiliyor.")
+    return run_macro(**kw)

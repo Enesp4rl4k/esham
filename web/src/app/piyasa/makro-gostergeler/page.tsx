@@ -29,6 +29,7 @@ export default function MacroPage() {
         <>
           <p className="text-xs text-zinc-400 mb-4">
             Son çekiliş: {fmtDateTime(doc.fetchedAt)}.
+            {doc.lastAttemptOk === false && doc.lastAttemptAt && <span className="text-amber-400"> Son deneme ({fmtDateTime(doc.lastAttemptAt)}) başarısız oldu: TCMB/EVDS alınamadı.</span>}
             {(ageDays(doc.fetchedAt) ?? 0) > STALE_AFTER_DAYS && <span className="text-amber-400"> Güncelleme alınamadı; değerler kendi tarihleriyle son geçerli veridir.</span>}
             {!doc.evdsEnabled && " TÜFE ve reel efektif kur göstergeleri TCMB EVDS anahtarı tanımlanana kadar kapalıdır."}
           </p>

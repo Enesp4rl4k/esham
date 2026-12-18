@@ -41,6 +41,12 @@ DETAIL_TOP_N = 1000
 #: Koşu başına en çok kaç fonun ayrıntısı yenilenir (fon başına 2 istek) ve süre bütçesi (CI adımı 22 dk).
 DEFAULT_MAX_DETAIL = 200
 DEFAULT_BUDGET_SECONDS = 840.0
+#: Yakalama: en yaşlı (ayrıntısı olan) fonun ayrıntısı bu kadar saati aşmışsa koşu başı sınır ``CATCHUP_FACTOR`` katına çıkar
+#: (süre bütçesi yine geçerli). Neden: 1000 fon / 200 = hafta içi günde bir koşuyla tur ~8 gün (192 sa) sürer; sınır
+#: ``FUND_DETAIL_STALE_HOURS`` (240 sa). Geciken/kaçan/kısmi bir koşu (TEFAS zaman aşımı, 12-10/11/12 Aralık) turu sınırın
+#: üstüne taşıyordu ve kaçan işi hiçbir şey telafi etmiyordu.
+CATCHUP_AFTER_HOURS = 168
+CATCHUP_FACTOR = 2
 CHECKPOINT_EVERY = 25
 FAIL_BACKOFF_DAYS = 2
 FUND_TYPES = ("YAT", "BYF")  # EMK (emeklilik) bilerek yok
@@ -275,6 +281,8 @@ class RunReport:
         self.cooling: list[str] = []
         self.dropped: list[str] = []
         self.blocked: str | None = None
+        self.catchup = False
+        self.planned = 0
         self.requests = 0
         self.seconds = 0.0
 
@@ -378,8 +386,16 @@ def run_funds(
     else:
         todo, cooling = order_for_detail(top, detail_at, prev_rows, now)
     report.cooling = cooling
-    todo = todo[: max(0, limit)] if not wanted else todo
+    eff_limit = limit
+    if not wanted and limit > 0:
+        ages = [(now - at).total_seconds() / 3600 for c in top if (at := _parse_ts(detail_at.get(c))) is not None]
+        if ages and max(ages) > CATCHUP_AFTER_HOURS:
+            eff_limit = limit * CATCHUP_FACTOR
+            report.catchup = True
+            print(f"Fon ayrıntı yakalama: en yaşlı ayrıntı {max(ages):.0f} saat (eşik {CATCHUP_AFTER_HOURS}); bu koşuda sınır {limit} → {eff_limit}.")
+    todo = todo[: max(0, eff_limit)] if not wanted else todo
     report.skipped = [c for c in (top if not wanted else []) if c not in todo and c not in cooling]
+    report.planned = len(todo)
     if todo:
         bench: dict[str, float] = {}
         try:
@@ -452,5 +468,9 @@ def _print_summary(r: RunReport, top_n: int, with_detail: int) -> None:
     print(f"Fon özeti: {r.list_rows} satır (liste), {with_detail} ayrıntılı (ilk {top_n} hedef); bu koşuda {len(r.refreshed)} ayrıntı yenilendi, "
           f"{len(r.failed)} başarısız, {len(r.cooling)} geri çekilmede, {len(r.skipped)} bütçe/engel nedeniyle sonraya, "
           f"{len(r.dropped)} ayrıntı dosyası silindi; {r.requests} fon-başı istek, {r.seconds:.0f} sn.")
+    short = r.planned - len(r.refreshed) - len(r.failed)
+    if short > 0:  # bütçe/engel yüzünden planlanan ayrıntı yapılamadı: Actions özetinde uyarı olarak görünsün (sessiz kalmasın)
+        print(f"::warning title=Fon ayrıntı yenilemesi eksik kaldı::{r.planned} fondan {len(r.refreshed)} yenilendi, {len(r.failed)} başarısız, "
+              f"{short} fon süre bütçesi/TEFAS engeli yüzünden yapılamadı; sonraki koşu en yaşlıdan devam eder.")
     if r.blocked:
         print(f"UYARI: TEFAS engeli/429 — ayrıntı yenilemesi durduruldu (ilerleme korundu): {r.blocked}")
