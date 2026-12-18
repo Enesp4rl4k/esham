@@ -2,30 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "key": "text:2026-12-04:d9a67902ba498a291a02",
-      "status": "skipped",
-      "kind": "post",
-      "slug": "",
-      "kap_index": "",
-      "source_key": "",
-      "text": "Para nereye akıyor? Kutucuk boyutu işlem hacmini, renkler ise güncel değişimi gösteriyor.\n\n#Borsa #BIST100 #Hisse #Piyasa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "verbatim": [],
-      "image": "text_2026-12-04_d9a67902ba498a291a02.png",
-      "image_card": "",
-      "created_at": 1796409942.827947,
-      "created_run": "47401021962-1",
-      "claim_run": "47401021962-1",
-      "attempts": 0,
-      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
-      "sent_at": null,
-      "message_id": "",
-      "needs_deploy": false,
-      "deployed_at": null,
-      "deployed_sha": "",
-      "claimed_at": 1796410078.1728787
-    },
-    {
       "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-07",
       "status": "skipped",
       "kind": "post",
@@ -2512,7 +2488,7 @@
     },
     {
       "key": "rapor:kapanis-bulteni-18-12-2026-bist-xu100-1-09-2026-12-18",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "kapanis-bulteni-18-12-2026-bist-xu100-1-09-2026-12-18",
       "kap_index": "",
@@ -2524,14 +2500,15 @@
       "image_card": "web/public/cards/kapanis-bulteni-18-12-2026-bist-xu100-1-09-2026-12-18.png",
       "created_at": 1797623006.448177,
       "created_run": "50374236232-1",
-      "claim_run": "",
+      "claim_run": "50374236232-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797623595.021373,
+      "deployed_sha": "892c2c1ff3a2e01859a9b78535ae1ed03d93a491",
+      "claimed_at": 1797623595.0243616
     }
   ]
 }
