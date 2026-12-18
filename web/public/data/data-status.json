@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T20:45:03+03:00",
+  "generated_at": "2026-12-18T20:54:42+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2026-12-18T17:44:58+00:00",
       "fetched_at": "2026-12-18T17:44:58+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 26 saat)"
+      "detail": "0.2 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2026-12-18T20:44:38+03:00",
       "fetched_at": "2026-12-18T20:44:38+03:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 26 saat)"
+      "detail": "0.2 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,7 +29,7 @@
       "as_of": "2026-12-18T20:44:38+03:00",
       "fetched_at": "2026-12-18T20:44:38+03:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 26 saat)"
+      "detail": "0.2 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-17T20:01:34+00:00",
       "fetched_at": "2026-12-17T20:01:34+00:00",
       "status": "fresh",
-      "detail": "21.7 saat önce (sınır 120 saat)"
+      "detail": "21.9 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-17T20:42:43+00:00",
       "fetched_at": "2026-12-17T20:42:43+00:00",
       "status": "stale",
-      "detail": "21.0 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 252 saat önce (sınır 240 saat)"
+      "detail": "21.2 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 253 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-17",
       "fetched_at": "2026-12-17T20:50:44+00:00",
       "status": "fresh",
-      "detail": "20.9 saat önce (sınır 52 saat); 626 hisseden 112'inde bildirim, 103 işlendi, 0 bekliyor"
+      "detail": "21.1 saat önce (sınır 52 saat); 626 hisseden 112'inde bildirim, 103 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,17 +79,17 @@
       "as_of": "2026-12-17",
       "fetched_at": "2026-12-17T20:50:49+00:00",
       "status": "fresh",
-      "detail": "20.9 saat önce (sınır 52 saat); 626 hisseden 109'inde bildirim, 432 işlendi, 396 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "21.1 saat önce (sınır 52 saat); 626 hisseden 109'inde bildirim, 432 işlendi, 396 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
       "label": "Makro göstergeler",
       "source": "TCMB (faiz sayfası, döviz XML, EVDS)",
       "source_url": "https://www.tcmb.gov.tr",
-      "as_of": "2026-12-16T21:25:24+00:00",
-      "fetched_at": "2026-12-16T21:25:24+00:00",
-      "status": "stale",
-      "detail": "44.3 saat önce (sınır 52 saat); 4 gösterge; EVDS sorunları: TP.FG.J0 (12 ay önceki gözlem yok: TP.FG.J0)"
+      "as_of": "2026-12-18T17:54:24+00:00",
+      "fetched_at": "2026-12-18T17:54:24+00:00",
+      "status": "fresh",
+      "detail": "0.0 saat önce (sınır 52 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
