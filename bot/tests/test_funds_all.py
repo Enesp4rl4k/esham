@@ -256,3 +256,25 @@ def test_health_flags_a_stuck_rotation_even_when_list_is_fresh():
     assert by["Fon verisi (universe-funds.json) tazeliği"].ok and not by["Fon ayrıntı dosyaları (dönen) tazeliği"].ok
     assert oldest_fund_detail([{"detail": False, "detail_at": None}, {"code": "x"}]) is None
     assert oldest_fund_detail([{"detail": True, "detail_at": "2026-12-01T00:00:00+00:00"}, {"detail": True, "detail_at": "2026-12-03T00:00:00+00:00"}]) == datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+
+def _detail_ats(tmp_path):
+    return sorted(r["detail_at"] for r in universe(tmp_path)["funds"] if r.get("detail"))
+
+
+def test_catchup_doubles_per_run_limit_only_when_oldest_detail_is_over_a_week_old(tmp_path, capsys):
+    run(tmp_path, FakeTefas(), top_n=6, limit=6)  # 6 fonun ayrıntısı NOW'da
+    t0 = _detail_ats(tmp_path)[0]
+    run(tmp_path, FakeTefas(), now=NOW + timedelta(days=5), top_n=6, limit=2)  # 120 sa: normal sınır
+    assert sum(1 for a in _detail_ats(tmp_path) if a != t0) == 2
+    assert "yakalama" not in capsys.readouterr().out
+    run(tmp_path, FakeTefas(), now=NOW + timedelta(days=8), top_n=6, limit=2)  # en yaşlı 192 sa > 168: sınır 2 → 4
+    assert "yakalama" in capsys.readouterr().out
+    assert P.last_report.catchup and len(P.last_report.refreshed) == 4
+
+
+def test_budget_shortfall_is_a_visible_workflow_warning(tmp_path, capsys):
+    run(tmp_path, FakeTefas(), top_n=6, limit=6, budget_seconds=1e-9)  # bütçe baştan bitti → hiçbir ayrıntı yenilenmez
+    out = capsys.readouterr().out
+    assert "::warning title=Fon ayrıntı yenilemesi eksik kaldı::" in out
+    assert len(P.last_report.refreshed) == 0

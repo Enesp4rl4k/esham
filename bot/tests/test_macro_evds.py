@@ -2,7 +2,7 @@
 import json
 import logging
 import traceback
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -307,3 +307,74 @@ def test_evds_issue_with_key_is_a_workflow_warning_line(monkeypatch, tmp_path, c
                  evds_fetch=lambda s, a, b, k: (_ for _ in ()).throw(EV.EvdsError(f"EVDS HTTP 500: {s}")))
     out = capsys.readouterr().out
     assert "::warning title=EVDS göstergesi alınamadı (cpi_yoy)::" in out and SECRET not in out
+
+
+# ---- kaçan/gecikmiş cron: yakalama + toplam başarısızlığın görünür olması ------------------------------------------------
+
+def _boom(url, **k):
+    raise requests.ConnectionError("x")
+
+
+class _NoFx:
+    def rate_on_or_before(self, d):
+        raise pm.FxUnavailable(d)
+
+
+def _good_run(tmp_path):
+    assert pm.run_macro(data_dir=tmp_path, today=TODAY, get=_policy_get, fx=_Fx_today()) == 1
+    return json.loads((tmp_path / pm.OUT_FILE).read_text(encoding="utf-8"))
+
+
+def test_total_failure_with_previous_file_records_failed_attempt_and_keeps_old_values_stale(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv(EV.ENV_KEY, raising=False)
+    good = _good_run(tmp_path)
+    assert good["lastAttemptOk"] is True
+    assert pm.run_macro(data_dir=tmp_path, today=TODAY, get=_boom, fx=_NoFx()) == 2  # 2 = başarısız deneme dosyaya yazıldı
+    doc = json.loads((tmp_path / pm.OUT_FILE).read_text(encoding="utf-8"))
+    assert doc["fetchedAt"] == good["fetchedAt"] and doc["updatedAt"] == good["updatedAt"]  # son BAŞARILI çekiliş korunur
+    assert doc["lastAttemptOk"] is False and doc["lastAttemptAt"] >= good["fetchedAt"]
+    assert doc["indicators"] and all(i["stale"] for i in doc["indicators"])
+    assert "::error title=Makro göstergeler yenilenemedi::" in capsys.readouterr().out
+    now = datetime.fromisoformat(doc["lastAttemptAt"])
+    s = {x.id: x for x in freshness._kap_event_sections(now, tmp_path)}["macro_indicators"]
+    assert s.status == "stale" and "SON DENEME BAŞARISIZ" in s.detail
+
+
+def test_last_expected_run_skips_weekends():
+    utc = timezone.utc
+    assert pm.last_expected_run(datetime(2026, 12, 18, 12, 49, tzinfo=utc)) == datetime(2026, 12, 17, 12, 50, tzinfo=utc)
+    assert pm.last_expected_run(datetime(2026, 12, 18, 14, 0, tzinfo=utc)) == datetime(2026, 12, 18, 12, 50, tzinfo=utc)
+    assert pm.last_expected_run(datetime(2026, 12, 20, 9, 0, tzinfo=utc)) == datetime(2026, 12, 18, 12, 50, tzinfo=utc)  # pazar
+
+
+def test_catch_up_runs_when_todays_macro_run_never_happened_and_is_quiet_otherwise(tmp_path, monkeypatch):
+    monkeypatch.delenv(EV.ENV_KEY, raising=False)
+    utc = timezone.utc
+    doc = _good_run(tmp_path)
+    fetched = datetime.fromisoformat(doc["fetchedAt"])  # gerçek şimdi
+    # son beklenen koşudan SONRA başarılı çekiliş var → gerek yok
+    assert pm.catch_up_due(fetched + timedelta(minutes=5), tmp_path) is False
+    # ertesi iş günü 12:50'yi geçti, bugünkü çekiliş yok (cron gecikti/kaçtı) → yakalama gerekir
+    later = fetched.replace(hour=12, minute=55) + timedelta(days=1)
+    while later.weekday() > 4:
+        later += timedelta(days=1)
+    assert pm.catch_up_due(later, tmp_path) is True
+    # başarısız deneme az önce yapıldıysa sık çalışan iş her turda yeniden denemez; 3 saat sonra yine dener
+    d = json.loads((tmp_path / pm.OUT_FILE).read_text(encoding="utf-8"))
+    d.update(lastAttemptAt=later.isoformat(), lastAttemptOk=False)
+    (tmp_path / pm.OUT_FILE).write_text(json.dumps(d), encoding="utf-8")
+    assert pm.catch_up_due(later + timedelta(minutes=30), tmp_path) is False
+    assert pm.catch_up_due(later + timedelta(hours=3, minutes=1), tmp_path) is True
+    # dosya hiç yoksa gerekir
+    assert pm.catch_up_due(later, tmp_path / "yok") is True
+
+
+def test_run_macro_if_due_executes_macro_only_when_due(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv(EV.ENV_KEY, raising=False)
+    calls = []
+    monkeypatch.setattr(pm, "run_macro", lambda **kw: calls.append(kw) or 1)
+    now = datetime(2026, 12, 18, 14, 0, tzinfo=timezone.utc)
+    assert pm.run_macro_if_due(now=now, data_dir=tmp_path) == 1 and len(calls) == 1  # dosya yok → çalışır
+    assert "::notice title=Makro yakalama::" in capsys.readouterr().out
+    (tmp_path / pm.OUT_FILE).write_text(json.dumps({"fetchedAt": "2026-12-18T13:00:00+00:00", "indicators": []}), encoding="utf-8")
+    assert pm.run_macro_if_due(now=now, data_dir=tmp_path) is None and len(calls) == 1  # 12:50'den sonra çekilmiş → gerek yok

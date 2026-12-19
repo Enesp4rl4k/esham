@@ -111,6 +111,9 @@ export interface MacroDoc {
   evdsEnabled: boolean;
   evdsIssues?: { id: string; series?: string; reason?: string }[];
   attribution: string;
+  /** Bot son çekiliş denemesini yazar; ``lastAttemptOk === false`` ise tüm kaynaklar düştü ve gösterilenler son başarılı çekilişten. */
+  lastAttemptAt?: string;
+  lastAttemptOk?: boolean;
 }
 
 function readJson(name: string): unknown {

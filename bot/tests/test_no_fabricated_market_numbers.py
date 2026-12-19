@@ -252,7 +252,7 @@ def test_portwatch_module_has_no_hardcoded_counts():
 # ---- repodaki yayınlanmış veri dosyaları: uydurma sayı yok, her dosya tarihli ----------------
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "web" / "public" / "data"
-TIMESTAMP_KEYS = ("updated_at", "updatedAt", "generated_at")
+TIMESTAMP_KEYS = ("updated_at", "updatedAt", "generated_at", "lastAttemptAt")  # lastAttemptAt: ipo-scan.json tarama damgası
 
 
 def _top_level_data_files():

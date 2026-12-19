@@ -64,8 +64,19 @@ def _cmd_news_stream(args: argparse.Namespace) -> None:
     )
     if args.once:
         stream.check_once(max_publish=args.max_publish)
+        _macro_catch_up()
     else:
         stream.run()
+
+
+def _macro_catch_up() -> None:
+    """Sık çalışan haber taramasında: bugünkü makro koşusu (cron gecikti/kaçtı) yapılmadıysa şimdi yap. Haber turunu asla bozmaz."""
+    try:
+        from .jobs.publish_macro import run_macro_if_due
+
+        run_macro_if_due()
+    except Exception as exc:  # noqa: BLE001 — yakalama başarısız olsa da haber turu başarılı sayılır; sebep görünür kalır
+        print(f"::warning title=Makro yakalama başarısız::{type(exc).__name__}: {exc}")
 
 
 def _cmd_analyze_ipo(args: argparse.Namespace) -> None:
@@ -359,8 +370,11 @@ def _cmd_kap_events(args: argparse.Namespace) -> None:
 def _cmd_macro(args: argparse.Namespace) -> None:
     from .jobs.publish_macro import run_macro
 
-    if run_macro() == 0:
+    rc = run_macro()
+    if rc == 0:  # dosya hiç yazılamadı (önceki değer de yok)
         sys.exit(1)
+    # rc == 2: tüm kaynaklar düştü; önceki değerler "eski" + "son deneme başarısız" ile yazıldı. Çıkış 0 KALIR ki dosya commit'lenip
+    # yayınlansın (aksi halde site sessizce eski kalırdı); koşuda ::error açıklaması, data-status uyarısı ve sağlık denetimi görünür kılar.
 
 
 def _cmd_bist_companies(args: argparse.Namespace) -> None:
