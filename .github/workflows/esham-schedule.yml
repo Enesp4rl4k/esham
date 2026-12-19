@@ -352,3 +352,9 @@ jobs:
         run: |
           echo "::error title=Kapıdan geçemeyen rapor::${{ steps.gate.outputs.excluded }} rapor web testlerinden geçmedi ve yayınlanmadı (ayrıntı: 'Yayın kapısı' adımı, bot/state/esham_state.json → last_gate_failure). Diğer raporlar yayınlandı."
           exit 1
+
+      # Makro/fon koşusu veri üretemediyse ya da dosya beklenen sıklıktan eskiyse koşu aynı gün KIRMIZI olur.
+      - name: Makro/fon tazelik kapısı
+        if: always() && (github.event.schedule == '50 12 * * 1-5' || github.event.schedule == '30 16 * * 1-5' || github.event.inputs.command == 'macro' || github.event.inputs.command == 'funds')
+        working-directory: bot
+        run: python -m esham.jobs.health --offline
