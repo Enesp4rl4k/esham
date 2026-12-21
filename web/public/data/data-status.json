@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T01:53:19+03:00",
+  "generated_at": "2026-12-22T02:17:37+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2026-12-21T22:16:32+00:00",
       "fetched_at": "2026-12-21T22:16:32+00:00",
       "status": "fresh",
-      "detail": "0.6 saat önce (sınır 26 saat)"
+      "detail": "1.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2026-12-22T01:16:12+03:00",
       "fetched_at": "2026-12-22T01:16:12+03:00",
       "status": "fresh",
-      "detail": "0.6 saat önce (sınır 26 saat)"
+      "detail": "1.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,7 +29,7 @@
       "as_of": "2026-12-22T01:16:12+03:00",
       "fetched_at": "2026-12-22T01:16:12+03:00",
       "status": "fresh",
-      "detail": "0.6 saat önce (sınır 26 saat)"
+      "detail": "1.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-21T22:50:39+00:00",
       "fetched_at": "2026-12-21T22:50:39+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 120 saat)"
+      "detail": "0.4 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -56,10 +56,10 @@
       "label": "TEFAS fonları",
       "source": "TEFAS (tefas.gov.tr)",
       "source_url": "https://www.tefas.gov.tr",
-      "as_of": "2026-12-18T20:44:58+00:00",
-      "fetched_at": "2026-12-18T20:44:58+00:00",
-      "status": "stale",
-      "detail": "74.1 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 309 saat önce (sınır 240 saat)"
+      "as_of": "2026-12-21T23:12:12+00:00",
+      "fetched_at": "2026-12-21T23:12:12+00:00",
+      "status": "fresh",
+      "detail": "0.1 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 154 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-17",
       "fetched_at": "2026-12-18T21:03:11+00:00",
       "status": "stale",
-      "detail": "73.8 saat önce (sınır 52 saat); 626 hisseden 112'inde bildirim, 103 işlendi, 0 bekliyor"
+      "detail": "74.2 saat önce (sınır 52 saat); 626 hisseden 112'inde bildirim, 103 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-18",
       "fetched_at": "2026-12-18T21:03:14+00:00",
       "status": "stale",
-      "detail": "73.8 saat önce (sınır 52 saat); 626 hisseden 112'inde bildirim, 464 işlendi, 358 bekliyor"
+      "detail": "74.2 saat önce (sınır 52 saat); 626 hisseden 112'inde bildirim, 464 işlendi, 358 bekliyor"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-12-21T21:18:51+00:00",
       "fetched_at": "2026-12-21T21:18:51+00:00",
       "status": "fresh",
-      "detail": "1.6 saat önce (sınır 52 saat); 5 gösterge"
+      "detail": "2.0 saat önce (sınır 52 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
