@@ -1,0 +1,22 @@
+{
+  "slug": "kuresel-makro-gorunumu-2026-12-21",
+  "title": "Küresel Makro Görünümü",
+  "category": "global",
+  "summary": "Önceki kapanışa göre: S&P 500 +%1,46 | NASDAQ +%1,92 | DAX +%1,28",
+  "publishedAt": "2026-12-21T13:38:48.401560Z",
+  "author": "Esham AI",
+  "aiGenerated": false,
+  "sources": [
+    "Yahoo Finance"
+  ],
+  "tags": [
+    "Makro",
+    "ABD",
+    "Faiz",
+    "Döviz",
+    "Altın"
+  ],
+  "body": "## Küresel Makro Görünümü\n\n| Enstrüman | Son değer | Önceki kapanışa göre | Veri zamanı |\n| --- | --- | --- | --- |\n| S&P 500 | 7.301,33 | +%1,46 | 19.12.2026 00:40 TSİ |\n| NASDAQ | 24.888,18 | +%1,92 | 19.12.2026 01:15 TSİ |\n| DAX | 25.790,11 | +%1,28 | 21.12.2026 16:23 TSİ |\n| ŞANGHAY | 3.624,26 | +%0,12 | 21.12.2026 10:00 TSİ |\n| ABD 10Y | %5,01 | +3 baz puan | 21.12.2026 16:23 TSİ |\n| EUR/USD | 1,070 | +%0,28 | 21.12.2026 16:38 TSİ |\n| USD/TRY | ₺51,44 | +%0,15 | 21.12.2026 16:38 TSİ |\n| ALTIN | $3.660 | -%0,48 | 21.12.2026 16:28 TSİ |\n| VIX | 17,35 | -%0,23 | 21.12.2026 16:23 TSİ |\n| BRENT | $88,43 | +%0,72 | 21.12.2026 16:26 TSİ |\n\n## Özet\n\nÖnceki kapanışa göre en büyük mutlak yüzde değişim: NASDAQ +%1,92.",
+  "image": "/cards/kuresel-makro-gorunumu-2026-12-21.png",
+  "schemaVersion": 2
+}
