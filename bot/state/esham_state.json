@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.7799,
+  "margin_prev_pct": 0.2924,
   "seen_market_events": {
     "news:https://investinglive.com/news/us-umich-final-december-consumer-sentiment-vs-55-7-expected": 1797863995.2546408,
     "news:https://www.sabah.com.tr/ekonomi/33-saatlik-kis-yolculugu-basladi-turistik-dogu-ekspresi-yeniden-raylarda-iste-2026-2027-bilet-ve-guzergah-takvimi-7726538": 1797863995.2546408,
@@ -5602,7 +5602,7 @@
   "daily_post_counts": {
     "2026-12-17": 14,
     "2026-12-18": 15,
-    "2026-12-21": 9
+    "2026-12-21": 10
   },
   "run_publications": [
     {
