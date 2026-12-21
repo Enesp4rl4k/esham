@@ -1,38 +1,73 @@
 {
-  "updated_at": "2026-12-18T22:43:26+03:00",
+  "updated_at": "2026-12-21T16:26:36+03:00",
   "events": [
     {
-      "time": "12:00",
-      "country": "Euro Bölgesi",
-      "event": "Current Account s.a",
+      "time": "10:00",
+      "country": "Türkiye",
+      "event": "Consumer Confidence",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "13:00",
-      "country": "Euro Bölgesi",
-      "event": "Construction Output MoM",
+      "time": "10:00",
+      "country": "Türkiye",
+      "event": "Business Confidence",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "16:30",
       "country": "ABD",
-      "event": "Current Account",
+      "event": "Chicago Fed National Activity Index",
       "importance": "Orta",
-      "forecast": "-320"
+      "forecast": ""
     },
     {
       "time": "18:00",
-      "country": "ABD",
-      "event": "Michigan Consumer Sentiment Final",
+      "country": "Euro Bölgesi",
+      "event": "Consumer Confidence Flash",
       "importance": "Orta",
-      "forecast": "55,7"
+      "forecast": "-16,6"
     },
     {
-      "time": "22:00",
+      "time": "19:30",
       "country": "ABD",
-      "event": "Baker Hughes Gas Rig Count",
+      "event": "3-Month Bill Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "6-Month Bill Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "6-Month Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "6-Month Bill Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }
