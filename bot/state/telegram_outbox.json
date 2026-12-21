@@ -2713,7 +2713,7 @@
     },
     {
       "key": "rapor:haftalik-sektor-endeksi-degisimleri-2026-12-21",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "haftalik-sektor-endeksi-degisimleri-2026-12-21",
       "kap_index": "",
@@ -2725,14 +2725,15 @@
       "image_card": "web/public/cards/haftalik-sektor-endeksi-degisimleri-2026-12-21.png",
       "created_at": 1797864528.0142167,
       "created_run": "50826107993-1",
-      "claim_run": "",
+      "claim_run": "50826107993-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797864779.066168,
+      "deployed_sha": "354e4e2d5985b19bc2b25f48bc6cd9d375d22c33",
+      "claimed_at": 1797864779.0688107
     }
   ]
 }
