@@ -2584,7 +2584,7 @@
     },
     {
       "key": "rapor:bitcoin-onceki-gunluk-kapanisa-utc-gore-3-41-44-824-2026-12-21",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bitcoin-onceki-gunluk-kapanisa-utc-gore-3-41-44-824-2026-12-21",
       "kap_index": "",
@@ -2598,18 +2598,19 @@
       "image_card": "web/public/cards/bitcoin-onceki-gunluk-kapanisa-utc-gore-3-41-44-824-2026-12-21.png",
       "created_at": 1797864035.310312,
       "created_run": "50824390236-1",
-      "claim_run": "",
+      "claim_run": "50824390236-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797864295.4343765,
+      "deployed_sha": "5a0cd4827a56ee8ccb65801fdeec81688b2c5524",
+      "claimed_at": 1797864295.4368222
     },
     {
       "key": "rapor:dax-onceki-kapanisa-gore-1-17-25-763-41-2026-12-21",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "dax-onceki-kapanisa-gore-1-17-25-763-41-2026-12-21",
       "kap_index": "",
@@ -2623,18 +2624,19 @@
       "image_card": "web/public/cards/dax-onceki-kapanisa-gore-1-17-25-763-41-2026-12-21.png",
       "created_at": 1797864036.5965464,
       "created_run": "50824390236-1",
-      "claim_run": "",
+      "claim_run": "50824390236-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797864295.4343777,
+      "deployed_sha": "5a0cd4827a56ee8ccb65801fdeec81688b2c5524",
+      "claimed_at": 1797864295.4368222
     },
     {
       "key": "rapor:bundesbank-cin-rekabeti-alman-ihracatini-onemli-olcude-yavaslatiyor-2026-12-21",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bundesbank-cin-rekabeti-alman-ihracatini-onemli-olcude-yavaslatiyor-2026-12-21",
       "kap_index": "",
@@ -2648,18 +2650,19 @@
       "image_card": "web/public/cards/bundesbank-cin-rekabeti-alman-ihracatini-onemli-olcude-yavaslatiyor-2026-12-21.png",
       "created_at": 1797864038.758828,
       "created_run": "50824390236-1",
-      "claim_run": "",
+      "claim_run": "50824390236-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797864295.4343784,
+      "deployed_sha": "5a0cd4827a56ee8ccb65801fdeec81688b2c5524",
+      "claimed_at": 1797864295.4368222
     },
     {
       "key": "rapor:openai-saskinligin-yapay-zekaya-hiz-siniri-koymaya-yardimci-olabilecegini-dusunuyor-arastirmacilar-bazi-kor-noktalar-goruyor-2026-12-21",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "openai-saskinligin-yapay-zekaya-hiz-siniri-koymaya-yardimci-olabilecegini-dusunuyor-arastirmacilar-bazi-kor-noktalar-goruyor-2026-12-21",
       "kap_index": "",
@@ -2671,18 +2674,19 @@
       "image_card": "web/public/cards/openai-saskinligin-yapay-zekaya-hiz-siniri-koymaya-yardimci-olabilecegini-dusunuyor-arastirmacilar-bazi-kor-noktalar-goruyor-2026-12-21.png",
       "created_at": 1797864040.58876,
       "created_run": "50824390236-1",
-      "claim_run": "",
+      "claim_run": "50824390236-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797864295.4343789,
+      "deployed_sha": "5a0cd4827a56ee8ccb65801fdeec81688b2c5524",
+      "claimed_at": 1797864295.4368222
     },
     {
       "key": "kap:1714462",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "cw-enerji-muhendislik-ticaret-ve-sanayi-a-s-bayi-ve-satis-noktalari-ile-2027-yili-alimlarina-iliskin-sozlesme-imzalanmasi-hakkinda-1714462-2026-12-21",
       "kap_index": "1714462",
@@ -2697,14 +2701,15 @@
       "image_card": "web/public/cards/cw-enerji-muhendislik-ticaret-ve-sanayi-a-s-bayi-ve-satis-noktalari-ile-2027-yili-alimlarina-iliskin-sozlesme-imzalanmasi-hakkinda-1714462-2026-12-21.png",
       "created_at": 1797864042.694284,
       "created_run": "50824390236-1",
-      "claim_run": "",
+      "claim_run": "50824390236-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797864295.434379,
+      "deployed_sha": "5a0cd4827a56ee8ccb65801fdeec81688b2c5524",
+      "claimed_at": 1797864295.4368222
     }
   ]
 }
