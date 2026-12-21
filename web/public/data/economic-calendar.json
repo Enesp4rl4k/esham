@@ -1,73 +1,80 @@
 {
-  "updated_at": "2026-12-21T19:58:24+03:00",
+  "updated_at": "2026-12-22T01:16:12+03:00",
   "events": [
     {
-      "time": "10:00",
-      "country": "Türkiye",
-      "event": "Consumer Confidence",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "10:00",
-      "country": "Türkiye",
-      "event": "Business Confidence",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "16:30",
+      "time": "16:15",
       "country": "ABD",
-      "event": "Chicago Fed National Activity Index",
+      "event": "ADP Employment Change Weekly",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "18:00",
-      "country": "Euro Bölgesi",
-      "event": "Consumer Confidence Flash",
+      "country": "ABD",
+      "event": "CB Consumer Confidence",
       "importance": "Orta",
-      "forecast": "-16,6"
+      "forecast": "102"
     },
     {
       "time": "19:30",
       "country": "ABD",
-      "event": "3-Month Bill Auction Allotted at High",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "3-Month Bill Auction Bid-to-Cover",
+      "event": "52-Week Bill Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "19:30",
       "country": "ABD",
-      "event": "3-Month Bill Auction Total Accepted",
+      "event": "52-Week Bill Auction Bid-to-Cover",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "19:30",
       "country": "ABD",
-      "event": "6-Month Bill Auction Allotted at High",
+      "event": "52-Week Bill Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "19:30",
+      "time": "21:00",
       "country": "ABD",
-      "event": "6-Month Bill Auction Bid-to-Cover",
+      "event": "5-Year TIPS Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "19:30",
+      "time": "21:00",
       "country": "ABD",
-      "event": "6-Month Bill Auction Total Accepted",
+      "event": "5-Year TIPS Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "5-Year TIPS Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "20-Year Bond Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "20-Year Bond Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "20-Year Bond Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }
