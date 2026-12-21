@@ -2734,6 +2734,29 @@
       "deployed_at": 1797864779.066168,
       "deployed_sha": "354e4e2d5985b19bc2b25f48bc6cd9d375d22c33",
       "claimed_at": 1797864779.0688107
+    },
+    {
+      "key": "rapor:ulastirma-sektoru-carpan-tablosu-2026-12-21",
+      "status": "pending",
+      "kind": "post",
+      "slug": "ulastirma-sektoru-carpan-tablosu-2026-12-21",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Ulaştırma çarpan tablosu yayında: medyan F/K 8,89.\nhttps://esham.pages.dev/rapor/ulastirma-sektoru-carpan-tablosu-2026-12-21 #BIST #Çarpan\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_ulastirma-sektoru-carpan-tablosu-2026-12-21.png",
+      "image_card": "web/public/cards/ulastirma-sektoru-carpan-tablosu-2026-12-21.png",
+      "created_at": 1797865612.3594537,
+      "created_run": "50829717477-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
