@@ -2785,7 +2785,7 @@
     },
     {
       "key": "rapor:bist-seans-acilisi-21-12-2026-xu100-0-54-2026-12-21",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "bist-seans-acilisi-21-12-2026-xu100-0-54-2026-12-21",
       "kap_index": "",
@@ -2797,14 +2797,15 @@
       "image_card": "web/public/cards/bist-seans-acilisi-21-12-2026-xu100-0-54-2026-12-21.png",
       "created_at": 1797872318.5730882,
       "created_run": "50852082858-1",
-      "claim_run": "",
+      "claim_run": "50852082858-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797872599.2532296,
+      "deployed_sha": "be8bac873af3d5fa56b4f792b3f2b2b33a045869",
+      "claimed_at": 1797872599.256583
     }
   ]
 }
