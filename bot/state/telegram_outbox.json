@@ -2758,6 +2758,29 @@
       "deployed_at": 1797872599.2532296,
       "deployed_sha": "be8bac873af3d5fa56b4f792b3f2b2b33a045869",
       "claimed_at": 1797872599.256583
+    },
+    {
+      "key": "text:2026-12-21:42464f639f5a663c8dd0",
+      "status": "pending",
+      "kind": "post",
+      "slug": "",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Para nereye akıyor? Kutucuk boyutu işlem hacmini, renkler ise güncel değişimi gösteriyor.\n\n#Borsa #BIST100 #Hisse #Piyasa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "text_2026-12-21_42464f639f5a663c8dd0.png",
+      "image_card": "",
+      "created_at": 1797882039.1492348,
+      "created_run": "50882893066-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": false,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
