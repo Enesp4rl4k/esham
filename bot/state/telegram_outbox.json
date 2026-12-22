@@ -2686,6 +2686,107 @@
       "deployed_at": 1797944734.424883,
       "deployed_sha": "4920b7ff95b42ab9378dd03a522c997b753d78e8",
       "claimed_at": 1797944734.4268916
+    },
+    {
+      "key": "rapor:stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22",
+      "status": "pending",
+      "kind": "event",
+      "slug": "stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Stacks, kuantum sonrası yükseltme hedefini 2027'nin ilk çeyreğine taşıyor\n\nhttps://esham.pages.dev/rapor/stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22\n#Kripto #DijitalVarlıklar\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Stacks, kuantum sonrası yükseltme hedefini 2027'nin ilk çeyreğine taşıyor"
+      ],
+      "image": "rapor_stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22.png",
+      "image_card": "web/public/cards/stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22.png",
+      "created_at": 1797947096.4024935,
+      "created_run": "51072563866-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22",
+      "status": "pending",
+      "kind": "event",
+      "slug": "dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22",
+      "kap_index": "",
+      "source_key": "",
+      "text": "DAX önceki kapanışa göre +%1,72 (25.902,50).\n\nhttps://esham.pages.dev/rapor/dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22\n#Makro #DAX #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "DAX önceki kapanışa göre +%1,72 (25.902,50)."
+      ],
+      "image": "rapor_dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22.png",
+      "image_card": "web/public/cards/dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22.png",
+      "created_at": 1797947097.9396005,
+      "created_run": "51072563866-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22",
+      "status": "pending",
+      "kind": "event",
+      "slug": "hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Hintli kar amacı gütmeyen kuruluş, rakip yapay zeka…\n\nhttps://esham.pages.dev/rapor/hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22\n#Teknoloji #YapayZeka #AI\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Hintli kar amacı gütmeyen kuruluş, rakip yapay zeka…"
+      ],
+      "image": "rapor_hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22.png",
+      "image_card": "web/public/cards/hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22.png",
+      "created_at": 1797947103.8622484,
+      "created_run": "51072563866-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1715183",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22",
+      "kap_index": "1715183",
+      "source_key": "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.:EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi:2026-12-22",
+      "text": "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi\n\nhttps://esham.pages.dev/rapor/eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22\n#EMNIS #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi",
+        "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi"
+      ],
+      "image": "kap_1715183.png",
+      "image_card": "web/public/cards/eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22.png",
+      "created_at": 1797947105.9570847,
+      "created_run": "51072563866-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
