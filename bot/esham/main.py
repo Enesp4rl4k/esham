@@ -218,16 +218,20 @@ def _cmd_viop(args: argparse.Namespace) -> None:
         )
 
     snap = src.margin_snapshot()
-    prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
-    stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
     print("\n=== VİOP Piyasa Geneli Teminat (Takasbank) ===")
-    print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
-    print(f"  Margin-call toplam: {snap.margin_call_pretty()}")
-    print(f"  Gereken teminat: {snap.required_pretty()}")
-    print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
-    print(f"  Stres: [{stress.level}] {stress.note}")
-    if snap.is_sample:
-        print("  (örnek veri — Takasbank URL tanımlı değil)")
+    if snap is None:
+        # Resmi veri yok: uydurma sayı yok, kayıtlı önceki oran değişmez.
+        print("  teminat verisi alınamadı")
+    else:
+        prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
+        stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
+        print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
+        print(f"  Margin-call toplam: {snap.margin_call_pretty()}")
+        print(f"  Gereken teminat: {snap.required_pretty()}")
+        print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
+        print(f"  Stres: [{stress.level}] {stress.note}")
+        if snap.is_sample:
+            print("  (örnek veri — Takasbank URL tanımlı değil)")
 
     if args.positions:
         account, cash, positions = load_positions_file(args.positions)
@@ -243,10 +247,14 @@ def _cmd_viop(args: argparse.Namespace) -> None:
             print(f"  {alert}")
 
     if args.publish:
+        prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
         slug = run_viop_report(
             prior_pct=prior, publish=True, publish_social=not args.no_social
         )
-        print(f"\n  Web raporu yayınlandı: /rapor/{slug}")
+        if slug:
+            print(f"\n  Web raporu yayınlandı: /rapor/{slug}")
+        else:
+            print("\n  VİOP raporu yayınlanmadı (resmi veri eksik).")
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
