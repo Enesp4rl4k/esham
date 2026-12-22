@@ -2689,7 +2689,7 @@
     },
     {
       "key": "rapor:stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22",
       "kap_index": "",
@@ -2703,18 +2703,19 @@
       "image_card": "web/public/cards/stacks-kuantum-sonrasi-yukseltme-hedefini-2027-nin-ilk-ceyregine-tasiyor-2026-12-22.png",
       "created_at": 1797947096.4024935,
       "created_run": "51072563866-1",
-      "claim_run": "",
+      "claim_run": "51072563866-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797947404.458705,
+      "deployed_sha": "1ec7453c78595579f39650f8c1ba65795dae89f0",
+      "claimed_at": 1797947404.4620883
     },
     {
       "key": "rapor:dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22",
       "kap_index": "",
@@ -2728,18 +2729,19 @@
       "image_card": "web/public/cards/dax-onceki-kapanisa-gore-1-72-25-902-50-2026-12-22.png",
       "created_at": 1797947097.9396005,
       "created_run": "51072563866-1",
-      "claim_run": "",
+      "claim_run": "51072563866-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797947404.4587064,
+      "deployed_sha": "1ec7453c78595579f39650f8c1ba65795dae89f0",
+      "claimed_at": 1797947404.4620883
     },
     {
       "key": "rapor:hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22",
       "kap_index": "",
@@ -2753,18 +2755,19 @@
       "image_card": "web/public/cards/hintli-kar-amaci-gutmeyen-kurulus-rakip-yapay-zeka-asistanlarina-izin-verilmedigi-surece-rekabet-duzenleyicisinden-muse-un-whatsapp-ta-engellenmesini-istiyor-2026-12-22.png",
       "created_at": 1797947103.8622484,
       "created_run": "51072563866-1",
-      "claim_run": "",
+      "claim_run": "51072563866-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797947404.4587069,
+      "deployed_sha": "1ec7453c78595579f39650f8c1ba65795dae89f0",
+      "claimed_at": 1797947404.4620883
     },
     {
       "key": "kap:1715183",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22",
       "kap_index": "1715183",
@@ -2779,14 +2782,15 @@
       "image_card": "web/public/cards/eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22.png",
       "created_at": 1797947105.9570847,
       "created_run": "51072563866-1",
-      "claim_run": "",
+      "claim_run": "51072563866-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797947404.4587076,
+      "deployed_sha": "1ec7453c78595579f39650f8c1ba65795dae89f0",
+      "claimed_at": 1797947404.4620883
     }
   ]
 }
