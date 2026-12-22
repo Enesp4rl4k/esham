@@ -1,11 +1,11 @@
 {
  "source": "KAP bildirim sorgusu",
  "sourceUrl": "https://www.kap.org.tr/tr/bildirim-sorgu",
- "lastAttemptAt": "2026-12-22T13:43:37+00:00",
+ "lastAttemptAt": "2026-12-22T20:06:14+00:00",
  "lastOk": true,
  "error": null,
- "lastOkAt": "2026-12-22T13:43:37+00:00",
- "rows": 782,
- "ipoNoticesSeen": 0,
- "lastIpoNoticeAt": null
+ "lastOkAt": "2026-12-22T20:06:14+00:00",
+ "rows": 979,
+ "ipoNoticesSeen": 1,
+ "lastIpoNoticeAt": "2026-12-22"
 }

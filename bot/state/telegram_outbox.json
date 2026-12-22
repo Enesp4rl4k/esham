@@ -2712,6 +2712,107 @@
       "deployed_at": null,
       "deployed_sha": "",
       "claimed_at": 1797960534.6435935
+    },
+    {
+      "key": "kap:1715376",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "bedelli-sermaye-artirimi-spk-basvurusu-ve-taslak-izahname-1715376-2026-12-22",
+      "kap_index": "1715376",
+      "source_key": "Bedelli Sermaye Artırımı SPK Başvurusu ve Taslak:Bedelli Sermaye Artırımı SPK Başvurusu ve Taslak İzahname:2026-12-22",
+      "text": "Bedelli Sermaye Artırımı SPK Başvurusu ve Taslak İzahname\n\nhttps://esham.pages.dev/rapor/bedelli-sermaye-artirimi-spk-basvurusu-ve-taslak-izahname-1715376-2026-12-22\n#ALKIM #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Bedelli Sermaye Artırımı SPK Başvurusu ve Taslak İzahname",
+        "Bedelli Sermaye Artırımı SPK Başvurusu ve Taslak İzahname"
+      ],
+      "image": "kap_1715376.png",
+      "image_card": "web/public/cards/bedelli-sermaye-artirimi-spk-basvurusu-ve-taslak-izahname-1715376-2026-12-22.png",
+      "created_at": 1797970040.5528655,
+      "created_run": "51156161492-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22",
+      "status": "pending",
+      "kind": "event",
+      "slug": "nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22",
+      "kap_index": "",
+      "source_key": "",
+      "text": "NASDAQ önceki kapanışa göre -%1,31 (24.690,02).\n\nhttps://esham.pages.dev/rapor/nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22\n#Makro #NASDAQ #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "NASDAQ önceki kapanışa göre -%1,31 (24.690,02)."
+      ],
+      "image": "rapor_nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22.png",
+      "image_card": "web/public/cards/nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22.png",
+      "created_at": 1797970043.4405894,
+      "created_run": "51156161492-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22",
+      "status": "pending",
+      "kind": "event",
+      "slug": "ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Ticaret Bakanı Bolat: Fahiş fiyat artışlarına yeltenenlere fırsat verilmeyecektir\n\nhttps://esham.pages.dev/rapor/ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22\n#Gündem #Ekonomi #Türkiye\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Ticaret Bakanı Bolat: Fahiş fiyat artışlarına yeltenenlere fırsat verilmeyecektir"
+      ],
+      "image": "rapor_ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22.png",
+      "image_card": "web/public/cards/ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22.png",
+      "created_at": 1797970045.896484,
+      "created_run": "51156161492-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22",
+      "status": "pending",
+      "kind": "event",
+      "slug": "cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Cognition, AI kodlama aracısı Devin'i iPhone ve iPad'e getiriyor\n\nhttps://esham.pages.dev/rapor/cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22\n#Teknoloji #YapayZeka #AI\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Cognition, AI kodlama aracısı Devin'i iPhone ve iPad'e getiriyor"
+      ],
+      "image": "rapor_cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22.png",
+      "image_card": "web/public/cards/cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22.png",
+      "created_at": 1797970048.6828268,
+      "created_run": "51156161492-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }

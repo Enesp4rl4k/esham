@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T18:07:31+03:00",
+  "updated_at": "2026-12-22T23:06:57+03:00",
   "events": [
     {
       "time": "16:15",
@@ -33,27 +33,6 @@
       "time": "19:30",
       "country": "ABD",
       "event": "52-Week Bill Auction Total Accepted",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "21:00",
-      "country": "ABD",
-      "event": "5-Year TIPS Auction Allotted at High",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "21:00",
-      "country": "ABD",
-      "event": "5-Year TIPS Auction Bid-to-Cover",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "21:00",
-      "country": "ABD",
-      "event": "5-Year TIPS Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     },
