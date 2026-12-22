@@ -2715,7 +2715,7 @@
     },
     {
       "key": "kap:1715376",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "bedelli-sermaye-artirimi-spk-basvurusu-ve-taslak-izahname-1715376-2026-12-22",
       "kap_index": "1715376",
@@ -2730,18 +2730,19 @@
       "image_card": "web/public/cards/bedelli-sermaye-artirimi-spk-basvurusu-ve-taslak-izahname-1715376-2026-12-22.png",
       "created_at": 1797970040.5528655,
       "created_run": "51156161492-1",
-      "claim_run": "",
+      "claim_run": "51156161492-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797970331.5116894,
+      "deployed_sha": "10cef556d647000ae089f4b7ac888e87ad620f01",
+      "claimed_at": 1797970331.514542
     },
     {
       "key": "rapor:nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22",
       "kap_index": "",
@@ -2755,18 +2756,19 @@
       "image_card": "web/public/cards/nasdaq-onceki-kapanisa-gore-1-31-24-690-02-2026-12-22.png",
       "created_at": 1797970043.4405894,
       "created_run": "51156161492-1",
-      "claim_run": "",
+      "claim_run": "51156161492-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797970331.511691,
+      "deployed_sha": "10cef556d647000ae089f4b7ac888e87ad620f01",
+      "claimed_at": 1797970331.514542
     },
     {
       "key": "rapor:ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22",
       "kap_index": "",
@@ -2780,18 +2782,19 @@
       "image_card": "web/public/cards/ticaret-bakani-bolat-fahis-fiyat-artislarina-yeltenenlere-firsat-verilmeyecektir-2026-12-22.png",
       "created_at": 1797970045.896484,
       "created_run": "51156161492-1",
-      "claim_run": "",
+      "claim_run": "51156161492-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797970331.5116916,
+      "deployed_sha": "10cef556d647000ae089f4b7ac888e87ad620f01",
+      "claimed_at": 1797970331.514542
     },
     {
       "key": "rapor:cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22",
       "kap_index": "",
@@ -2805,14 +2808,15 @@
       "image_card": "web/public/cards/cognition-ai-kodlama-aracisi-devin-i-iphone-ve-ipad-e-getiriyor-2026-12-22.png",
       "created_at": 1797970048.6828268,
       "created_run": "51156161492-1",
-      "claim_run": "",
+      "claim_run": "51156161492-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1797970331.5116918,
+      "deployed_sha": "10cef556d647000ae089f4b7ac888e87ad620f01",
+      "claimed_at": 1797970331.514542
     }
   ]
 }
