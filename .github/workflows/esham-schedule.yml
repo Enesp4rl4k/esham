@@ -4,7 +4,7 @@ name: Esham Yayın Döngüsü
 # web platformu (Cloudflare Pages) sadece içerik değiştiğinde derlenip yayınlanır.
 # Saatler UTC'dir; TR = UTC+3 (DST yok).
 #   05:30 UTC = 08:30 TR  günlük bülten
-#   04:40 UTC = 08:40 TR  e-posta bülteni (SMTP)
+#   (e-posta bülteni ayrı cron değil: 05:30 günlük bülten koşusunun sonunda gönderilir)
 #   05:45 UTC = 08:45 TR  küresel makro raporu
 #   06:30 UTC = 09:30 TR  VİOP açılış
 #   07:00 UTC = 10:00 TR  BIST açılış
@@ -20,7 +20,6 @@ name: Esham Yayın Döngüsü
 on:
   schedule:
     - cron: "30 5 * * 1-5"    # günlük bülten          08:30 TR
-    - cron: "40 5 * * 1-5"    # e-posta bülteni (SMTP) 08:40 TR
     - cron: "45 5 * * 1-5"    # küresel makro raporu    08:45 TR
     - cron: "30 6 * * 1-5"    # VİOP açılış             09:30 TR
     - cron: "20 7 * * 1-5"    # BIST açılış (ilk seans verisi, ~15 dk gecikmeli kaynak) 10:20 TR
@@ -153,7 +152,6 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in
             "30 5 * * 1-5")              CMD="morning-report" ;;
-            "40 5 * * 1-5")              CMD="newsletter" ;;
             "45 5 * * 1-5")              CMD="global-report" ;;
             "30 6 * * 1-5")              CMD="viop --publish" ;;
             "20 7 * * 1-5")              CMD="opening" ;;
@@ -194,6 +192,13 @@ jobs:
           esac
           echo "Çalıştırılıyor: $CMD"
           python -m esham.main $CMD
+          # E-posta bülteni sabah raporuyla AYNI koşuda: ayrı cron'u geciken koşular kuyruğunda iptal ediliyordu
+          # (16-22 Aralık 2026: 5 günün 4'ünde hiç çalışmadı). Bülten hatası raporun yayınını durdurmaz, görünür uyarı verir.
+          if [ "${{ github.event.schedule }}" = "30 5 * * 1-5" ]; then
+            if ! python -m esham.main newsletter; then
+              echo "::warning title=E-posta bülteni gönderilemedi::newsletter komutu hata verdi; sabah raporu yayını sürüyor"
+            fi
+          fi
 
       - name: KAP önbelleği (kaydet)
         if: always() && (github.event.schedule == '45 15 * * 1-5' || github.event.schedule == '50 16 * * 1-5' || github.event.inputs.command == 'stocks' || github.event.inputs.command == 'kap-events')
