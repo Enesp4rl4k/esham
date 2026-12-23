@@ -259,6 +259,8 @@ export interface SectionMeta {
   fetchedAt: string | null;
   stale: boolean;
   status: "fresh" | "stale" | "missing";
+  /** Tarihi bilinmeyen satır sayısı (eski yayında alan yok). */
+  undatedCount?: number;
 }
 
 const NO_DATA = "Veri yok";
@@ -302,7 +304,10 @@ function SectionStamps({ sections }: { sections?: Record<string, SectionMeta> })
               <tr key={key}>
                 <td className="py-1 pr-4">{m.label}</td>
                 <td className="py-1 pr-4">{m.asOf ?? "—"}</td>
-                <td className="py-1 pr-4">{STATUS_LABEL[m.status] ?? m.status}</td>
+                <td className="py-1 pr-4">
+                  {STATUS_LABEL[m.status] ?? m.status}
+                  {m.undatedCount ? ` · ${m.undatedCount} satırda tarih bilinmiyor` : ""}
+                </td>
                 <td className="py-1 pr-4">
                   <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
                     {m.source}

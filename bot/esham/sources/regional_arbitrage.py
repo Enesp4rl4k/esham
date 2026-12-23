@@ -228,7 +228,7 @@ class RegionalArbitrageScanner:
             )
 
         return RegionalArbitrageReport(
-            tarih=tarih_str,
+            tarih=tarih_str if raw_trades else "",  # bülten yoksa sorgulanan gün veri tarihi diye yazılmaz
             urun_filtresi=urun,
             taranan_islem_sayisi=len(raw_trades),
             bolgesel_fiyatlar=bolgesel_list[:15],

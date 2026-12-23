@@ -191,7 +191,7 @@ def _cmd_arbitrage(args: argparse.Namespace) -> None:
     scanner = RegionalArbitrageScanner()
     rep = scanner.scan(urun=args.product, nakliye_maliyeti_tl_kg=args.freight)
     print(f"\n=== TÜRİB Lisanslı Depolar Arası Fiyat Farkı Taraması ===")
-    print(f"  Tarih: {rep.tarih} | Ürün: {rep.urun_filtresi} | Taranan İşlem: {rep.taranan_islem_sayisi}")
+    print(f"  Tarih: {rep.tarih or 'veri tarihi bilinmiyor'} | Ürün: {rep.urun_filtresi} | Taranan İşlem: {rep.taranan_islem_sayisi}")
     print(f"  Genel Durum: {rep.genel_degerlendirme}")
     if rep.en_iyi_firsatlar:
         print("\n--- Depo Çiftleri (nakliye sonrası farka göre sıralı) ---")

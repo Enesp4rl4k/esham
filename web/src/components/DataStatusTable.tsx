@@ -17,6 +17,13 @@ interface StatusDoc {
   sections: StatusRow[];
 }
 
+/** Alınma zamanı veri tarihi diye sunulmaz. */
+function dataDate(s: StatusRow): string {
+  if (s.as_of) return s.as_of.slice(0, 10);
+  if (!s.fetched_at) return "—";
+  return `Veri tarihi bilinmiyor · alınma zamanı: ${new Date(s.fetched_at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}`;
+}
+
 const LABEL: Record<StatusRow["status"], string> = { fresh: "güncel", stale: "güncel değil", missing: "veri yok" };
 
 async function load(): Promise<StatusDoc | null> {
@@ -55,7 +62,7 @@ export async function DataStatusTable() {
             {doc.sections.map((s) => (
               <tr key={s.id}>
                 <td className="px-3 py-2 font-medium text-white">{s.label}</td>
-                <td className="px-3 py-2">{s.as_of ? s.as_of.slice(0, 10) : "—"}</td>
+                <td className="px-3 py-2">{dataDate(s)}</td>
                 <td className="px-3 py-2">
                   {LABEL[s.status] ?? s.status}
                   {s.detail ? <span className="block text-xs text-zinc-400">{s.detail}</span> : null}
