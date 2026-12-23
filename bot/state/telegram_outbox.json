@@ -2,30 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "key": "text:2026-12-09:0613785032b783b39500",
-      "status": "skipped",
-      "kind": "post",
-      "slug": "",
-      "kap_index": "",
-      "source_key": "",
-      "text": "Para nereye akıyor? Kutucuk boyutu işlem hacmini, renkler ise güncel değişimi gösteriyor.\n\n#Borsa #BIST100 #Hisse #Piyasa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "verbatim": [],
-      "image": "text_2026-12-09_0613785032b783b39500.png",
-      "image_card": "",
-      "created_at": 1796779546.106469,
-      "created_run": "48204661409-1",
-      "claim_run": "48204661409-1",
-      "attempts": 0,
-      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
-      "sent_at": null,
-      "message_id": "",
-      "needs_deploy": false,
-      "deployed_at": null,
-      "deployed_sha": "",
-      "claimed_at": 1796779725.7051609
-    },
-    {
       "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-09",
       "status": "skipped",
       "kind": "post",
@@ -2844,7 +2820,7 @@
     },
     {
       "key": "rapor:bist-kuresel-piyasalar-sabah-raporu-2026-12-23",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "bist-kuresel-piyasalar-sabah-raporu-2026-12-23",
       "kap_index": "",
@@ -2856,14 +2832,15 @@
       "image_card": "web/public/cards/bist-kuresel-piyasalar-sabah-raporu-2026-12-23.png",
       "created_at": 1798029396.3352468,
       "created_run": "51333684899-1",
-      "claim_run": "",
+      "claim_run": "51333684899-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798030057.4141953,
+      "deployed_sha": "d506b68adf738ea55afd4c130fb32c972f1dc977",
+      "claimed_at": 1798030057.4165154
     }
   ]
 }
