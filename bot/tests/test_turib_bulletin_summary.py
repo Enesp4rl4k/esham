@@ -1,0 +1,69 @@
+"""Bülten özeti: sıfır toplam "veri yok"tur; son iyi özet kendi tarihiyle taşınır (ağ yok)."""
+from datetime import date
+
+import pytest
+
+from esham.publishing import turib_data
+from esham.sources.turib import TuribIndexValue, TuribProductPrice, TuribSnapshot, TuribSource
+
+ZERO = {"totalVolumeTon": 0.0, "totalVolumeTonStr": "0,0 Ton", "totalValueTl": 0, "totalValueTlStr": "0 ₺", "asOf": None}
+
+
+def _product(day: str) -> TuribProductPrice:
+    return TuribProductPrice("MISIR", 10.0, 10.0, 0.0, 5000.0, 50000.0, 10.0, 10.0, day)
+
+
+def _index(day: str) -> TuribIndexValue:
+    return TuribIndexValue("TRBARP", "x", 1.0, 0.0, 1.0, 1.0, 1.0, day)
+
+
+@pytest.fixture
+def run(monkeypatch):
+    """generate_turib_market_data: TÜRİB taklit, diğer kaynaklar ağ engeli yüzünden boş."""
+    monkeypatch.setattr(turib_data, "_today", lambda: date(2026, 1, 8))
+
+    def _run(products, previous, indices=()):
+        snap = TuribSnapshot(
+            date="2026-01-08", products=products, indices=list(indices),
+            total_volume_tons=sum(p.volume_kg for p in products) / 1000.0,
+            total_volume_tl=sum(p.volume_tl for p in products),
+        )
+        monkeypatch.setattr(TuribSource, "snapshot", lambda self: snap)
+        for name in ("TmoSource", "RealReturnsCalculator", "StorageStrategyBacktester",
+                     "RegionalArbitrageScanner", "AgriBistAnalyzer"):
+            monkeypatch.setattr(turib_data, name, _boom)
+        monkeypatch.setattr("esham.sources.tanker_freight.TankerFreightSource", _boom)
+        monkeypatch.setattr("esham.sources.portwatch.PortWatchSource", _boom)
+        return turib_data.generate_turib_market_data(previous=previous)
+
+    return _run
+
+
+def _boom(*_a, **_k):
+    raise RuntimeError("kaynak yok")
+
+
+def test_zero_summary_is_replaced_by_last_good_with_its_own_date_like_the_rows(run):
+    good = run([_product("2026-01-05")], None)
+    out = run([], good)
+    assert out["bulletinSummary"]["totalVolumeTon"] == 5.0
+    assert out["bulletinSummary"]["asOf"] == "2026-01-05" and out["bulletinSummary"]["stale"] is True
+    assert out["spotCommodities"][0]["asOf"] == out["bulletinSummary"]["asOf"]
+    again = run([], out)  # taşınanı taşımak tarihi ilerletmez
+    assert again["bulletinSummary"]["asOf"] == "2026-01-05"
+
+
+@pytest.mark.parametrize("previous", [None, {"date": "2026-01-07", "bulletinSummary": ZERO}])
+def test_without_a_last_good_value_no_zero_is_published(run, previous):
+    assert run([], previous)["bulletinSummary"] == {}
+
+
+def test_fresh_data_ends_the_carry(run):
+    carried = run([], run([_product("2026-01-05")], None))
+    out = run([_product("2026-01-08")], carried)
+    assert out["bulletinSummary"]["asOf"] == "2026-01-08" and "stale" not in out["bulletinSummary"]
+
+
+def test_summary_date_comes_from_products_not_from_a_quiet_index(run):
+    out = run([_product("2026-01-08")], None, indices=[_index("2026-01-01")])
+    assert out["bulletinSummary"]["asOf"] == "2026-01-08"

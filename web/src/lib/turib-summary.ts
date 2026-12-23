@@ -1,0 +1,23 @@
+/**
+ * /tarim-emtia üst kutusu ("Toplam Günlük Hacim" / "İşlem Tutarı"). Sıfır ya da boş toplam "Veri yok"tur
+ * (canlı seri alınamayınca toplam 0 çıkar); taşınan değer kendi veri tarihiyle gösterilir.
+ */
+export type BulletinSummary = {
+  totalVolumeTon?: number;
+  totalVolumeTonStr?: string;
+  totalValueTl?: number;
+  totalValueTlStr?: string;
+  asOf?: string | null;
+  stale?: boolean;
+};
+
+export function bulletinSummaryView(s: BulletinSummary | undefined): { volume: string; value: string; dateNote: string | null } {
+  if (!s || !((s.totalVolumeTon ?? 0) > 0 && (s.totalValueTl ?? 0) > 0)) {
+    return { volume: "Veri yok", value: "Veri yok", dateNote: null };
+  }
+  return {
+    volume: s.totalVolumeTonStr || "Veri yok",
+    value: s.totalValueTlStr || "Veri yok",
+    dateNote: s.asOf ? `Veri tarihi: ${s.asOf}${s.stale ? " · güncel değil (son geçerli değer)" : ""}` : null,
+  };
+}

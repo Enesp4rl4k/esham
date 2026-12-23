@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { bulletinSummaryView } from "./turib-summary.ts";
+
+const good = { totalVolumeTon: 10, totalVolumeTonStr: "10,0 Ton", totalValueTl: 100, totalValueTlStr: "100 ₺", asOf: "2026-01-05" };
+
+test("sıfır ya da boş özet sıfır diye değil 'Veri yok' diye gösterilir", () => {
+  const zero = { totalVolumeTon: 0, totalVolumeTonStr: "0,0 Ton", totalValueTl: 0, totalValueTlStr: "0 ₺", asOf: null };
+  for (const s of [zero, {}, undefined]) {
+    assert.deepEqual(bulletinSummaryView(s), { volume: "Veri yok", value: "Veri yok", dateNote: null });
+  }
+});
+
+test("özet kendi veri tarihiyle gösterilir; taşınan değer 'güncel değil' der", () => {
+  assert.deepEqual(bulletinSummaryView(good), { volume: "10,0 Ton", value: "100 ₺", dateNote: "Veri tarihi: 2026-01-05" });
+  assert.equal(bulletinSummaryView({ ...good, stale: true }).dateNote, "Veri tarihi: 2026-01-05 · güncel değil (son geçerli değer)");
+});

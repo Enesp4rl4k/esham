@@ -116,6 +116,12 @@ def _carry_entries(old: list[Any], previous: dict[str, Any]) -> list[dict[str, A
     return carried
 
 
+def _has_volume(summary: Any) -> bool:
+    """Bülten özetinde gerçek bir işlem toplamı var mı. Sıfır toplam "değer yok" demektir: canlı seri
+    alınamayınca toplam 0 çıkar ve bu, gerçekten işlemsiz bir günden ayırt edilemez."""
+    return isinstance(summary, dict) and all((summary.get(k) or 0) > 0 for k in ("totalVolumeTon", "totalValueTl"))
+
+
 def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, section: str) -> None:
     """Bölüm bu turda boş çıktıysa son iyi bölümü özgün tarihiyle (`asOf`) ve `stale: true` ile taşır.
 
@@ -124,6 +130,8 @@ def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, sectio
     old = previous.get(section) if previous else None
     if data.get(section) or not old or previous is None:
         return
+    if section == "bulletinSummary" and not _has_volume(old):
+        return  # eski yayındaki sıfırlı özet "son iyi değer" değildir
     if isinstance(old, list):
         carried = _carry_entries(old, previous)
         data[section].extend(carried)
@@ -217,16 +225,19 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "volumeTlStr": f"{prod.volume_tl:,.0f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
             })
 
-        # Bülten Özeti
-        data["bulletinSummary"] = {
+        # Bülten Özeti: toplam yoksa bölüm boş kalır (aşağıda son iyi özet kendi tarihiyle taşınır).
+        summary = {
             "totalVolumeTon": snap.total_volume_tons,
             "totalVolumeTonStr": f"{snap.total_volume_tons:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
             "totalValueTl": snap.total_volume_tl,
             "totalValueTlStr": f"{snap.total_volume_tl:,.0f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
-            "asOf": min((e.date for e in [*snap.indices, *snap.products] if e.date), default=None),
+            # Toplam yalnız ürünlerden hesaplanır; işlem görmemiş bir endeksin eski tarihi özete yazılmaz.
+            "asOf": min((p.date for p in snap.products if p.date), default=None),
             "hububatIndex": snap.hububat_index.price if snap.hububat_index else None,
             "summaryText": snap.summary_text,
         }
+        if _has_volume(summary):
+            data["bulletinSummary"] = summary
     except Exception as exc:
         log.warning("TuribData: TÜRİB snapshot derlenirken hata: %s", exc)
 

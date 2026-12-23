@@ -24,6 +24,7 @@ import {
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
+import { bulletinSummaryView } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
   updatedAt?: string;
@@ -110,6 +111,8 @@ export interface TuribMarketDataset {
     totalValueTlStr?: string;
     hububatIndex?: number;
     summaryText?: string;
+    asOf?: string | null;
+    stale?: boolean;
   };
   tmoComparison: Array<{
     commodity: string;
@@ -375,6 +378,8 @@ export function TuribMarketClient({
         o.expensiveCity.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"))
   );
 
+  const summary = bulletinSummaryView(dataset.bulletinSummary);
+
   return (
     <div className="space-y-12">
       {/* ── Top Bar: Actions & Summary ── */}
@@ -464,7 +469,7 @@ export function TuribMarketClient({
               Toplam Günlük Hacim
             </p>
             <p className="text-lg md:text-xl font-bold mt-1" style={{ color: "var(--text-primary)" }}>
-              {dataset.bulletinSummary?.totalVolumeTonStr || NO_DATA}
+              {summary.volume}
             </p>
           </div>
           <div>
@@ -472,9 +477,14 @@ export function TuribMarketClient({
               İşlem Tutarı
             </p>
             <p className="text-lg md:text-xl font-bold mt-1" style={{ color: "var(--accent)" }}>
-              {dataset.bulletinSummary?.totalValueTlStr || NO_DATA}
+              {summary.value}
             </p>
           </div>
+          {summary.dateNote && (
+            <p className="col-span-2 text-xs" style={{ color: "var(--text-muted)" }}>
+              {summary.dateNote}
+            </p>
+          )}
         </div>
       </div>
 
