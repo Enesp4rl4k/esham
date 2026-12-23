@@ -14,9 +14,9 @@ from typing import Any
 from ..config import PROJECT_ROOT, get_logger
 from ..freshness import build_section_meta
 from ..sources.turib import VARSAYILAN_URUNLER, TuribSource
-from ..sources.tmo import TmoSource
+from ..sources.tmo import TmoSource, fark_cumlesi
 from ..sources.real_returns import RealReturnsCalculator
-from ..sources.storage_backtest import StorageStrategyBacktester
+from ..sources.storage_backtest import StorageStrategyBacktester, en_cok_gecen_vade, ozet_cumlesi
 from ..sources.regional_arbitrage import RegionalArbitrageScanner
 from ..sources.agri_bist import AgriBistAnalyzer
 
@@ -147,6 +147,26 @@ def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, sectio
             data[section] = {}
             data[section].update({**old, "asOf": as_of, "stale": True})
             log.warning("TuribData: bölüm canlı veri yok; son yayın bölümü taşındı.")
+
+
+def _rewrite_carried_texts(data: dict[str, Any]) -> None:
+    """Taşınan girdilerin eski yayından gelen cümleleri, kendi sayılarından yeniden yazılır."""
+    for e in data["tmoComparison"]:
+        price, base = e.get("turibFreePrice"), e.get("tmoPurchasePrice")
+        if e.get("stale") and price and base:
+            e["commentary"] = fark_cumlesi(price, base, e.get("year"), e["asOf"])
+    bt = data["storageBacktest"]
+    if bt.get("stale"):
+        keys = ("testedSeasonsCount", "annualInterestPct", "winRate3mPct", "winRate6mPct", "winRate9mPct",
+                "avgNetReturn6mPct")
+        if all(bt.get(k) is not None for k in keys):
+            n, rate, p3, p6, p9, avg = (bt[k] for k in keys)
+            wins = [round(p * n / 100) for p in (p3, p6, p9)]
+            bt["bestStrategy"] = en_cok_gecen_vade(n, *wins)
+            bt["strategicAdvice"] = ozet_cumlesi(n, rate, *wins, avg)
+        else:
+            bt.pop("bestStrategy", None)
+            bt.pop("strategicAdvice", None)
 
 
 def _collect_straits(previous: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -323,7 +343,7 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "strategies": strats,
             })
         data["storageBacktest"] = {
-            "asOf": date_str,  # hesaplama tarihi (TÜRİB tarihsel serisinin çekildiği gün)
+            "asOf": bt_rep.seri_son_tarih or None,  # fiyat serisinin son işlem günü, hesaplama günü değil
             "productGroup": bt_rep.urun_grubu,
             "testedSeasonsCount": bt_rep.test_edilen_sezon_sayisi,
             "annualInterestPct": bt_rep.yillik_faiz_pct,
@@ -364,6 +384,7 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
             data["regionalArbitrage"] = {
                 "date": arb_rep.tarih,
                 "totalScannedTrades": arb_rep.taranan_islem_sayisi,
+                "scannedDepots": arb_rep.taranan_depo_sayisi,
                 "evaluation": arb_rep.genel_degerlendirme,
                 "opportunities": best_spreads,
             }
@@ -371,6 +392,7 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
         log.warning("TuribData: Bölgesel arbitraj derlenirken hata: %s", exc)
 
     # 5. Agri-BIST Çapraz Piyasa Hisseleri
+    xgida_only: dict[str, Any] = {}
     try:
         agri_bist = AgriBistAnalyzer()
         ab_rep = agri_bist.analyze()
@@ -393,10 +415,20 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "date": ab_rep.date,
                 "xgidaPrice": ab_rep.xgida_price,
                 "xgidaChange": ab_rep.xgida_change,
+                "xgidaAsOf": ab_rep.xgida_as_of or None,
                 "turibHububatIndex": ab_rep.turib_hububat_index,
                 "turibHububatChange": ab_rep.turib_hububat_change,
                 "macroTakeaway": ab_rep.macro_takeaway,
                 "companies": companies,
+            }
+        elif ab_rep.xgida_as_of and not _too_old(ab_rep.xgida_as_of):
+            # Şirket satırı yok ama XGIDA değeri gerçek: taşınacak bölüm de yoksa aşağıda tek başına yazılır.
+            xgida_only = {
+                "date": ab_rep.xgida_as_of,
+                "xgidaAsOf": ab_rep.xgida_as_of,
+                "xgidaPrice": ab_rep.xgida_price,
+                "xgidaChange": ab_rep.xgida_change,
+                "companies": [],
             }
     except Exception as exc:
         log.warning("TuribData: Agri-BIST analizi derlenirken hata: %s", exc)
@@ -465,6 +497,9 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
         "regionalArbitrage", "agriBist", "petrolTanker",
     ):
         _carry_section(data, previous, section)
+    if not data["agriBist"]:
+        data["agriBist"] = xgida_only
+    _rewrite_carried_texts(data)
 
     data["sections"] = build_section_meta(data, now_str)
     return data

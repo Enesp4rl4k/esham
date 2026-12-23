@@ -179,8 +179,8 @@ def _cmd_storage_backtest(args: argparse.Namespace) -> None:
     print(f"  3 Ay Depolama Başarı Oranı: %{rep.strateji_3ay_kazanma_orani_pct:.1f}")
     print(f"  6 Ay Depolama Başarı Oranı: %{rep.strateji_6ay_kazanma_orani_pct:.1f} (Ortalama Net Getiri: %{rep.ortalama_6ay_net_getiri_pct:+.1f})")
     print(f"  9 Ay Depolama Başarı Oranı: %{rep.strateji_9ay_kazanma_orani_pct:.1f}")
-    print(f"  Tarihsel En Başarılı Strateji: {rep.en_basarili_strateji}")
-    print(f"  Stratejik Tavsiye: {rep.stratejik_tavsiye}")
+    print(f"  Hasat spotunu en sık geçen vade: {rep.en_basarili_strateji}")
+    print(f"  Sonuç: {rep.stratejik_tavsiye}")
 
 
 def _cmd_arbitrage(args: argparse.Namespace) -> None:

@@ -123,6 +123,14 @@ class TmoKarsilastirmaRaporu:
     tmo_dogrulandi: bool = False
 
 
+def fark_cumlesi(fiyat: float, alim: float, yil: int, tarih: str, etiket: str = "TÜRİB fiyatı") -> str:
+    """Yalnız ölçülen farkı söyler; niyet, davranış ya da öneri cümlesi yazılmaz."""
+    pct = round((fiyat - alim) / alim * 100, 1)
+    fark = "ile aynı" if pct == 0 else f"%{_tr_number(abs(pct), 1)} {'üzerinde' if pct > 0 else 'altında'}"
+    ana = "alım fiyatı" if pct == 0 else "alım fiyatının"
+    return f"{etiket} ({_tr_number(fiyat)} TL/kg), TMO {yil} {ana} ({_tr_number(alim)} TL/kg) {fark}; veri tarihi {tarih}."
+
+
 class TmoSource:
     """TMO referans fiyatlarını sorgulayan ve serbest piyasayla karşılaştıran motor."""
 
@@ -207,22 +215,14 @@ class TmoSource:
 
         if alim_prim_pct >= 5.0:
             durum = "TMO_USTUNDE_PRIMLI"
-            yorum = (
-                f"Serbest piyasa fiyatı ({serbest_fiyat:.2f} TL/kg), TMO alım tabanının ({tmo_kaydi.alim_fiyati_tl_kg:.2f} TL/kg) "
-                f"%{alim_prim_pct:.1f} üzerinde primli seyrediyor. Özel sektör talebi canlı, üretici ürününü TMO yerine ELÜS borsasında satmayı tercih ediyor."
-            )
         elif alim_prim_pct <= -3.0:
             durum = "TMO_ALTINDA_ISKONTOLU"
-            yorum = (
-                f"Serbest piyasa fiyatı ({serbest_fiyat:.2f} TL/kg), TMO alım tabanının ({tmo_kaydi.alim_fiyati_tl_kg:.2f} TL/kg) "
-                f"%{abs(alim_prim_pct):.1f} altında iskontolu işlem görüyor. Piyasada arz fazlası veya talep durgunluğu var; üreticiler için TMO'ya teslimat daha avantajlı hale gelebilir."
-            )
         else:
             durum = "TMO_ALIM_CIVARINDA"
-            yorum = (
-                f"Serbest piyasa fiyatı ({serbest_fiyat:.2f} TL/kg), TMO müdahale alım fiyatı ({tmo_kaydi.alim_fiyati_tl_kg:.2f} TL/kg) ile dengede. "
-                "Piyasada TMO taban çıpası etkin olarak çalışıyor."
-            )
+        yorum = fark_cumlesi(
+            serbest_fiyat, tmo_kaydi.alim_fiyati_tl_kg, tmo_kaydi.yil, tarih_str,
+            "TÜRİB fiyatı" if manuel_fiyat is None else "Girilen fiyat",
+        )
 
         return TmoKarsilastirmaRaporu(
             urun_grubu=urun_grubu,

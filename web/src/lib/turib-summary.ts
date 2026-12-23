@@ -41,3 +41,12 @@ export function dataDateNote(entries: Array<{ asOf?: string | null; stale?: bool
   const range = first === last ? first : `${first} – ${last}`;
   return `Veri tarihi: ${range}${entries.some((e) => e.stale) ? " · güncel değil (son geçerli değer)" : ""}`;
 }
+
+/** Depolar karşılaştırıldı ama fark çıkmadıysa bunu söyler; karşılaştırma yoksa null (kaynak yok metni kalır). */
+export function regionalNoDiffNote(
+  r: { date?: string; asOf?: string; scannedDepots?: number; opportunities?: unknown[] } | undefined,
+): string | null {
+  const date = r?.asOf ?? r?.date;
+  if (!r || !date || (r.scannedDepots ?? 0) < 2 || (r.opportunities ?? []).length > 0) return null;
+  return `Bölgesel arbitraj taraması: fark bulunmadı (${r.scannedDepots} depo tarandı, veri tarihi ${date}).`;
+}

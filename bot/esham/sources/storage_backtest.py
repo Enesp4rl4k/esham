@@ -63,7 +63,25 @@ class StorageBacktestReport:
     strateji_9ay_kazanma_orani_pct: float = 0.0
     ortalama_6ay_net_getiri_pct: float = 0.0
     en_basarili_strateji: str = ""
-    stratejik_tavsiye: str = ""
+    stratejik_tavsiye: str = ""  # alan adı korunur; içerik yalnız ölçülen sonuçtur, tavsiye değildir
+    seri_son_tarih: str = ""  # kullanılan fiyat serisinin son işlem günü (verinin tarihi)
+
+
+def en_cok_gecen_vade(n: int, s3: int, s6: int, s9: int) -> str:
+    """Hasat spotunu en çok sezonda geçen vade; hiçbiri yarıdan fazlasında geçmediyse bunu söyler."""
+    ay, adet = max(((6, s6), (3, s3), (9, s9)), key=lambda x: x[1])
+    if adet > n / 2:
+        return f"{ay} Ay Depolama Sonrası Satış"
+    return "Hiçbir vade sezonların yarısından fazlasında hasat spotunu geçmedi"
+
+
+def ozet_cumlesi(n: int, faiz_pct: float, s3: int, s6: int, s9: int, ort_6ay: float) -> str:
+    """Yalnız sayılan sonucu yazar; yorum ya da öneri cümlesi yok."""
+    return (
+        f"{n} hasat sezonunda (yıllık %{faiz_pct:.0f} finansman faizi varsayımı, depo kirası ve fire düşülerek) "
+        f"hasat spot satışını 3 ay depolama {s3}, 6 ay {s6}, 9 ay {s9} sezonda geçti; "
+        f"6 ay depolamanın ortalama net getirisi %{_tr_number(ort_6ay, 1)}."
+    )
 
 
 class StorageStrategyBacktester:
@@ -186,20 +204,8 @@ class StorageStrategyBacktester:
         ]
         ort_6ay = sum(s6_getiriler) / n if s6_getiriler else 0.0
 
-        if s6_win >= s3_win and s6_win >= s9_win and s6_win > n / 2:
-            en_basarili = "6 Ay Depolama Sonrası Satış (Kış/Ocak Çıkışı)"
-        elif s3_win > s6_win and s3_win > n / 2:
-            en_basarili = "3 Ay Depolama Sonrası Satış (Sonbahar/Ekim Çıkışı)"
-        elif s9_win > s6_win and s9_win > n / 2:
-            en_basarili = "9 Ay Depolama Sonrası Satış (İlkbahar/Nisan Çıkışı)"
-        else:
-            en_basarili = "Hasatta Spot Satış (Yüksek faiz ortamında depolama riskli)"
-
-        tavsiye = (
-            f"Tarihsel {n} hasat sezonunda, yıllık %{yillik_faiz_pct:.0f} alternatif finansman faizi ve resmî LİDAŞ kirası/fire düşüldüğünde; "
-            f"en yüksek kârlılık '{en_basarili}' stratejisinde elde edildi. "
-            f"6 aylık depolama stratejisinin hasat spot satışını geçme başarı oranı %{(s6_win / n) * 100:.0f} ve ortalama net getirisi %{ort_6ay:.1f} oldu."
-        )
+        en_basarili = en_cok_gecen_vade(n, s3_win, s6_win, s9_win)
+        tavsiye = ozet_cumlesi(n, yillik_faiz_pct, s3_win, s6_win, s9_win, ort_6ay)
 
         return StorageBacktestReport(
             urun_grubu=urun_grubu,
@@ -212,4 +218,5 @@ class StorageStrategyBacktester:
             ortalama_6ay_net_getiri_pct=round(ort_6ay, 2),
             en_basarili_strateji=en_basarili,
             stratejik_tavsiye=tavsiye,
+            seri_son_tarih=max(m["date"] for m in seri),
         )

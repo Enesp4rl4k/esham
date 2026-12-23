@@ -74,6 +74,7 @@ class AgriBistCorrelationReport:
     turib_hububat_change: str
     company_impacts: list[AgriCompanyImpact] = field(default_factory=list)
     macro_takeaway: str = ""
+    xgida_as_of: str = ""  # XGIDA son işlem günü (YYYY-MM-DD); zaman damgası yoksa boş
 
 
 class AgriBistAnalyzer:
@@ -164,4 +165,5 @@ class AgriBistAnalyzer:
             turib_hububat_change=hububat_chg,
             company_impacts=company_impacts,
             macro_takeaway=macro_takeaway,
+            xgida_as_of=xgida.as_of.date().isoformat() if xgida and xgida.as_of else "",
         )
