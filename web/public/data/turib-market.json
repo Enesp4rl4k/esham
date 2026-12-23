@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T15:36:50+03:00",
+  "updatedAt": "2026-12-23T18:47:39+03:00",
   "date": "2026-12-23",
   "indices": [
     {
@@ -14,7 +14,8 @@
       "high": 8075.44,
       "low": 8045.72,
       "volumeTon": 108221663.0,
-      "volumeStr": "108.221.663,0 Ton"
+      "volumeStr": "108.221.663,0 Ton",
+      "stale": true
     },
     {
       "code": "TRBBGD",
@@ -28,7 +29,8 @@
       "high": 8396.7,
       "low": 8356.95,
       "volumeTon": 65344444.0,
-      "volumeStr": "65.344.444,0 Ton"
+      "volumeStr": "65.344.444,0 Ton",
+      "stale": true
     },
     {
       "code": "TRBMSR",
@@ -42,7 +44,8 @@
       "high": 8311.3,
       "low": 8258.98,
       "volumeTon": 42382219.0,
-      "volumeStr": "42.382.219,0 Ton"
+      "volumeStr": "42.382.219,0 Ton",
+      "stale": true
     },
     {
       "code": "TRBARP",
@@ -56,7 +59,8 @@
       "high": 7383.37,
       "low": 7383.37,
       "volumeTon": 2270200.0,
-      "volumeStr": "2.270.200,0 Ton"
+      "volumeStr": "2.270.200,0 Ton",
+      "stale": true
     }
   ],
   "spotCommodities": [
@@ -73,7 +77,8 @@
       "volumeTon": 72551.1,
       "volumeStr": "72.551,1 Ton",
       "volumeTl": 1306862423.91,
-      "volumeTlStr": "1.306.862.424 ₺"
+      "volumeTlStr": "1.306.862.424 ₺",
+      "stale": true
     },
     {
       "name": "BUĞDAY MAKARNALIK",
@@ -88,7 +93,8 @@
       "volumeTon": 7831.9,
       "volumeStr": "7.831,9 Ton",
       "volumeTl": 142803358.9,
-      "volumeTlStr": "142.803.359 ₺"
+      "volumeTlStr": "142.803.359 ₺",
+      "stale": true
     }
   ],
   "bulletinSummary": {
@@ -100,29 +106,10 @@
     "hububatIndex": 8066.1,
     "summaryText": "TÜRİB Hububat Endeksi (TRBHUB): 8.066,10 (-0,02%)\nBUĞDAY EKMEKLİK: 18,01 TL/kg (-0,13%) | BUĞDAY MAKARNALIK: 18,23 TL/kg (-0,19%)\nİşlem Hacmi (2/4 ürün): 80.383,0 Ton (1,4 milyar TL)",
     "productCount": 2,
-    "expectedProductCount": 4
+    "expectedProductCount": 4,
+    "stale": true
   },
   "tmoComparison": [
-    {
-      "commodity": "BUĞDAY MAKARNALIK",
-      "asOf": "2026-12-23",
-      "tmoProductName": "Makarnalık Buğday (2. Grup)",
-      "year": 2026,
-      "tmoSeason": "2026",
-      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
-      "tmoAsOf": "2026-06-02",
-      "tmoVerified": true,
-      "tmoPurchasePrice": 16.5,
-      "farmerPremium": 3.014,
-      "totalFarmerIncome": 19.514,
-      "tmoSalesPrice": 18.5,
-      "turibFreePrice": 18.23,
-      "spreadTl": 1.73,
-      "spreadPct": 10.48,
-      "totalSpreadPct": -6.58,
-      "status": "TMO_USTUNDE_PRIMLI",
-      "commentary": "TÜRİB fiyatı (18,23 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %10,5 üzerinde; veri tarihi 2026-12-23."
-    },
     {
       "commodity": "BUĞDAY EKMEKLİK",
       "asOf": "2026-12-22",
@@ -142,6 +129,27 @@
       "totalSpreadPct": -7.55,
       "status": "TMO_USTUNDE_PRIMLI",
       "commentary": "TÜRİB fiyatı (18,04 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %9,3 üzerinde; veri tarihi 2026-12-22.",
+      "stale": true
+    },
+    {
+      "commodity": "BUĞDAY MAKARNALIK",
+      "asOf": "2026-12-23",
+      "tmoProductName": "Makarnalık Buğday (2. Grup)",
+      "year": 2026,
+      "tmoSeason": "2026",
+      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
+      "tmoAsOf": "2026-06-02",
+      "tmoVerified": true,
+      "tmoPurchasePrice": 16.5,
+      "farmerPremium": 3.014,
+      "totalFarmerIncome": 19.514,
+      "tmoSalesPrice": 18.5,
+      "turibFreePrice": 18.23,
+      "spreadTl": 1.73,
+      "spreadPct": 10.48,
+      "totalSpreadPct": -6.58,
+      "status": "TMO_USTUNDE_PRIMLI",
+      "commentary": "TÜRİB fiyatı (18,23 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %10,5 üzerinde; veri tarihi 2026-12-23.",
       "stale": true
     }
   ],
@@ -520,7 +528,9 @@
         "marginPressure": "Girdi fiyatı düştü",
         "commentary": "TÜRİB BUĞDAY EKMEKLİK fiyatı %-0,13 değişti (18.01 TL/kg)."
       }
-    ]
+    ],
+    "asOf": "2026-12-23",
+    "stale": true
   },
   "realReturns": [
     {
@@ -543,7 +553,8 @@
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "fetchedAt": "2026-12-23T12:43:37+00:00",
-      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-23 - 2026-12-23 döneminde TL bazında %31.8, USD bazında %9.7, EUR bazında %21.0 değişti (TCMB döviz alış kuru; 2025-12-23 ve 2026-12-23 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
+      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-23 - 2026-12-23 döneminde TL bazında %31.8, USD bazında %9.7, EUR bazında %21.0 değişti (TCMB döviz alış kuru; 2025-12-23 ve 2026-12-23 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur.",
+      "stale": true
     },
     {
       "commodityGroup": "BUĞDAY MAKARNALIK",
@@ -570,14 +581,14 @@
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-23T15:44:13+03:00",
+    "updatedAt": "2026-12-23T18:47:46+03:00",
     "date": "2026-12-23",
     "oilBenchmarks": {
       "brent": {
-        "price": 89.11,
-        "priceStr": "$89.11",
-        "changePct": -2.441427633019492,
-        "changeStr": "-2.44%"
+        "price": 88.12,
+        "priceStr": "$88.12",
+        "changePct": -3.525290124808407,
+        "changeStr": "-3.53%"
       }
     },
     "straits": [
@@ -620,25 +631,25 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-15",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "spotCommodities": {
       "label": "TÜRİB spot ürünler",
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-23",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "tmoComparison": {
       "label": "TMO alım fiyatları",
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "sourceUrl": "https://www.tmo.gov.tr",
       "asOf": "2026-12-22",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -647,7 +658,7 @@
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "sourceUrl": "https://www.turib.com.tr",
       "asOf": "2026-12-22",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -665,16 +676,16 @@
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-23",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "realReturns": {
       "label": "Döviz cinsinden getiri",
       "source": "TCMB döviz kurları + TÜRİB",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "asOf": "2026-12-22",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -683,7 +694,7 @@
       "source": "Yahoo Finance (Brent vadeli)",
       "sourceUrl": "https://finance.yahoo.com",
       "asOf": "2026-12-23",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -692,7 +703,7 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "sourceUrl": "https://portwatch.imf.org/",
       "asOf": "2026-12-20",
-      "fetchedAt": "2026-12-23T15:36:50+03:00",
+      "fetchedAt": "2026-12-23T18:47:39+03:00",
       "stale": false,
       "status": "fresh"
     }
