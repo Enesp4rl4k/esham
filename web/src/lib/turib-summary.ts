@@ -29,3 +29,15 @@ export function bulletinSummaryView(s: BulletinSummary | undefined): { volume: s
     dateNote: [coverage, date].filter(Boolean).join(" · ") || null,
   };
 }
+
+/**
+ * Endeks/spot bölümünün tarih satırı: verinin kendi işlem günü (botun koşu günü değil). Girdiler farklı
+ * günlerdense aralık yazılır; taşınan değer varsa "güncel değil" notu eklenir. Tarih yoksa null.
+ */
+export function dataDateNote(entries: Array<{ asOf?: string | null; stale?: boolean }>): string | null {
+  const dates = entries.map((e) => e.asOf).filter((d): d is string => Boolean(d)).sort();
+  if (dates.length === 0) return null;
+  const [first, last] = [dates[0], dates[dates.length - 1]];
+  const range = first === last ? first : `${first} – ${last}`;
+  return `Veri tarihi: ${range}${entries.some((e) => e.stale) ? " · güncel değil (son geçerli değer)" : ""}`;
+}

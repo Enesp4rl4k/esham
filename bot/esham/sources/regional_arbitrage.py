@@ -201,7 +201,12 @@ class RegionalArbitrageScanner:
         # En yüksek net kâra göre sırala
         firsatlar.sort(key=lambda x: x.net_arbitraj_tl_kg, reverse=True)
 
-        if firsatlar and firsatlar[0].net_arbitraj_tl_kg > 0:
+        # Karşılaştırılacak veri yoksa sonuç cümlesi yazılmaz ("dengede" demek için en az iki depo gerekir).
+        if not raw_trades:
+            genel_degerlendirme = "Veri yok: TÜRİB günlük bülteni alınamadı."
+        elif len(bolgesel_list) < 2:
+            genel_degerlendirme = "Veri yok: karşılaştırılacak en az iki lisanslı depo işlemi yok."
+        elif firsatlar and firsatlar[0].net_arbitraj_tl_kg > 0:
             top = firsatlar[0]
             genel_degerlendirme = (
                 f"TÜRİB bülteninde {top.ucuz_il} ile {top.pahali_il} lisanslı depoları arasında "

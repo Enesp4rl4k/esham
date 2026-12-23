@@ -193,7 +193,7 @@ def test_turib_section_failure_keeps_last_good_with_original_date(offline, monke
     prev = {
         "date": "2026-11-18",
         "indices": [{"code": "TRBHUB", "value": 7000.0, "asOf": "2026-11-17"}, {"code": "TRBBGD", "value": 8000.0}],
-        "agriBist": {"date": "2026-11-16", "xgidaPrice": "1,0", "companies": []},
+        "agriBist": {"date": "2026-11-16", "xgidaPrice": "1,0", "companies": [{"ticker": "ULUUN"}]},
     }
     data = turib_data.generate_turib_market_data(previous=prev)
     by = {e["code"]: e for e in data["indices"]}
