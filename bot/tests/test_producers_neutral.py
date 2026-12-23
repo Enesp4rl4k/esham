@@ -195,10 +195,22 @@ def _with_llm_json(data, fn):
         mp.undo()
 
 
+def _opening():
+    """Açılış gönderisi yalnız seans bitmemişken üretilir: ortak özet "seans kapalı" olduğundan burada açık yapılır."""
+    import pytest as _pt
+
+    mp = _pt.MonkeyPatch()
+    mp.setattr(_Bist, "market_summary", lambda self: MarketSummary(**{**SUMMARY.__dict__, "market_open": True}))
+    try:
+        return pipeline.run_opening_report(publish_social=True)
+    finally:
+        mp.undo()
+
+
 PRODUCERS = {
     "sabah bülteni": lambda: pipeline.run_morning_report(publish_social=True),
     "VİOP": lambda: pipeline.run_viop_report(publish=True),
-    "açılış bülteni": lambda: pipeline.run_opening_report(publish_social=True),
+    "açılış bülteni": _opening,
     "kapanış bülteni": lambda: pipeline.run_closing_report(publish_social=True),
     "gündem": lambda: pipeline.run_gundem_report("TCMB faiz kararını açıkladı", "### Gelişme\nTCMB politika faizini sabit tuttu.",
                                                  "TCMB politika faizini sabit tuttu."),

@@ -1,4 +1,6 @@
 import math
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import matplotlib
@@ -6,7 +8,9 @@ import matplotlib.pyplot as plt
 import squarify
 
 from ..config import default_headers, get_logger, settings
+from ..formatting import from_epoch
 from ..http import retry_get
+from ..market_text import heatmap_time_label
 
 matplotlib.use("Agg")  # Headless mode
 log = get_logger(__name__)
@@ -20,6 +24,14 @@ BIST30_SYMBOLS = [
 ]
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+@dataclass(frozen=True)
+class HeatmapData:
+    """Haritaya giren hisselerin en eski ve en yeni işlem zamanı; biri bile bilinmiyorsa ikisi de None."""
+
+    first: datetime | None
+    last: datetime | None
+
 
 def _fetch_one(symbol: str) -> dict | None:
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -37,12 +49,13 @@ def _fetch_one(symbol: str) -> dict | None:
             "symbol": symbol.replace(".IS", ""),
             "price": price,
             "change_pct": change_pct,
-            "volume": vol
+            "volume": vol,
+            "as_of": from_epoch(meta.get("regularMarketTime")),
         }
     except Exception:
         return None
 
-def generate_heatmap(out_path: Path) -> bool:
+def generate_heatmap(out_path: Path) -> HeatmapData | None:
     """BIST30 hacim/fiyat verisini çeker ve squarify ile Isı Haritası çizer."""
     try:
         results = []
@@ -55,7 +68,7 @@ def generate_heatmap(out_path: Path) -> bool:
 
         if not results:
             log.warning("Isı haritası için veri bulunamadı.")
-            return False
+            return None
 
         labels = []
         sizes = []
@@ -86,7 +99,11 @@ def generate_heatmap(out_path: Path) -> bool:
             colors.append((r, g, b, 1.0))
 
         if not sizes:
-            return False
+            return None
+
+        times = [q["as_of"] for q in results]
+        known = all(t is not None for t in times)
+        data = HeatmapData(min(times), max(times)) if known else HeatmapData(None, None)
 
         # Çizim
         fig, ax = plt.subplots(figsize=(12, 8), dpi=150)
@@ -105,13 +122,13 @@ def generate_heatmap(out_path: Path) -> bool:
             pad=True,
         )
 
-        plt.title("BIST30 Hacim Isı Haritası", fontsize=18, color='white', pad=20, fontweight='bold')
+        plt.title(f"BIST30 Hacim Isı Haritası · {heatmap_time_label(data.first, data.last)}", fontsize=18, color='white', pad=20, fontweight='bold')
         plt.tight_layout()
         plt.savefig(out_path, facecolor='#18181b', bbox_inches='tight', edgecolor='none')
         plt.close()
         
-        return True
+        return data
 
     except Exception as exc:
         log.warning("Isı haritası üretilemedi: %s", exc)
-        return False
+        return None

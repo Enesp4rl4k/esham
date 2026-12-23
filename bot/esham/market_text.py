@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import datetime, time, timedelta
 
-from .formatting import is_number, to_tr, tr_date, tr_datetime, tr_number, tr_pct
+from .formatting import is_number, to_tr, tr_data_stamp, tr_date, tr_datetime, tr_number, tr_pct
 from .freshness import market_as_of_status
 from .sources import MarketSummary
 from .sources.bars import PeriodChange
@@ -99,6 +99,22 @@ def bist_open(b: MarketSummary | None, now: datetime) -> str | None:
     )
 
 
+#: Seans durumu bilinmiyorsa bu saatten (TSİ) itibaren açılış gönderisi üretilmez.
+SESSION_END = time(18, 0)
+
+
+def opening_block_reason(b: MarketSummary | None, now: datetime) -> str | None:
+    """Açılış gönderisi neden ÜRETİLEMEZ? None: üretilebilir (bugünün açılışı var ve seans bitmemiş)."""
+    if bist_open(b, now) is None:
+        return "bugünün açılış verisi yok ya da doğrulanamadı"
+    assert b is not None
+    if b.market_open is False:
+        return "seans kapandı"
+    if b.market_open is None and to_tr(now).time() >= SESSION_END:
+        return "seans durumu bilinmiyor ve seans saati geçti"
+    return None
+
+
 #: Son işlem bu saatten (TSİ) önceyse gün tamamlanmamıştır (sürekli işlem 18:00'de biter).
 FULL_DAY_LAST_TRADE = time(17, 55)
 #: Yarım gün seansı (arefe, 28 Ekim) ~12:40'ta biter; akşam hâlâ bu aralıktaki son işlem o günün kapanışıdır.
@@ -140,6 +156,20 @@ def bist_close(b: MarketSummary | None, now: datetime) -> str | None:
         f"BIST {b.index} endeksi {tr_date(b.as_of)} seansını {b.price} puandan kapattı; "
         f"önceki kapanışa göre değişim {b.change}."
     )
+
+
+def heatmap_time_label(first: datetime | None, last: datetime | None) -> str:
+    """Isı haritasındaki hisselerin en eski/en yeni işlem zamanından etiket. Bilinmiyorsa uydurulmaz."""
+    if first is None or last is None:
+        return "veri zamanı bilinmiyor"
+    if to_tr(first).date() != to_tr(last).date():
+        return f"veri: {tr_data_stamp(first)} – {tr_data_stamp(last)}"
+    return f"veri: {tr_data_stamp(last)}"
+
+
+def viop_time_label(fetched_at: datetime | None) -> str:
+    """TradingView işlem zamanı vermez: yalnız 'alınma zamanı' yazılabilir."""
+    return f"veri alınma: {tr_data_stamp(fetched_at)}" if fetched_at else "veri zamanı bilinmiyor"
 
 
 def bist_week(index: str, wk: PeriodChange | None, now: datetime | None = None) -> str | None:
