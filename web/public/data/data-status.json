@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-23T00:48:10+03:00",
+  "generated_at": "2026-12-23T15:44:14+03:00",
   "sections": [
     {
       "id": "reports",
       "label": "Analiz raporları",
       "source": "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
       "source_url": "https://esham.pages.dev/arsiv",
-      "as_of": "2026-12-22T20:49:44+00:00",
-      "fetched_at": "2026-12-22T20:49:44+00:00",
+      "as_of": "2026-12-23T12:36:36+00:00",
+      "fetched_at": "2026-12-23T12:36:36+00:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 26 saat)"
+      "detail": "0.1 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
       "label": "Piyasa bandı",
       "source": "Yahoo Finance, TradingView, TÜRİB",
       "source_url": "https://finance.yahoo.com",
-      "as_of": "2026-12-22T23:49:45+03:00",
-      "fetched_at": "2026-12-22T23:49:45+03:00",
+      "as_of": "2026-12-23T15:36:36+03:00",
+      "fetched_at": "2026-12-23T15:36:36+03:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 26 saat)"
+      "detail": "0.1 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
       "label": "Ekonomik takvim",
       "source": "TradingView ekonomik takvim",
       "source_url": "https://www.tradingview.com",
-      "as_of": "2026-12-22T23:49:45+03:00",
-      "fetched_at": "2026-12-22T23:49:45+03:00",
+      "as_of": "2026-12-23T15:36:36+03:00",
+      "fetched_at": "2026-12-23T15:36:36+03:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 26 saat)"
+      "detail": "0.1 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
@@ -39,7 +39,7 @@
       "as_of": "2026-12-22T21:09:04+00:00",
       "fetched_at": "2026-12-22T21:09:04+00:00",
       "status": "fresh",
-      "detail": "0.7 saat önce (sınır 120 saat)"
+      "detail": "15.6 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-22T21:38:44+00:00",
       "fetched_at": "2026-12-22T21:38:44+00:00",
       "status": "fresh",
-      "detail": "0.2 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 177 saat önce (sınır 240 saat)"
+      "detail": "15.1 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 192 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-22",
       "fetched_at": "2026-12-22T21:46:21+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 52 saat); 626 hisseden 105'inde bildirim, 98 işlendi, 0 bekliyor"
+      "detail": "15.0 saat önce (sınır 52 saat); 626 hisseden 105'inde bildirim, 98 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-22",
       "fetched_at": "2026-12-22T21:46:29+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 52 saat); 626 hisseden 114'inde bildirim, 526 işlendi, 253 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "15.0 saat önce (sınır 52 saat); 626 hisseden 114'inde bildirim, 526 işlendi, 253 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-12-22T20:00:51+00:00",
       "fetched_at": "2026-12-22T20:00:51+00:00",
       "status": "fresh",
-      "detail": "1.8 saat önce (sınır 52 saat); 5 gösterge"
+      "detail": "16.7 saat önce (sınır 52 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
@@ -97,19 +97,19 @@
       "source": "TÜRİB ELÜS bülteni",
       "source_url": "https://www.turib.com.tr",
       "as_of": "2026-12-15",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "stale",
-      "detail": "veri 8 gün önceki (son iyi değer taşındı); sınır 4 gün"
+      "detail": "veri 8 gün önceki; sınır 4 gün"
     },
     {
       "id": "turib:spotCommodities",
       "label": "TÜRİB spot ürünler",
       "source": "TÜRİB ELÜS bülteni",
       "source_url": "https://www.turib.com.tr",
-      "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
-      "status": "stale",
-      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
+      "as_of": "2026-12-23",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
+      "status": "fresh",
+      "detail": "veri 0 gün önceki"
     },
     {
       "id": "turib:tmoComparison",
@@ -117,7 +117,7 @@
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "source_url": "https://www.tmo.gov.tr",
       "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "stale",
       "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
@@ -127,7 +127,7 @@
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "source_url": "https://www.turib.com.tr",
       "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "stale",
       "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
@@ -136,20 +136,20 @@
       "label": "Bölgesel depo fiyat farkı",
       "source": "TÜRİB ELÜS bülteni",
       "source_url": "https://www.turib.com.tr",
-      "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
-      "status": "fresh",
-      "detail": "veri 1 gün önceki"
+      "as_of": null,
+      "fetched_at": null,
+      "status": "missing",
+      "detail": "veri yok; sayfada gösterilmiyor"
     },
     {
       "id": "turib:agriBist",
       "label": "Agri-BIST radarı",
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "source_url": "https://finance.yahoo.com",
-      "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "as_of": "2026-12-23",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "fresh",
-      "detail": "veri 1 gün önceki"
+      "detail": "veri 0 gün önceki"
     },
     {
       "id": "turib:realReturns",
@@ -157,7 +157,7 @@
       "source": "TCMB döviz kurları + TÜRİB",
       "source_url": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "stale",
       "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
@@ -166,10 +166,10 @@
       "label": "Brent petrol",
       "source": "Yahoo Finance (Brent vadeli)",
       "source_url": "https://finance.yahoo.com",
-      "as_of": "2026-12-22",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "as_of": "2026-12-23",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "fresh",
-      "detail": "veri 1 gün önceki"
+      "detail": "veri 0 gün önceki"
     },
     {
       "id": "turib:straits",
@@ -177,7 +177,7 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "source_url": "https://portwatch.imf.org/",
       "as_of": "2026-12-20",
-      "fetched_at": "2026-12-22T23:49:48+03:00",
+      "fetched_at": "2026-12-23T15:36:50+03:00",
       "status": "fresh",
       "detail": "veri 3 gün önceki"
     }

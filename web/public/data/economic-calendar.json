@@ -1,59 +1,269 @@
 {
-  "updated_at": "2026-12-22T23:49:45+03:00",
+  "updated_at": "2026-12-23T15:36:36+03:00",
   "events": [
     {
-      "time": "16:15",
+      "time": "00:30",
       "country": "ABD",
-      "event": "ADP Employment Change Weekly",
+      "event": "API Crude Oil Stock Change",
+      "importance": "Orta",
+      "forecast": "-1"
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Contract Rate",
       "importance": "Orta",
       "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Effective Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 15-Year Mortgage Contract Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 15-Year Mortgage Effective Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 15-Year Mortgage Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 30-Year Mortgage Rate",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "15:00",
+      "country": "ABD",
+      "event": "MBA 5/1 ARM Points",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Personal Spending MoM",
+      "importance": "Yüksek",
+      "forecast": "0,3"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "PCE Services Prices ex Energy & Housing MoM",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "PCE Prices ex Food, Energy & Housing MoM",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "PCE Price Index MoM",
+      "importance": "Orta",
+      "forecast": "0,1"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Core PCE Price Index MoM",
+      "importance": "Yüksek",
+      "forecast": "0,2"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "PCE Price Index YoY",
+      "importance": "Orta",
+      "forecast": "3,7"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Personal Income MoM",
+      "importance": "Yüksek",
+      "forecast": "0,3"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "GDP Price Index QoQ Final",
+      "importance": "Orta",
+      "forecast": "1,9"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "GDP Growth Rate QoQ Final",
+      "importance": "Yüksek",
+      "forecast": "4,3"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "PCE Prices ex Food, Energy & Housing QoQ Final",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "PCE Services Prices ex Energy & Housing QoQ Final",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Durable Goods Orders MoM",
+      "importance": "Yüksek",
+      "forecast": "-0,6"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Durable Goods Orders Ex Transp MoM",
+      "importance": "Orta",
+      "forecast": "0,5"
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "USDA Pork Net Export Sales",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "USDA Pork Gross Export Sales",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Initial Jobless Claims",
+      "importance": "Orta",
+      "forecast": "190"
     },
     {
       "time": "18:00",
       "country": "ABD",
-      "event": "CB Consumer Confidence",
+      "event": "New Home Sales",
       "importance": "Orta",
-      "forecast": "102"
+      "forecast": "0,65"
     },
     {
-      "time": "19:30",
+      "time": "18:00",
       "country": "ABD",
-      "event": "52-Week Bill Auction Allotted at High",
+      "event": "New Home Sales MoM",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Production",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Stocks",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Stocks Change",
+      "importance": "Orta",
+      "forecast": "-1"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Gasoline Stocks Change",
+      "importance": "Orta",
+      "forecast": "1,92"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Exports Change",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "19:30",
       "country": "ABD",
-      "event": "52-Week Bill Auction Bid-to-Cover",
+      "event": "2-Year FRN Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "19:30",
       "country": "ABD",
-      "event": "52-Week Bill Auction Total Accepted",
+      "event": "2-Year FRN Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "2-Year FRN Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "21:00",
       "country": "ABD",
-      "event": "20-Year Bond Auction Allotted at High",
+      "event": "5-Year TIPS Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "21:00",
       "country": "ABD",
-      "event": "20-Year Bond Auction Bid-to-Cover",
+      "event": "5-Year TIPS Auction Bid-to-Cover",
       "importance": "Orta",
       "forecast": ""
     },
     {
       "time": "21:00",
       "country": "ABD",
-      "event": "20-Year Bond Auction Total Accepted",
+      "event": "5-Year TIPS Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "22:00",
+      "country": "ABD",
+      "event": "Baker Hughes Gas Rig Count",
       "importance": "Orta",
       "forecast": ""
     }
