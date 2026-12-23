@@ -24,7 +24,7 @@ import {
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
-import { bulletinSummaryView } from "@/lib/turib-summary";
+import { bulletinSummaryView, dataDateNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
   updatedAt?: string;
@@ -89,6 +89,8 @@ export interface TuribMarketDataset {
     low: number;
     volumeTon: number;
     volumeStr: string;
+    asOf?: string;
+    stale?: boolean;
   }>;
   spotCommodities: Array<{
     name: string;
@@ -103,6 +105,8 @@ export interface TuribMarketDataset {
     volumeStr: string;
     volumeTl: number;
     volumeTlStr: string;
+    asOf?: string;
+    stale?: boolean;
   }>;
   bulletinSummary: {
     totalVolumeTon?: number;
@@ -170,6 +174,8 @@ export interface TuribMarketDataset {
   };
   regionalArbitrage: {
     date?: string;
+    asOf?: string;
+    stale?: boolean;
     totalScannedTrades?: number;
     evaluation?: string;
     opportunities: Array<{
@@ -190,6 +196,8 @@ export interface TuribMarketDataset {
   };
   agriBist: {
     date?: string;
+    asOf?: string;
+    stale?: boolean;
     xgidaPrice?: string;
     xgidaChange?: string;
     turibHububatIndex?: string;
@@ -379,6 +387,7 @@ export function TuribMarketClient({
   );
 
   const summary = bulletinSummaryView(dataset.bulletinSummary);
+  const indexDateNote = dataDateNote([...(dataset.indices || []), ...(dataset.spotCommodities || [])]);
 
   return (
     <div className="space-y-12">
@@ -548,9 +557,9 @@ export function TuribMarketClient({
             <NoSource what="TÜRİB endeks ve spot bülteni" />
           ) : (
           <>
-          {dataset.date && (
+          {indexDateNote && (
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Veri tarihi: {dataset.date}
+              {indexDateNote}
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -669,7 +678,7 @@ export function TuribMarketClient({
                   ) : (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-zinc-400">
-                        Eşleşen ürün kaydı bulunamadı.
+                        {(dataset.spotCommodities || []).length === 0 ? NO_DATA : "Eşleşen ürün kaydı bulunamadı."}
                       </td>
                     </tr>
                   )}
@@ -931,6 +940,7 @@ export function TuribMarketClient({
             </div>
           </div>
 
+          {dataset.regionalArbitrage?.stale && <StaleNote asOf={dataset.regionalArbitrage.asOf} />}
           {(dataset.regionalArbitrage?.opportunities || []).length === 0 ? (
             <NoSource what="Bölgesel arbitraj taraması" />
           ) : (
@@ -1028,6 +1038,7 @@ export function TuribMarketClient({
             </div>
           </div>
 
+          {dataset.agriBist?.stale && <StaleNote asOf={dataset.agriBist.asOf} />}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {(dataset.agriBist?.companies || []).length === 0 && <NoSource what="Agri-BIST hisse radarı" />}
             {(dataset.agriBist?.companies || []).filter((c) => Number(c.commodityPrice) > 0).map((c) => {

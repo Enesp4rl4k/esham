@@ -132,6 +132,10 @@ def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, sectio
         return
     if section == "bulletinSummary" and (not _has_volume(old) or not old.get("productCount")):
         return  # sıfırlı ya da kapsamı bilinmeyen (eksik olabilecek) özet "son iyi değer" değildir
+    if section == "regionalArbitrage" and not old.get("opportunities"):
+        return  # karşılaştırma içermeyen (sıfır taramalı) bölüm "son iyi değer" değildir
+    if section == "agriBist" and not old.get("companies"):
+        return  # şirket satırı olmayan radar "son iyi değer" değildir
     if isinstance(old, list):
         carried = _carry_entries(old, previous)
         data[section].extend(carried)
@@ -355,12 +359,14 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "opportunityLevel": sp.firsat_seviyesi,
                 "notes": sp.aciklama,
             })
-        data["regionalArbitrage"] = {
-            "date": arb_rep.tarih,
-            "totalScannedTrades": arb_rep.taranan_islem_sayisi,
-            "evaluation": arb_rep.genel_degerlendirme,
-            "opportunities": best_spreads,
-        }
+        # İki depodan az veri varsa karşılaştırma yapılmamıştır: bölüm boş kalır (son iyi bölüm aşağıda taşınır).
+        if len(arb_rep.bolgesel_fiyatlar) >= 2:
+            data["regionalArbitrage"] = {
+                "date": arb_rep.tarih,
+                "totalScannedTrades": arb_rep.taranan_islem_sayisi,
+                "evaluation": arb_rep.genel_degerlendirme,
+                "opportunities": best_spreads,
+            }
     except Exception as exc:
         log.warning("TuribData: Bölgesel arbitraj derlenirken hata: %s", exc)
 
@@ -381,15 +387,17 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "marginPressure": imp.margin_pressure,
                 "commentary": imp.commentary,
             })
-        data["agriBist"] = {
-            "date": ab_rep.date,
-            "xgidaPrice": ab_rep.xgida_price,
-            "xgidaChange": ab_rep.xgida_change,
-            "turibHububatIndex": ab_rep.turib_hububat_index,
-            "turibHububatChange": ab_rep.turib_hububat_change,
-            "macroTakeaway": ab_rep.macro_takeaway,
-            "companies": companies,
-        }
+        # Hiç şirket satırı yoksa (TÜRİB fiyatı alınamadı) özet cümlesi de yayınlanmaz.
+        if companies:
+            data["agriBist"] = {
+                "date": ab_rep.date,
+                "xgidaPrice": ab_rep.xgida_price,
+                "xgidaChange": ab_rep.xgida_change,
+                "turibHububatIndex": ab_rep.turib_hububat_index,
+                "turibHububatChange": ab_rep.turib_hububat_change,
+                "macroTakeaway": ab_rep.macro_takeaway,
+                "companies": companies,
+            }
     except Exception as exc:
         log.warning("TuribData: Agri-BIST analizi derlenirken hata: %s", exc)
 

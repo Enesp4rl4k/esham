@@ -97,6 +97,7 @@ class AgriBistAnalyzer:
         prod_map: dict[str, TuribProductPrice] = {p.product: p for p in turib_snap.products}
 
         company_impacts: list[AgriCompanyImpact] = []
+        price_dates: list[str] = []
 
         for ticker, meta in AGRI_BIST_RELATIONS.items():
             comm_name = meta["primary_commodity"]
@@ -107,6 +108,8 @@ class AgriBistAnalyzer:
                 continue
             stock = BistSource(symbol=f"{ticker}.IS").market_summary()
 
+            if comm.date:
+                price_dates.append(comm.date)
             comm_price = comm.avg_price_tl_kg
             comm_chg = comm.change_pct
 
@@ -149,11 +152,12 @@ class AgriBistAnalyzer:
         # Makro çıkarım
         macro_takeaway = (
             (f"BIST Gıda Endeksi (XGIDA) {xgida.change} hareket ederken, " if xgida else "BIST Gıda Endeksi verisi alınamadı; ")
-            + f"TÜRİB Hububat Endeksi {hububat_chg} seviyesinde."
+            + (f"TÜRİB Hububat Endeksi {hububat_chg} seviyesinde." if turib_snap.hububat_index
+               else "TÜRİB Hububat Endeksi verisi alınamadı.")
         )
 
         return AgriBistCorrelationReport(
-            date=turib_snap.date,
+            date=min(price_dates, default=""),  # kullanılan TÜRİB fiyatlarının tarihi, koşu tarihi değil
             xgida_price=xgida.price if xgida else "—",
             xgida_change=xgida.change if xgida else "—",
             turib_hububat_index=hububat_val,

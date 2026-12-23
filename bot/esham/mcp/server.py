@@ -279,7 +279,7 @@ def turib_bolgesel_arbitraj(
     scanner = RegionalArbitrageScanner()
     rep = scanner.scan(urun=urun, nakliye_maliyeti_tl_kg=tahmini_nakliye_maliyeti_tl_kg)
     return {
-        "bulten_tarihi": rep.tarih,
+        "bulten_tarihi": rep.tarih if rep.taranan_islem_sayisi else None,  # bülten yoksa tarih de yok
         "urun": rep.urun_filtresi,
         "taranan_islem_adedi": rep.taranan_islem_sayisi,
         "genel_degerlendirme": rep.genel_degerlendirme,
@@ -551,7 +551,7 @@ def agri_bist_korelasyon() -> dict[str, Any]:
     analyzer = AgriBistAnalyzer()
     rep = analyzer.analyze()
     return {
-        "tarih": rep.date,
+        "tarih": rep.date or None,
         "xgida_endeks_fiyati": rep.xgida_price,
         "xgida_gunluk_degisim": rep.xgida_change,
         "turib_hububat_endeksi": rep.turib_hububat_index,
