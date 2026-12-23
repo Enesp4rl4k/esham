@@ -53,7 +53,7 @@ def turib_piyasa_ozeti() -> dict[str, Any]:
     # Sıfır toplam "veri yok"tur (çekim başarısız); eksik toplam kapsadığı ürün sayısıyla verilir.
     has_total = snap.total_volume_tons > 0 and snap.total_volume_tl > 0
     return {
-        "tarih": snap.date,
+        "tarih": snap.date or "veri tarihi bilinmiyor",
         "ozet_metin": snap.summary_text,
         "hububat_endeksi": {
             "kod": snap.hububat_index.code if snap.hububat_index else "TRBHUB",
@@ -372,7 +372,7 @@ def bist_kap_bildirimleri(limit: int = 10, sadece_onemli: bool = True) -> list[d
             "sirket": d.company,
             "ticker": d.ticker,
             "baslik": d.title,
-            "tarih": d.date,
+            "tarih": d.date or "veri tarihi bilinmiyor",
             "tur": d.disclosure_type,
             "pdf_link": d.pdf_link,
             "insider": d.is_insider,

@@ -87,6 +87,12 @@ class TuribSnapshot:
     summary_text: str = ""
 
 
+def _oldest_date(rows: list) -> str:
+    """Satırların en eski veri tarihi; satır yoksa ya da birinin tarihi yoksa "" (bilinmiyor)."""
+    dates = [r.date for r in rows]
+    return min(dates) if dates and all(dates) else ""
+
+
 class TuribSource:
     """TÜRİB verilerini çeken, parse eden ve hata durumunda toleranslı dönen motor."""
 
@@ -263,7 +269,6 @@ class TuribSource:
         """Sabah raporu veya bülten için komple TÜRİB ELÜS piyasa snapshot'ı üretir (paralel)."""
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        today_str = datetime.now().strftime("%Y-%m-%d")
         indices: list[TuribIndexValue] = []
         products: list[TuribProductPrice] = []
 
@@ -313,7 +318,9 @@ class TuribSource:
         summary_text = "\n".join(lines)
 
         return TuribSnapshot(
-            date=today_str,
+            # Veri tarihi satırların kendi tarihidir (karışıksa EN ESKİSİ). Bir satır bile tarihsizse ya da
+            # hiç veri yoksa boş: "bugün" yazılmaz.
+            date=_oldest_date([*indices, *products]),
             indices=indices,
             products=products,
             hububat_index=hububat,

@@ -114,7 +114,7 @@ class MarginWatcher:
             slug = run_viop_report(prior_pct=self._prev_pct, publish=True)
             self.social.broadcast(
                 f"⚠️ VİOP teminat stresi yükseliyor: margin-call/gereken "
-                f"{tr_pct(pct, 3, signed=False)} ({tr_date_text(snap.as_of)}). Detay raporda. #VİOP #MarginCall"
+                f"{tr_pct(pct, 3, signed=False)} (veri tarihi: {tr_date_text(snap.data_date or '') or 'bilinmiyor'}). Detay raporda. #VİOP #MarginCall"
             )
         self._prev_pct = pct
         self._state.set_margin_prev_pct(pct)

@@ -91,14 +91,18 @@ export function MorningCockpit({
     typeof viopData?.basis_puan === "number" &&
     typeof viopData?.basis_yuzde === "number" &&
     typeof viopData?.vadeli_f_xu030 === "number" &&
-    !!viopData?.veri_tarihi;
+    !!(viopData?.veri_tarihi || viopData?.alinma_zamani);
   const isViopPositive = hasViop && viopData.basis_puan >= 0;
   const basisPuan: number = hasViop ? viopData.basis_puan : 0;
   const basisYuzde: number = hasViop ? viopData.basis_yuzde : 0;
   const vadeliFiyat: number = hasViop ? viopData.vadeli_f_xu030 : 0;
-  const viopAsOf: string | null = hasViop
-    ? new Date(viopData.veri_tarihi).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })
-    : null;
+  const trTime = (iso: string) => new Date(iso).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
+  // Alınma zamanı veri tarihi diye sunulmaz.
+  const viopDateLine: string = !hasViop
+    ? "Veri tarihi: yok"
+    : viopData.veri_tarihi
+      ? `Veri tarihi: ${trTime(viopData.veri_tarihi)}`
+      : `Veri tarihi bilinmiyor · alınma: ${trTime(viopData.alinma_zamani)}`;
   const fmt = (v: number, d = 1) => v.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
   const openingSentiment = !hasViop
@@ -239,7 +243,7 @@ export function MorningCockpit({
               </div>
 
               <div className="mt-4 pt-3 border-t border-zinc-800/70 flex items-center justify-between text-xs font-mono text-zinc-400">
-                <span>{viopAsOf ? `Veri tarihi: ${viopAsOf}` : "Veri tarihi: yok"}</span>
+                <span>{viopDateLine}</span>
                 <span className="text-zinc-400">{hasViop ? (isViopPositive ? "Contango" : "Backwardation") : "—"}</span>
               </div>
             </div>

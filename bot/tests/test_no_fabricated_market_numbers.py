@@ -68,7 +68,8 @@ def test_viop_basis_values_come_only_from_the_quote():
     assert res is not None
     assert (res.spot_xu030, res.futures_f_xu030_near, res.basis_points, res.basis_pct) == (15000.0, 15300.0, 300.0, 2.0)
     assert not set(FABRICATED) & set(_all_numbers(res.to_dict()))
-    assert res.to_dict()["veri_tarihi"]
+    assert res.to_dict()["veri_tarihi"] is None  # scanner işlem zamanı vermez
+    assert res.to_dict()["alinma_zamani"]
 
 
 def test_viop_basis_export_writes_nothing_without_data(tmp_path):
