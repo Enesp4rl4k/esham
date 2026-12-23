@@ -2868,7 +2868,7 @@
     },
     {
       "key": "rapor:bitcoin-onceki-gunluk-kapanisa-utc-gore-1-65-47-181-2026-12-23",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bitcoin-onceki-gunluk-kapanisa-utc-gore-1-65-47-181-2026-12-23",
       "kap_index": "",
@@ -2882,18 +2882,19 @@
       "image_card": "web/public/cards/bitcoin-onceki-gunluk-kapanisa-utc-gore-1-65-47-181-2026-12-23.png",
       "created_at": 1798032302.5090752,
       "created_run": "51342885752-1",
-      "claim_run": "",
+      "claim_run": "51342885752-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798032595.1575742,
+      "deployed_sha": "c8d217c37765841bac66f8749c7d6531ab1ded1c",
+      "claimed_at": 1798032595.1611125
     },
     {
       "key": "rapor:nasdaq-onceki-kapanisa-gore-1-08-24-745-98-2026-12-23",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "nasdaq-onceki-kapanisa-gore-1-08-24-745-98-2026-12-23",
       "kap_index": "",
@@ -2907,18 +2908,19 @@
       "image_card": "web/public/cards/nasdaq-onceki-kapanisa-gore-1-08-24-745-98-2026-12-23.png",
       "created_at": 1798032303.8734741,
       "created_run": "51342885752-1",
-      "claim_run": "",
+      "claim_run": "51342885752-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798032595.1575756,
+      "deployed_sha": "c8d217c37765841bac66f8749c7d6531ab1ded1c",
+      "claimed_at": 1798032595.1611125
     },
     {
       "key": "rapor:aksa-jenerator-suudi-arabistanli-gulf-power-in-hisselerinin-yuzde-51-ini-almak-icin-anlasma-imzaladi-2026-12-23",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "aksa-jenerator-suudi-arabistanli-gulf-power-in-hisselerinin-yuzde-51-ini-almak-icin-anlasma-imzaladi-2026-12-23",
       "kap_index": "",
@@ -2932,18 +2934,19 @@
       "image_card": "web/public/cards/aksa-jenerator-suudi-arabistanli-gulf-power-in-hisselerinin-yuzde-51-ini-almak-icin-anlasma-imzaladi-2026-12-23.png",
       "created_at": 1798032306.1339407,
       "created_run": "51342885752-1",
-      "claim_run": "",
+      "claim_run": "51342885752-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798032595.157576,
+      "deployed_sha": "c8d217c37765841bac66f8749c7d6531ab1ded1c",
+      "claimed_at": 1798032595.1611125
     },
     {
       "key": "kap:1715868",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "cemas-dokum-sanayi-a-s-istirakimizin-pay-alimi-hk-da-1715868-2026-12-23",
       "kap_index": "1715868",
@@ -2958,14 +2961,15 @@
       "image_card": "web/public/cards/cemas-dokum-sanayi-a-s-istirakimizin-pay-alimi-hk-da-1715868-2026-12-23.png",
       "created_at": 1798032309.7057846,
       "created_run": "51342885752-1",
-      "claim_run": "",
+      "claim_run": "51342885752-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798032595.1575766,
+      "deployed_sha": "c8d217c37765841bac66f8749c7d6531ab1ded1c",
+      "claimed_at": 1798032595.1611125
     }
   ]
 }
