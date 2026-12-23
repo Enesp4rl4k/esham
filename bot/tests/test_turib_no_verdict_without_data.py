@@ -71,7 +71,8 @@ def test_scanner_says_missing_instead_of_balanced(offline):
     rep = turib_data.RegionalArbitrageScanner().scan()
     assert rep.genel_degerlendirme.startswith("Veri yok") and "dengede" not in rep.genel_degerlendirme
     offline.extend([_trade("A", "10,00"), _trade("B", "10,10")])
-    assert "dengede" in turib_data.RegionalArbitrageScanner().scan().genel_degerlendirme  # veri varken sonuç yazılır
+    text = turib_data.RegionalArbitrageScanner().scan().genel_degerlendirme  # veri varken sonuç yazılır
+    assert "2 farklı lisanslı depoda" in text and "bulunmadı" in text and "dengede" not in text
 
 
 def test_agri_takeaway_and_date_follow_the_data(offline):

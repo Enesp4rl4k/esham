@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 import inspect
 import json
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 import requests
@@ -151,7 +151,8 @@ def test_tanker_snapshot_none_without_live_brent(monkeypatch):
 def test_tanker_snapshot_only_real_brent(monkeypatch):
     from esham.sources import global_macro
 
-    snap = global_macro.GlobalMacroSnapshot(tickers=[global_macro.MacroTicker("BRENT", 91.25, -1.5, "$")])
+    snap = global_macro.GlobalMacroSnapshot(tickers=[global_macro.MacroTicker("BRENT", 91.25, -1.5, "$",
+                                                                   as_of=datetime(2026, 11, 19, 22, 0))])
     monkeypatch.setattr(global_macro.GlobalMacroSource, "snapshot", lambda self: snap)
     d = tanker_freight.TankerFreightSource().fetch_snapshot().to_dict()
     assert d["oilBenchmarks"]["brent"]["price"] == 91.25

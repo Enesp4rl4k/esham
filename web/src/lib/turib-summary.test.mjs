@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bulletinSummaryView, dataDateNote } from "./turib-summary.ts";
+import { bulletinSummaryView, dataDateNote, regionalNoDiffNote } from "./turib-summary.ts";
 
 const good = { totalVolumeTon: 10, totalVolumeTonStr: "10,0 Ton", totalValueTl: 100, totalValueTlStr: "100 ₺", asOf: "2026-01-05" };
 
@@ -30,4 +30,13 @@ test("endeks tarih satırı verinin tarihini yazar, koşu tarihini değil", () =
     "Veri tarihi: 2026-01-02 – 2026-01-05 · güncel değil (son geçerli değer)",
   );
   assert.equal(dataDateNote([{}]), null);
+});
+
+test("depo karşılaştırılıp fark çıkmadıysa söylenir; karşılaştırma yoksa not yok", () => {
+  assert.equal(
+    regionalNoDiffNote({ date: "2026-01-05", scannedDepots: 7, opportunities: [] }),
+    "Bölgesel arbitraj taraması: fark bulunmadı (7 depo tarandı, veri tarihi 2026-01-05).",
+  );
+  assert.equal(regionalNoDiffNote({ opportunities: [] }), null);
+  assert.equal(regionalNoDiffNote({ date: "2026-01-05", opportunities: [] }), null);
 });

@@ -55,6 +55,7 @@ class RegionalArbitrageReport:
     bolgesel_fiyatlar: list[RegionalPriceGroup] = field(default_factory=list)
     en_iyi_firsatlar: list[ArbitrageSpread] = field(default_factory=list)
     genel_degerlendirme: str = ""
+    taranan_depo_sayisi: int = 0  # `bolgesel_fiyatlar` ilk 15 ile kırpılır; bu, karşılaştırılanların tümü
 
 
 class RegionalArbitrageScanner:
@@ -215,8 +216,8 @@ class RegionalArbitrageScanner:
             )
         else:
             genel_degerlendirme = (
-                f"Taranan {len(bolgesel_list)} farklı lisanslı depoda fiyatlar bölgesel lojistik dengede seyretmektedir; "
-                f"nakliye maliyetini aşan net fiyat farkı hesaplanmamaktadır."
+                f"Taranan {len(bolgesel_list)} farklı lisanslı depoda tahmini {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliyeyi "
+                f"aşan net fiyat farkı bulunmadı; veri tarihi {tarih_str}."
             )
 
         return RegionalArbitrageReport(
@@ -226,4 +227,5 @@ class RegionalArbitrageScanner:
             bolgesel_fiyatlar=bolgesel_list[:15],
             en_iyi_firsatlar=firsatlar[:5],
             genel_degerlendirme=genel_degerlendirme,
+            taranan_depo_sayisi=len(bolgesel_list),
         )

@@ -24,7 +24,7 @@ import {
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
-import { bulletinSummaryView, dataDateNote } from "@/lib/turib-summary";
+import { bulletinSummaryView, dataDateNote, regionalNoDiffNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
   updatedAt?: string;
@@ -177,6 +177,7 @@ export interface TuribMarketDataset {
     asOf?: string;
     stale?: boolean;
     totalScannedTrades?: number;
+    scannedDepots?: number;
     evaluation?: string;
     opportunities: Array<{
       commodity: string;
@@ -198,6 +199,7 @@ export interface TuribMarketDataset {
     date?: string;
     asOf?: string;
     stale?: boolean;
+    xgidaAsOf?: string | null;
     xgidaPrice?: string;
     xgidaChange?: string;
     turibHububatIndex?: string;
@@ -387,6 +389,7 @@ export function TuribMarketClient({
   );
 
   const summary = bulletinSummaryView(dataset.bulletinSummary);
+  const noDiffNote = regionalNoDiffNote(dataset.regionalArbitrage);
   const indexDateNote = dataDateNote([...(dataset.indices || []), ...(dataset.spotCommodities || [])]);
 
   return (
@@ -767,7 +770,7 @@ export function TuribMarketClient({
                 TMO Taban Alım Fiyatı vs. Serbest Piyasa ELÜS Kıyaslaması
               </h3>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Üreticinin TMO yerine serbest piyasayı tercih etme prim oranları (TL/kg ve %).
+                Serbest piyasa (ELÜS) fiyatının TMO taban alım fiyatından farkı (TL/kg ve %).
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
                 TMO sütunları, sezonu satırda belirtilen açıklanan alım fiyatlarıdır (güncel piyasa fiyatı değildir).
@@ -872,7 +875,7 @@ export function TuribMarketClient({
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 font-mono">
-                    En İyi Strateji:{" "}
+                    Spotu En Sık Geçen Vade:{" "}
                     <strong className="text-amber-400">{dataset.storageBacktest.bestStrategy}</strong>
                   </span>
                 </div>
@@ -908,13 +911,13 @@ export function TuribMarketClient({
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
                     %{dataset.storageBacktest.winRate9mPct?.toFixed(1)}
                   </p>
-                  <p className="text-xs text-zinc-400 mt-1">Yüksek faiz taşıma maliyeti baskısı</p>
+                  <p className="text-xs text-zinc-400 mt-1">Hasat spot satışını geçme oranı</p>
                 </div>
               </div>
 
               {dataset.storageBacktest.strategicAdvice && (
                 <p className="text-xs md:text-sm leading-relaxed p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 text-zinc-300">
-                  <strong className="text-amber-400">Stratejik Sonuç: </strong>
+                  <strong className="text-amber-400">Sonuç: </strong>
                   {dataset.storageBacktest.strategicAdvice}
                 </p>
               )}
@@ -942,7 +945,13 @@ export function TuribMarketClient({
 
           {dataset.regionalArbitrage?.stale && <StaleNote asOf={dataset.regionalArbitrage.asOf} />}
           {(dataset.regionalArbitrage?.opportunities || []).length === 0 ? (
-            <NoSource what="Bölgesel arbitraj taraması" />
+            noDiffNote ? (
+              <p className="text-xs md:text-sm rounded-xl border p-4" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                {noDiffNote}
+              </p>
+            ) : (
+              <NoSource what="Bölgesel arbitraj taraması" />
+            )
           ) : (
           <div className="rounded-xl border overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="p-4 md:p-6 border-b" style={{ borderColor: "var(--border)" }}>
@@ -1034,6 +1043,9 @@ export function TuribMarketClient({
               <strong className="text-zinc-200">{dataset.agriBist?.xgidaPrice || NO_DATA}</strong>
               {dataset.agriBist?.xgidaChange && (
                 <span className="text-emerald-400 font-semibold">{dataset.agriBist.xgidaChange}</span>
+              )}
+              {dataset.agriBist?.xgidaAsOf && (
+                <span className="text-zinc-400">Veri tarihi: {dataset.agriBist.xgidaAsOf} · Yahoo Finance</span>
               )}
             </div>
           </div>
