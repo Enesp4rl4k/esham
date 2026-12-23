@@ -67,3 +67,34 @@ def test_fresh_data_ends_the_carry(run):
 def test_summary_date_comes_from_products_not_from_a_quiet_index(run):
     out = run([_product("2026-01-08")], None, indices=[_index("2026-01-01")])
     assert out["bulletinSummary"]["asOf"] == "2026-01-08"
+
+
+def test_summary_says_how_many_products_the_total_covers(run):
+    out = run([_product("2026-01-08")], None)
+    assert out["bulletinSummary"]["productCount"] == 1 and out["bulletinSummary"]["expectedProductCount"] == 4
+
+
+def test_old_summary_of_unknown_coverage_is_not_carried(run):
+    old = {"totalVolumeTon": 5.0, "totalValueTl": 50.0, "asOf": "2026-01-07"}
+    assert run([], {"date": "2026-01-07", "bulletinSummary": old})["bulletinSummary"] == {}
+
+
+def test_mcp_reports_no_data_instead_of_zero_and_labels_partial_totals(monkeypatch):
+    from esham.mcp import server
+
+    monkeypatch.setattr(TuribSource, "snapshot", lambda self: TuribSnapshot(date="2026-01-08"))
+    out = server.turib_piyasa_ozeti()
+    assert out["toplam_hacim_ton"] is None and out["toplam_hacim_tl"] is None
+    snap = TuribSnapshot(date="2026-01-08", products=[_product("2026-01-08")],
+                         total_volume_tons=5.0, total_volume_tl=50000.0)
+    monkeypatch.setattr(TuribSource, "snapshot", lambda self: snap)
+    out = server.turib_piyasa_ozeti()
+    assert out["toplam_hacim_tl"] == 50000.0 and out["toplam_kapsami"] == "1/4 ürün"
+
+
+def test_snapshot_text_labels_a_partial_total(monkeypatch):
+    monkeypatch.setattr(TuribSource, "fetch_latest_index", lambda self, code: None)
+    monkeypatch.setattr(TuribSource, "fetch_latest_product_price",
+                        lambda self, name: _product("2026-01-08") if name == "MISIR" else None)
+    assert "İşlem Hacmi (1/4 ürün):" in TuribSource().snapshot().summary_text
+

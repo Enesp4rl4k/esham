@@ -308,7 +308,7 @@ class TuribSource:
             lines.append(" | ".join(prod_summaries))
 
         if total_tons > 0:
-            lines.append(f"İşlem Hacmi: {_tr_number(total_tons, 1)} Ton ({_tr_money(total_tl)})")
+            lines.append(f"İşlem Hacmi ({len(products)}/{len(VARSAYILAN_URUNLER)} ürün): {_tr_number(total_tons, 1)} Ton ({_tr_money(total_tl)})")
 
         summary_text = "\n".join(lines)
 

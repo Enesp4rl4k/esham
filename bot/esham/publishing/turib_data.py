@@ -13,7 +13,7 @@ from typing import Any
 
 from ..config import PROJECT_ROOT, get_logger
 from ..freshness import build_section_meta
-from ..sources.turib import TuribSource
+from ..sources.turib import VARSAYILAN_URUNLER, TuribSource
 from ..sources.tmo import TmoSource
 from ..sources.real_returns import RealReturnsCalculator
 from ..sources.storage_backtest import StorageStrategyBacktester
@@ -130,8 +130,8 @@ def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, sectio
     old = previous.get(section) if previous else None
     if data.get(section) or not old or previous is None:
         return
-    if section == "bulletinSummary" and not _has_volume(old):
-        return  # eski yayındaki sıfırlı özet "son iyi değer" değildir
+    if section == "bulletinSummary" and (not _has_volume(old) or not old.get("productCount")):
+        return  # sıfırlı ya da kapsamı bilinmeyen (eksik olabilecek) özet "son iyi değer" değildir
     if isinstance(old, list):
         carried = _carry_entries(old, previous)
         data[section].extend(carried)
@@ -235,6 +235,9 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
             "asOf": min((p.date for p in snap.products if p.date), default=None),
             "hububatIndex": snap.hububat_index.price if snap.hububat_index else None,
             "summaryText": snap.summary_text,
+            # Toplam yalnız çekilebilen ürünleri kapsar; kaçını kapsadığı sayfada yazılır.
+            "productCount": len(snap.products),
+            "expectedProductCount": len(VARSAYILAN_URUNLER),
         }
         if _has_volume(summary):
             data["bulletinSummary"] = summary
