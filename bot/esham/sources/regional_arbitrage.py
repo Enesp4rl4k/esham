@@ -1,7 +1,7 @@
 """Bölgesel ve Depolar Arası TÜRİB Arbitraj Motoru.
 
 Farklı illerdeki lisanslı depolarda (LİDAŞ) aynı ürün için oluşan fiyat makaslarını (spread)
-tarar, ortalama nakliye ve lojistik maliyetini düşerek net arbitraj imkanlarını hesaplar.
+tarar, tahmini nakliye maliyeti düşüldükten sonra kalan farkı hesaplar (diğer masraflar hesapta yoktur).
 """
 from __future__ import annotations
 
@@ -18,6 +18,12 @@ log = get_logger(__name__)
 
 # Standart ortalama yurt içi dökme tahıl nakliye maliyeti göstergesi (~0.50 TL/kg)
 VARSAYILAN_NAKLIYE_TL_KG = 0.50
+
+#: Farkın yanında verilen varsayım cümlesi: hesapta neyin düşüldüğü ve neyin düşülmediği.
+HESAP_VARSAYIMI = (
+    "yalnız tahmini nakliye düşülmüştür; yükleme-boşaltma, depo, fire, komisyon, finansman ve taşıma süresindeki "
+    "fiyat değişimi hesapta yoktur; fiyatlar bülten ortalamasıdır, bu fiyattan işlem yapılabileceği anlamına gelmez"
+)
 
 
 @dataclass
@@ -59,7 +65,7 @@ class RegionalArbitrageReport:
 
 
 class RegionalArbitrageScanner:
-    """TÜRİB günlük bültenlerinden lisanslı depolar ve iller arası arbitraj fırsatlarını süzen motor."""
+    """TÜRİB günlük bültenlerinden lisanslı depolar ve iller arası fiyat farklarını hesaplar."""
 
     def __init__(self) -> None:
         self.turib_source = TuribSource()
@@ -173,13 +179,13 @@ class RegionalArbitrageScanner:
 
                     if net > 0.50:
                         seviye = "NET_FARK_0_50_USTU"
-                        aciklama = f"{u.il} ({u.lidas_adi}) ortalaması {u.agirlikli_ortalama_fiyat:.2f} TL, {p.il} ({p.lidas_adi}) ortalaması {p.agirlikli_ortalama_fiyat:.2f} TL; tahmini nakliye sonrası fark {net:.2f} TL/kg."
+                        aciklama = f"{u.il} ({u.lidas_adi}) ortalaması {u.agirlikli_ortalama_fiyat:.2f} TL, {p.il} ({p.lidas_adi}) ortalaması {p.agirlikli_ortalama_fiyat:.2f} TL; {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliye varsayımı sonrası fark {net:.2f} TL/kg."
                     elif net > 0.0:
                         seviye = "NET_FARK_POZITIF"
-                        aciklama = f"Bölgeler arası brüt fark {brut:.2f} TL; tahmini nakliye sonrası fark {net:.2f} TL/kg."
+                        aciklama = f"İki depo arasındaki fiyat farkı {brut:.2f} TL/kg; {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliye varsayımı sonrası {net:.2f} TL/kg."
                     else:
                         seviye = "NET_FARK_YOK"
-                        aciklama = f"Brüt makas ({brut:.2f} TL), nakliye maliyetini ({nakliye_maliyeti_tl_kg:.2f} TL) karşılamamaktadır."
+                        aciklama = f"Fiyat farkı ({brut:.2f} TL/kg), nakliye varsayımını ({nakliye_maliyeti_tl_kg:.2f} TL/kg) aşmıyor."
 
                     firsatlar.append(
                         ArbitrageSpread(
@@ -199,7 +205,7 @@ class RegionalArbitrageScanner:
                         )
                     )
 
-        # En yüksek net kâra göre sırala
+        # Nakliye sonrası farka göre sırala
         firsatlar.sort(key=lambda x: x.net_arbitraj_tl_kg, reverse=True)
 
         # Karşılaştırılacak veri yoksa sonuç cümlesi yazılmaz ("dengede" demek için en az iki depo gerekir).
@@ -210,9 +216,10 @@ class RegionalArbitrageScanner:
         elif firsatlar and firsatlar[0].net_arbitraj_tl_kg > 0:
             top = firsatlar[0]
             genel_degerlendirme = (
-                f"TÜRİB bülteninde {top.ucuz_il} ile {top.pahali_il} lisanslı depoları arasında "
-                f"{top.brut_makas_tl_kg:.2f} TL/kg brüt fiyat farkı tespit edildi. "
-                f"Tahmini {nakliye_maliyeti_tl_kg:.2f} TL nakliye düşüldükten sonra net %{top.net_arbitraj_pct:.1f} ({top.net_arbitraj_tl_kg:.2f} TL/kg) net fiyat farkı hesaplanmaktadır."
+                f"TÜRİB bülteninde {top.ucuz_il} ile {top.pahali_il} lisanslı depolarının ortalama fiyatları arasında "
+                f"{top.brut_makas_tl_kg:.2f} TL/kg fark ölçüldü; {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliye varsayımı "
+                f"düşüldükten sonra {top.net_arbitraj_tl_kg:.2f} TL/kg (%{top.net_arbitraj_pct:.1f}) kalıyor. "
+                f"Varsayımlar: {HESAP_VARSAYIMI}."
             )
         else:
             genel_degerlendirme = (

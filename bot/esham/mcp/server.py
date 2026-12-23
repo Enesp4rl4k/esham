@@ -23,7 +23,7 @@ from ..sources.agri_bist import AgriBistAnalyzer
 from ..sources.tmo import TmoSource
 from ..sources.real_returns import RealReturnsCalculator
 from ..sources.storage_backtest import StorageStrategyBacktester
-from ..sources.regional_arbitrage import RegionalArbitrageScanner
+from ..sources.regional_arbitrage import HESAP_VARSAYIMI, RegionalArbitrageScanner
 
 # MCP Sunucusunu Başlat
 mcp = MCPServer(
@@ -222,10 +222,12 @@ def turib_depolama_backtest(
     urun_grubu: str = "BUĞDAY EKMEKLİK",
     yillik_faiz_yuzde: float = 45.0,
 ) -> dict[str, Any]:
-    """Tarımsal depolama stratejisi simülatörü (2020-2026 backtest).
+    """Depolama süresi geriye dönük hesabı (2020-2026 hasat sezonları).
     
-    'Hasatta Spot Sat' vs '3 Ay Depola' vs '6 Ay Depola' vs '9 Ay Depola' stratejilerini
-    resmî lisanslı depo kirası, yasal fire ve finansman maliyetiyle test eder.
+    Hasatta satış fiyatını 3, 6 ve 9 ay sonraki aylık ortalama fiyatla karşılaştırır; varsayılan depo
+    kirası, fire oranı ve finansman faizi düşülür. Satış ayı fiyatı olmayan sezon o vadenin sayımına ve
+    ortalamasına girmez; o vadede hiç fiyat yoksa oran ve ortalama null döner. Geçmiş sonuç, gelecek
+    için tahmin değildir.
     """
     bt = StorageStrategyBacktester()
     rep = bt.run_backtest(urun_grubu, yillik_faiz_pct=yillik_faiz_yuzde)
@@ -234,8 +236,8 @@ def turib_depolama_backtest(
         "test_edilen_sezon_sayisi": rep.test_edilen_sezon_sayisi,
         "varsayimlar": {
             "yillik_finansman_faizi_yuzde": rep.yillik_faiz_pct,
-            "depolama_kaynagi": "Resmî LİDAŞ kira tarifesi (günlük ~0.005 TL/kg)",
-            "yasal_fire_orani": "Uygulandı (%0.35 - %1.15)",
+            "depolama_kaynagi": "Model varsayımı: depo kirası günlük yaklaşık 0,005 TL/kg",
+            "yasal_fire_orani": "Model varsayımı olarak uygulandı (%0,35 - %1,15)",
         },
         "istatistikler": {
             "strateji_3ay_kazanma_orani_yuzde": rep.strateji_3ay_kazanma_orani_pct,
@@ -243,6 +245,14 @@ def turib_depolama_backtest(
             "strateji_9ay_kazanma_orani_yuzde": rep.strateji_9ay_kazanma_orani_pct,
             "ortalama_6ay_net_getiri_yuzde": rep.ortalama_6ay_net_getiri_pct,
             "en_basarili_strateji": rep.en_basarili_strateji,
+            "vade_sezon_sayilari": {
+                f"{vade}_ay": {
+                    "hesaplanan_sezon": i.sezon_sayisi,
+                    "spotu_gecen_sezon": i.gecen_sayisi,
+                    "verisi_olmayan_sezon": i.veri_olmayan_sayisi,
+                }
+                for vade, i in rep.vadeler.items()
+            },
         },
         "sezon_detaylari": [
             {
@@ -272,9 +282,10 @@ def turib_bolgesel_arbitraj(
     urun: str = "BUĞDAY",
     tahmini_nakliye_maliyeti_tl_kg: float = 0.50,
 ) -> dict[str, Any]:
-    """TÜRİB günlük bülteninde iller ve lisanslı depolar (LİDAŞ) arasındaki fiyat makasını tarar.
+    """TÜRİB günlük bülteninde lisanslı depolar (LİDAŞ) arasındaki fiyat farkını hesaplar.
     
-    Nakliye maliyetini düşerek risksiz net arbitraj potansiyeli olan rotaları tespit eder.
+    İki deponun ortalama fiyat farkından yalnız tahmini nakliye düşülür; diğer masraflar ve fiyat
+    değişimi riski hesapta yoktur (bkz. dönen `varsayimlar`).
     """
     scanner = RegionalArbitrageScanner()
     rep = scanner.scan(urun=urun, nakliye_maliyeti_tl_kg=tahmini_nakliye_maliyeti_tl_kg)
@@ -283,6 +294,7 @@ def turib_bolgesel_arbitraj(
         "urun": rep.urun_filtresi,
         "taranan_islem_adedi": rep.taranan_islem_sayisi,
         "genel_degerlendirme": rep.genel_degerlendirme,
+        "varsayimlar": HESAP_VARSAYIMI,
         "en_iyi_arbitraj_rotalari": [
             {
                 "alim_yapilacak_depo": f"{f.ucuz_il} ({f.ucuz_lidas})",
@@ -452,8 +464,8 @@ def bist_dcf_degerleme(
 ) -> dict[str, Any]:
     """Borsa İstanbul hissesi için İndirgenmiş Nakit Akışı (İNA / DCF) değerleme modeli çalıştırır.
     
-    Serbest nakit akımı (FCF), firma değeri (EV), net borç köprüsü, hisse başına adil değer,
-    prim/iskonto potansiyeli (%), 5x5 WACC vs. Uç Büyüme duyarlılık matrisi ve Ayı/Baz/Boğa senaryolarını üretir.
+    Serbest nakit akımı (FCF), firma değeri (EV), net borç köprüsü, hisse başına model değeri,
+    model değerinin piyasa fiyatına göre farkı (%), 5x5 WACC vs. Uç Büyüme duyarlılık matrisi ve Ayı/Baz/Boğa senaryolarını üretir.
     Parametre verilmezse şirketin fonksiyonel para birimine (TRY/USD) uygun varsayılan oranlar kullanılır."""
     from ..sources.bist_quant import BistQuantAnalyzer
     analyzer = BistQuantAnalyzer()
@@ -544,9 +556,10 @@ def devaluasyon_risk_analizi() -> dict[str, Any]:
 @mcp.tool()
 def agri_bist_korelasyon() -> dict[str, Any]:
     """BIST Gıda Endeksi (XGIDA) ve hisseleri (ULUUN, BANVT, TATGD, PETUN, TUKAS) ile
-    TÜRİB ELÜS tarımsal emtia fiyatlarının (Buğday, Mısır, Arpa) çapraz marj ve kârlılık analizi.
+    TÜRİB ELÜS tarımsal emtia fiyatlarını (Buğday, Mısır, Arpa) yan yana verir.
     
-    Emtia fiyat artışlarının şirket girdi maliyetlerine ve hisse kârlılıklarına etkisini inceler.
+    Her şirket için girdi emtiasının fiyatı ve günlük değişimi listelenir; marj, kârlılık ya da
+    korelasyon hesaplanmaz.
     """
     analyzer = AgriBistAnalyzer()
     rep = analyzer.analyze()
@@ -588,7 +601,8 @@ def kombine_piyasa_raporu() -> str:
         "2. turib_piyasa_ozeti ile Hububat Endeksi ve buğday/mısır/arpa fiyatlarını al.\n"
         "3. agri_bist_korelasyon ile tarımsal emtia fiyatlarının BIST gıda şirketlerine (ULUUN, BANVT vb.) etkisini çıkar.\n"
         "4. bist_kap_bildirimleri ile son önemli şirket açıklamalarını incele.\n"
-        "5. Elde ettiğin verilerle yatırımcılara yönelik profesyonel, veri odaklı bir günlük bülten hazırla."
+        "5. Elde ettiğin verilerle günlük bir bülten hazırla: rakamları kaynak ve tarihiyle yaz, eksik veriyi "
+        "eksik olarak belirt, veriyi aşan yorum ve al/sat tavsiyesi ekleme."
     )
 
 

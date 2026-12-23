@@ -52,35 +52,110 @@ class SeasonResult:
     kazanan_strateji: str = ""
 
 
+#: Sınanan depolama vadeleri (ay).
+VADELER = (3, 6, 9)
+
+
+@dataclass
+class VadeIstatistik:
+    """Bir vadenin sayımı. Satış ayı fiyatı olmayan sezon ne paya ne paydaya girer."""
+
+    sezon_sayisi: int  # bu vadenin hesaplanabildiği sezon
+    gecen_sayisi: int  # hasat spotunu geçtiği sezon
+    veri_olmayan_sayisi: int  # test edilen sezonlardan bu vadede fiyatı olmayan
+    ortalama_net_getiri_pct: float | None  # hiç sezon yoksa None (sıfır değil)
+
+    @property
+    def kazanma_orani_pct(self) -> float | None:
+        return round(self.gecen_sayisi / self.sezon_sayisi * 100, 1) if self.sezon_sayisi else None
+
+
+def vade_istatistikleri(sezonlar: list[list[tuple[int, float, bool]]]) -> dict[int, VadeIstatistik]:
+    """Sezon başına (vade_ay, net_getiri_pct, spotu_gecti_mi) listelerinden vade başına sayım."""
+    sonuc: dict[int, VadeIstatistik] = {}
+    for vade in VADELER:
+        kayitlar = [(g, w) for sezon in sezonlar for v, g, w in sezon if v == vade]
+        k = len(kayitlar)
+        sonuc[vade] = VadeIstatistik(
+            sezon_sayisi=k,
+            gecen_sayisi=sum(1 for _, w in kayitlar if w),
+            veri_olmayan_sayisi=len(sezonlar) - k,
+            ortalama_net_getiri_pct=round(sum(g for g, _ in kayitlar) / k, 2) if k else None,
+        )
+    return sonuc
+
+
 @dataclass
 class StorageBacktestReport:
     urun_grubu: str
     test_edilen_sezon_sayisi: int
     yillik_faiz_pct: float
     sezon_sonuclari: list[SeasonResult] = field(default_factory=list)
-    strateji_3ay_kazanma_orani_pct: float = 0.0
-    strateji_6ay_kazanma_orani_pct: float = 0.0
-    strateji_9ay_kazanma_orani_pct: float = 0.0
-    ortalama_6ay_net_getiri_pct: float = 0.0
+    # None: o vade için hiçbir sezonda fiyat yok.
+    strateji_3ay_kazanma_orani_pct: float | None = None
+    strateji_6ay_kazanma_orani_pct: float | None = None
+    strateji_9ay_kazanma_orani_pct: float | None = None
+    ortalama_6ay_net_getiri_pct: float | None = None
+    vadeler: dict[int, VadeIstatistik] = field(default_factory=dict)
     en_basarili_strateji: str = ""
     stratejik_tavsiye: str = ""  # alan adı korunur; içerik yalnız ölçülen sonuçtur, tavsiye değildir
     seri_son_tarih: str = ""  # kullanılan fiyat serisinin son işlem günü (verinin tarihi)
 
 
-def en_cok_gecen_vade(n: int, s3: int, s6: int, s9: int) -> str:
-    """Hasat spotunu en çok sezonda geçen vade; hiçbiri yarıdan fazlasında geçmediyse bunu söyler."""
-    ay, adet = max(((6, s6), (3, s3), (9, s9)), key=lambda x: x[1])
-    if adet > n / 2:
-        return f"{ay} Ay Depolama Sonrası Satış"
-    return "Hiçbir vade sezonların yarısından fazlasında hasat spotunu geçmedi"
+#: "4'ünde" gibi okunuş ekleri (sezon sayısı küçüktür; dışındakiler için düz yazım).
+_SAYI_EKI = {1: "inde", 2: "sinde", 3: "ünde", 4: "ünde", 5: "inde", 6: "sında", 7: "sinde", 8: "inde",
+             9: "unda", 10: "unda"}
 
 
-def ozet_cumlesi(n: int, faiz_pct: float, s3: int, s6: int, s9: int, ort_6ay: float) -> str:
-    """Yalnız sayılan sonucu yazar; yorum ya da öneri cümlesi yok."""
+def vade_cumlesi(vade: int, sezon: int, gecen: int, veri_yok: int) -> str:
+    """'6 ay: 7 sezonun 4'ünde geçti (2 sezonda 6. ay verisi yok)'; hiç sezon yoksa '6 ay: veri yok'."""
+    if not sezon:
+        return f"{vade} ay: veri yok"
+    if not gecen:
+        sonuc = f"{sezon} sezonun hiçbirinde geçmedi"
+    elif gecen in _SAYI_EKI:
+        sonuc = f"{sezon} sezonun {gecen}'{_SAYI_EKI[gecen]} geçti"
+    else:
+        sonuc = f"{sezon} sezonda {gecen} kez geçti"
+    eksik = f" ({veri_yok} sezonda {vade}. ay verisi yok)" if veri_yok else ""
+    return f"{vade} ay: {sonuc}{eksik}"
+
+
+def en_cok_gecen_vade(
+    n: int, s3: int, s6: int, s9: int,
+    n3: int | None = None, n6: int | None = None, n9: int | None = None,
+) -> str:
+    """Hasat spotunu en sık geçen vade; oran her vadenin kendi sezon sayısına göredir.
+
+    `n3/n6/n9` verilmezse payda `n`dir. Verisi olmayan vade (payda 0) yarışmaya girmez.
+    """
+    paydalar = {v: (n if p is None else p) for v, p in ((6, n6), (3, n3), (9, n9))}
+    gecen = {6: s6, 3: s3, 9: s9}
+    olan = [v for v, p in paydalar.items() if p]
+    if not olan:
+        return "Veri yok"
+    ay = max(olan, key=lambda v: (gecen[v] / paydalar[v], gecen[v]))
+    yok = "".join(f" ({v} ay: veri yok)" for v in VADELER if not paydalar[v])
+    if gecen[ay] > paydalar[ay] / 2:
+        sayim = f" ({gecen[ay]}/{paydalar[ay]} sezon)" if len(set(paydalar.values())) > 1 else ""
+        return f"{ay} Ay Depolama Sonrası Satış{sayim}"
+    return f"Hiçbir vade sezonların yarısından fazlasında hasat spotunu geçmedi{yok}"
+
+
+def ozet_cumlesi(
+    n: int, faiz_pct: float, s3: int, s6: int, s9: int, ort_6ay: float | None,
+    n3: int | None = None, n6: int | None = None, n9: int | None = None,
+) -> str:
+    """Yalnız sayılan sonucu yazar; yorum ya da öneri cümlesi yok. `n3/n6/n9` verilmezse payda `n`dir."""
+    n3, n6, n9 = (n if p is None else p for p in (n3, n6, n9))
+    vadeler = "; ".join(vade_cumlesi(v, p, s, n - p) for v, p, s in ((3, n3, s3), (6, n6, s6), (9, n9, s9)))
+    if ort_6ay is None or not n6:
+        ortalama = "6 ay depolamanın ortalama net getirisi: veri yok."
+    else:
+        ortalama = f"6 ay depolamanın ortalama net getirisi ({n6} sezon) %{_tr_number(ort_6ay, 1)}."
     return (
         f"{n} hasat sezonunda (yıllık %{faiz_pct:.0f} finansman faizi varsayımı, depo kirası ve fire düşülerek) "
-        f"hasat spot satışını 3 ay depolama {s3}, 6 ay {s6}, 9 ay {s9} sezonda geçti; "
-        f"6 ay depolamanın ortalama net getirisi %{_tr_number(ort_6ay, 1)}."
+        f"hasat spot satışını geçme sayımı: {vadeler}. {ortalama}"
     )
 
 
@@ -179,6 +254,8 @@ class StorageStrategyBacktester:
             if strat_sonuclar:
                 en_iyi = max(strat_sonuclar, key=lambda s: s.net_kar_zarar_tl_kg)
                 kazanan = en_iyi.strateji_adi if en_iyi.net_kar_zarar_tl_kg > 0 else "Hasatta Spot Satış (Maliyetleri Karşılamadı)"
+                if len(strat_sonuclar) < len(vadeler):  # fiyatı olmayan vade hakkında sonuç söylenmez
+                    kazanan += " (yalnız verisi olan vadeler)"
 
                 sezon_sonuclari.append(
                     SeasonResult(
@@ -194,28 +271,26 @@ class StorageStrategyBacktester:
         if n == 0:
             raise ValueError(f"'{urun_grubu}' için test edilebilecek yeterli hasat sezonu bulunamadı.")
 
-        s3_win = sum(1 for s in sezon_sonuclari if any(x.vade_ay == 3 and x.spotu_gecti_mi for x in s.stratejiler))
-        s6_win = sum(1 for s in sezon_sonuclari if any(x.vade_ay == 6 and x.spotu_gecti_mi for x in s.stratejiler))
-        s9_win = sum(1 for s in sezon_sonuclari if any(x.vade_ay == 9 and x.spotu_gecti_mi for x in s.stratejiler))
+        ist = vade_istatistikleri(
+            [[(x.vade_ay, x.net_getiri_pct, x.spotu_gecti_mi) for x in s.stratejiler] for s in sezon_sonuclari]
+        )
+        i3, i6, i9 = ist[3], ist[6], ist[9]
+        sayim = (i3.gecen_sayisi, i6.gecen_sayisi, i9.gecen_sayisi)
+        paydalar = (i3.sezon_sayisi, i6.sezon_sayisi, i9.sezon_sayisi)
 
-        s6_getiriler = [
-            next((x.net_getiri_pct for x in s.stratejiler if x.vade_ay == 6), 0.0)
-            for s in sezon_sonuclari
-        ]
-        ort_6ay = sum(s6_getiriler) / n if s6_getiriler else 0.0
-
-        en_basarili = en_cok_gecen_vade(n, s3_win, s6_win, s9_win)
-        tavsiye = ozet_cumlesi(n, yillik_faiz_pct, s3_win, s6_win, s9_win, ort_6ay)
+        en_basarili = en_cok_gecen_vade(n, *sayim, *paydalar)
+        tavsiye = ozet_cumlesi(n, yillik_faiz_pct, *sayim, i6.ortalama_net_getiri_pct, *paydalar)
 
         return StorageBacktestReport(
             urun_grubu=urun_grubu,
             test_edilen_sezon_sayisi=n,
             yillik_faiz_pct=yillik_faiz_pct,
             sezon_sonuclari=sezon_sonuclari,
-            strateji_3ay_kazanma_orani_pct=round((s3_win / n) * 100, 1),
-            strateji_6ay_kazanma_orani_pct=round((s6_win / n) * 100, 1),
-            strateji_9ay_kazanma_orani_pct=round((s9_win / n) * 100, 1),
-            ortalama_6ay_net_getiri_pct=round(ort_6ay, 2),
+            strateji_3ay_kazanma_orani_pct=i3.kazanma_orani_pct,
+            strateji_6ay_kazanma_orani_pct=i6.kazanma_orani_pct,
+            strateji_9ay_kazanma_orani_pct=i9.kazanma_orani_pct,
+            ortalama_6ay_net_getiri_pct=i6.ortalama_net_getiri_pct,
+            vadeler=ist,
             en_basarili_strateji=en_basarili,
             stratejik_tavsiye=tavsiye,
             seri_son_tarih=max(m["date"] for m in seri),

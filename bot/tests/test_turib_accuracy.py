@@ -63,11 +63,14 @@ def test_carried_old_sentences_are_rewritten_from_their_numbers(offline):
         "storageBacktest": {"asOf": "2026-01-07", "testedSeasonsCount": 6, "annualInterestPct": 50.0,
                             "winRate3mPct": 16.7, "winRate6mPct": 16.7, "winRate9mPct": 16.7,
                             "avgNetReturn6mPct": -20.83, "bestStrategy": "depolama riskli",
-                            "strategicAdvice": "en yüksek kârlılık"},
+                            "strategicAdvice": "en yüksek kârlılık",
+                            "seasons": [{"strategies": [
+                                {"termMonths": t, "netReturnPct": 5.0 if i == 0 else -5.0, "beatSpot": i == 0}
+                                for t in (3, 6, 9)]} for i in range(6)]},
     }
     data = turib_data.generate_turib_market_data(previous=previous)
     assert "%9,3 üzerinde; veri tarihi 2026-01-07" in data["tmoComparison"][0]["commentary"]
-    assert "3 ay depolama 1, 6 ay 1, 9 ay 1 sezonda" in data["storageBacktest"]["strategicAdvice"]
+    assert "3 ay: 6 sezonun 1'inde geçti; 6 ay: 6 sezonun 1'inde geçti; 9 ay: 6 sezonun 1'inde geçti" in data["storageBacktest"]["strategicAdvice"]
     assert data["storageBacktest"]["bestStrategy"].startswith("Hiçbir vade")
 
 

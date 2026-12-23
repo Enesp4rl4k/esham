@@ -7,7 +7,7 @@ Bu modül:
    ve KAP sözleşme tutarlarının yıllık ciroya göreli oranını hesaplar.
 
 YAYIN HATTINDA KULLANILMAZ: Key level / pivot / destek-direnç tabloları, "TIER-1 (MEGA İŞ ANLAŞMASI)"
-sınıfı ve DCF "değerleme notu" yatırım tavsiyesi gibi okunduğu için KAP raporlarından, kartlardan ve
+sınıfı ve DCF "değerleme notu" (eski metinler) yatırım tavsiyesi gibi okunduğu için KAP raporlarından, kartlardan ve
 web sayfalarından çıkarıldı (bkz. esham/neutral.py). Modül yalnızca MCP aracı ve testler için duruyor.
 """
 from __future__ import annotations
@@ -150,7 +150,7 @@ class FundamentalResult:
                 f"- **Sözleşme Tutarı:** {ca.get('sozlesme_tutari_str', '—')}\n"
                 f"- **Son 12 Aylık Hasılat:** {self.revenue_str}\n"
                 f"- **Ciroya Göreli Oranı:** **%{ca.get('ciro_orani_yuzde', 0.0):.1f}**\n"
-                f"- **Stratejik Sınıf:** `{ca.get('tier', 'STANDART')}` ({ca.get('degerlendirme', '')})"
+                f"- **Büyüklük Sınıfı:** `{ca.get('tier', 'STANDART')}` ({ca.get('degerlendirme', '')})"
             )
 
         return (
@@ -279,8 +279,8 @@ class DcfValuationResult:
             f"| **Toplam Firma Değeri (EV)** | **{_fmt_money(self.enterprise_value, fin_curr)}** | Operasyonel Varlık Değeri |\n"
             f"| **(-) Net Borç / Nakit Köprüsü** | {_fmt_money(self.net_debt, fin_curr)} | Borç: {_fmt_money(self.total_debt, fin_curr)} / Nakit: {_fmt_money(self.total_cash, fin_curr)} |\n"
             f"| **Özsermaye Değeri (Equity Value)** | **{_fmt_money(self.equity_value, fin_curr)}** | Hissedarlara Düşen Değer |\n"
-            f"| **Hisse Başına Adil Değer** | **{self.fair_value_try:.2f} TL** | Potansiyel: **%{sign}{self.upside_pct:.1f}** |\n\n"
-            f"#### WACC vs. Uç Büyüme Duyarlılık Tablosu (Hedef Fiyat TL)\n"
+            f"| **Hisse Başına Model Değeri** | **{self.fair_value_try:.2f} TL** | Fiyata göre fark: **%{sign}{self.upside_pct:.1f}** |\n\n"
+            f"#### WACC vs. Uç Büyüme Duyarlılık Tablosu (Model Değeri, TL)\n"
             f"| WACC \\ Uç Büyüme | {w_headers} |\n"
             f"| :---: | {' :---: |' * len(sm.get('terminal_rates', []))}\n"
             f"{sens_md}\n"
@@ -470,11 +470,11 @@ class BistQuantAnalyzer:
                 mcap_ratio = (contract_amount_try / mcap * 100.0) if mcap > 0 else 0.0
                 is_mega = rev_ratio >= 10.0 or contract_amount_try >= 1_000_000_000
 
-                tier = "TIER-1 (MEGA İŞ ANLAŞMASI)" if is_mega else "TIER-2 (STANDART SÖZLEŞME)"
+                tier = "TIER-1" if is_mega else "TIER-2"
                 degerlendirme = (
-                    "Hasılatın %10'undan fazlasına tekabül eden, finansalları dönüştürücü sözleşme."
+                    "Tutar, yıllık hasılatın %10'u veya 1 milyar TL eşiğinin en az birine ulaşıyor."
                     if is_mega
-                    else "Rutin operasyonel iş akışı kapsamında standart sözleşme."
+                    else "Tutar, yıllık hasılatın %10'u ve 1 milyar TL eşiklerinin altında."
                 )
 
                 contract_analysis = {
@@ -609,15 +609,15 @@ class BistQuantAnalyzer:
             upside = ((fair_val_try - price) / price) * 100 if price > 0 else 0.0
 
             if upside >= 30.0:
-                rating = "GÜÇLÜ İSKONTO (CAZİP)"
+                rating = "Model değeri fiyatın %30 veya daha fazla üzerinde"
             elif upside >= 10.0:
-                rating = "İSKONTOLU"
+                rating = "Model değeri fiyatın %10–30 üzerinde"
             elif upside >= -10.0:
-                rating = "DENGELİ / ADİL DEĞER"
+                rating = "Model değeri fiyata ±%10 içinde"
             elif upside >= -25.0:
-                rating = "HAFİF PRİMLİ"
+                rating = "Model değeri fiyatın %10–25 altında"
             else:
-                rating = "YÜKSEK PRİMLİ"
+                rating = "Model değeri fiyatın %25'ten fazla altında"
 
             # 5x5 Duyarlılık Matrisi
             wacc_step = 0.02

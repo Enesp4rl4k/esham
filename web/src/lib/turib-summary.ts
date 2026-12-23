@@ -50,3 +50,34 @@ export function regionalNoDiffNote(
   if (!r || !date || (r.scannedDepots ?? 0) < 2 || (r.opportunities ?? []).length > 0) return null;
   return `Bölgesel arbitraj taraması: fark bulunmadı (${r.scannedDepots} depo tarandı, veri tarihi ${date}).`;
 }
+
+const SAYI_EKI: Record<number, string> = {
+  1: "inde", 2: "sinde", 3: "ünde", 4: "ünde", 5: "inde", 6: "sında", 7: "sinde", 8: "inde", 9: "unda", 10: "unda",
+};
+
+/**
+ * Depolama testinde bir vadenin sayım satırı: paydası o vadede fiyatı olan sezonlardır. Sayım alanları yoksa
+ * (eski yayın) null; hiç sezon yoksa "veri yok".
+ */
+export function termCountNote(term: number, total?: number, seasons?: number, wins?: number): string | null {
+  if (seasons === undefined || wins === undefined) return null;
+  if (seasons === 0) return `${term} ay: veri yok`;
+  const result =
+    wins === 0
+      ? `${seasons} sezonun hiçbirinde geçmedi`
+      : SAYI_EKI[wins]
+        ? `${seasons} sezonun ${wins}'${SAYI_EKI[wins]} geçti`
+        : `${seasons} sezonda ${wins} kez geçti`;
+  const missing = (total ?? seasons) - seasons;
+  return `${term} ay: ${result}${missing > 0 ? ` (${missing} sezonda ${term}. ay verisi yok)` : ""}`;
+}
+
+/** Oran/getiri alanı: null (o vadede fiyat yok) sıfır değil "veri yok" yazılır. */
+export function pctOrNoData(value: number | null | undefined, format: (v: string) => string): string {
+  return typeof value === "number" && Number.isFinite(value) ? format(value.toFixed(1)) : "veri yok";
+}
+
+/** Nakliye sonrası fark: eksi değer "+-0,40" değil "-0.40" yazılır. */
+export function signedDiff(value: number): string {
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+}
