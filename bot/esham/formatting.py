@@ -130,6 +130,15 @@ def tr_datetime(value: datetime) -> str:
     return to_tr(value).strftime("%d.%m.%Y %H:%M") + " TSİ"
 
 
+_TR_MONTHS = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+
+
+def tr_day_month(value: datetime) -> str:
+    """Zaman damgasının Türkiye günü: '23 Aralık'."""
+    d = to_tr(value)
+    return f"{d.day} {_TR_MONTHS[d.month - 1]}"
+
+
 def to_tr(value: datetime) -> datetime:
     """Saat dilimi olmayan değer UTC kabul edilir; Türkiye saatine çevrilir."""
     if value.tzinfo is None:

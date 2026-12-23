@@ -13,9 +13,9 @@ bu tabloyu üreticilerin gerçek çıktısıyla karşılaştırır).
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
-from .formatting import is_number, tr_date, tr_datetime, tr_number, tr_pct
+from .formatting import is_number, to_tr, tr_date, tr_datetime, tr_number, tr_pct
 from .freshness import market_as_of_status
 from .sources import MarketSummary
 from .sources.bars import PeriodChange
@@ -33,7 +33,7 @@ SENTENCE_CATALOG: dict[str, tuple[str, str]] = {
     ),
     "bist_close": (
         "MarketSummary.price (kapanış), .change_pct, .as_of, .market_open=False",
-        "as_of bugünün tarihi VE seans kapalı olmalı; yoksa 'kapattı' denmez",
+        "as_of seans sonu olmalı, seans kapalı olmalı ve an, veri günü ya da ertesi gün yeni seans öncesi olmalı; yoksa 'kapattı' denmez",
     ),
     "bist_week": (
         "PeriodChange(period='1w').last_close, .pct, .base_date, .last_date",
@@ -99,12 +99,43 @@ def bist_open(b: MarketSummary | None, now: datetime) -> str | None:
     )
 
 
+#: Son işlem bu saatten (TSİ) önceyse gün tamamlanmamıştır (sürekli işlem 18:00'de biter).
+FULL_DAY_LAST_TRADE = time(17, 55)
+#: Yarım gün seansı (arefe, 28 Ekim) ~12:40'ta biter; akşam hâlâ bu aralıktaki son işlem o günün kapanışıdır.
+HALF_DAY_LAST_TRADE = (time(12, 30), time(13, 0))
+#: Ertesi gün bu saatten itibaren yeni seans başlıyor sayılır; önceki günün kapanış raporu artık üretilmez.
+NEXT_SESSION_CUTOFF = time(9, 30)
+
+
+def closing_block_reason(b: MarketSummary | None, now: datetime) -> str | None:
+    """Kapanış raporu neden ÜRETİLEMEZ? None: üretilebilir.
+
+    Rapor "bugün"ün değil, verinin SON İŞLEM GÜNÜ'nündür: koşu o gün seans kapandıktan sonra ya da ertesi takvim
+    günü ``NEXT_SESSION_CUTOFF`` öncesinde olabilir. Daha geç koşuda (yeni seans, hafta sonu, tatil) üretilmez.
+    """
+    if not (b and b.price and b.as_of and is_number(b.change_pct) and is_number(b.price_value)):
+        return "veri yok ya da eksik (fiyat, değişim ya da işlem zamanı)"
+    if b.market_open is not False:
+        return "seans açık ya da seans durumu bilinmiyor"
+    last, at = to_tr(b.as_of), to_tr(now)
+    full = last.time() >= FULL_DAY_LAST_TRADE
+    half = HALF_DAY_LAST_TRADE[0] <= last.time() <= HALF_DAY_LAST_TRADE[1]
+    if not (full or half):
+        return f"yarım veri: son işlem {tr_datetime(last)}, seans sonu değil"
+    if at.date() == last.date():
+        return None
+    if at.date() == last.date() + timedelta(days=1):
+        if at.time() < NEXT_SESSION_CUTOFF:
+            return None
+        return f"yeni seans saati geldi; veri {tr_date(last)} gününe ait"
+    return f"veri {tr_date(last)} gününe ait, koşu günü {tr_date(at)} (hafta sonu, tatil ya da eski veri)"
+
+
 def bist_close(b: MarketSummary | None, now: datetime) -> str | None:
     """'BIST XU100 endeksi 27.11.2026 seansını 10.977,01 puandan kapattı; önceki kapanışa göre değişim +%2,18.'"""
-    if not (_usable(b, now) and b is not None and b.market_open is False
-            and market_as_of_status(b.as_of, now) == "today"):
+    if closing_block_reason(b, now) is not None:
         return None
-    assert b.as_of is not None
+    assert b is not None and b.as_of is not None
     return (
         f"BIST {b.index} endeksi {tr_date(b.as_of)} seansını {b.price} puandan kapattı; "
         f"önceki kapanışa göre değişim {b.change}."

@@ -120,11 +120,13 @@ class SocialPublisher:
             state.increment_daily_post_count()
 
     def broadcast_thread(self, tweets: list[str],
-                         image_path: Path | None = None, disclaimer: str | None = None) -> None:
+                         image_path: Path | None = None, disclaimer: str | None = None,
+                         header: str = "") -> None:
         """Uzun içerikleri (sabah bülteni, haftalık özet) tek Telegram gönderisi olarak giden kutusuna yazar.
 
         Tüm parçaları birleşik tek mesaj olarak iletir.
         Twitter thread'i manuel olarak paylaşılır.
+        ``header``: en üste eklenen etiket satırı (ör. veri tarihi); ilk parçanın denetimi değişmez.
         """
         if settings.paused or not tweets:
             return
@@ -139,6 +141,6 @@ class SocialPublisher:
             log.warning("Günlük tavan; thread atlandı.")
             return
 
-        tg_text = prepare_post("\n\n".join(parts), disclaimer, filtered=True)
+        tg_text = prepare_post("\n\n".join([header, *parts] if header else parts), disclaimer, filtered=True)
         if self.enqueue(tg_text, image_path, disclaimer=disclaimer or DISCLAIMER_GENERIC):
             state.increment_daily_post_count()

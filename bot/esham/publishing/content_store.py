@@ -133,6 +133,12 @@ class ContentStore:
                         return True
             return False
 
+        # Kapanış bülteni yayın gününe değil İŞLEM GÜNÜNE göre tekildir: geç koşu ertesi (UTC) güne sarkabilir.
+        closing = re.match(r"Kapanış Bülteni \((\d{2})\.(\d{2})\.(\d{4})\)", draft.title)
+        if closing and any(self.content_dir.glob(f"*-kapanis-bulteni-{'-'.join(closing.groups())}-*.json")):
+            log.info("[MÜKERRER ENGELİ] %s kapanışı zaten yayınlanmış: %s", ".".join(closing.groups()), draft.title)
+            return True
+
         title_lower = draft.title.translate(_TR_MAP).lower()
         SINGLE_PER_DAY_ASSETS = [
             ("nasdaq", "nasdaq"),

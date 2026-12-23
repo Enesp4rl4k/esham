@@ -40,7 +40,7 @@ def generate_pdf(
     body_md: str,
     snapshot: MarketSnapshot,
     slug: str,
-    title: str = "BIST & Küresel Piyasalar Sabah Raporu",
+    title: str = "BIST & Küresel Piyasalar Günün Raporu",
     out_dir: Path | None = None,
 ) -> Path | None:
     """reportlab ile branded PDF sabah bülteni üretir. Path döner, başarısızsa None."""
@@ -154,7 +154,7 @@ def generate_pdf(
             # Sağ: tarih
             canvas.setFillColor(C_BLUE)
             canvas.setFont(font_bold, 8)
-            canvas.drawRightString(w - 12*mm, h - 12*mm, "SABAH BULTENI")
+            canvas.drawRightString(w - 12*mm, h - 12*mm, "GUNUN RAPORU")
             canvas.setFillColor(C_WHITE)
             canvas.setFont(font_head, 16)
             canvas.drawRightString(w - 12*mm, h - 22*mm, date_str)
