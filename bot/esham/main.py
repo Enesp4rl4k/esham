@@ -120,15 +120,15 @@ def _cmd_agri_bist(args: argparse.Namespace) -> None:
     from .sources.agri_bist import AgriBistAnalyzer
     analyzer = AgriBistAnalyzer()
     rep = analyzer.analyze()
-    print("\n=== BIST & TÜRİB Çapraz Piyasa Analizi (Agri-BIST) ===")
+    print("\n=== BIST & TÜRİB Çapraz Piyasa Verisi (Agri-BIST) ===")
     print(f"  BIST Gıda Endeksi (XGIDA): {rep.xgida_price} ({rep.xgida_change})")
     print(f"  TÜRİB Hububat Endeksi (TRBHUB): {rep.turib_hububat_index} ({rep.turib_hububat_change})")
-    print("\n--- Şirket Bazlı Girdi & Kârlılık Duyarlılığı ---")
+    print("\n--- Şirket Bazlı Girdi Emtia Fiyatları ---")
     for c in rep.company_impacts:
         print(f"  [{c.ticker}] {c.company_name}: Hisse {c.stock_price} ({c.stock_change})")
         print(f"    -> Girdi: {c.commodity} ({c.commodity_price} TL/kg, %{c.commodity_change}) | Marj: {c.margin_pressure}")
         print(f"    -> Not: {c.commentary}")
-    print(f"\nMakro Değerlendirme: {rep.macro_takeaway}")
+    print(f"\nÖzet: {rep.macro_takeaway}")
 
 
 def _cmd_tmo(args: argparse.Namespace) -> None:
@@ -162,39 +162,43 @@ def _cmd_real_return(args: argparse.Namespace) -> None:
     from .sources.real_returns import RealReturnsCalculator
     calc = RealReturnsCalculator()
     rep = calc.calculate(args.product, baslangic=args.start, bitis=args.end)
-    print(f"\n=== TÜRİB Reel Getiri Analizi (TÜFE & Döviz) ===")
+    print(f"\n=== TÜRİB Fiyat Değişimi: TL, USD, EUR (TÜFE arındırması yok) ===")
     print(f"  Ürün: {rep.urun_grubu} | Dönem: {rep.baslangic_tarihi} - {rep.bitis_tarihi} ({rep.islem_gun_sayisi} işlem günü)")
     print(f"  TL Fiyatı: {rep.ilk_fiyat_tl:.2f} TL -> {rep.son_fiyat_tl:.2f} TL (Nominal Getiri: %{rep.nominal_tl_getiri_pct:+.1f})")
     print(f"  USD Fiyatı: ${rep.ilk_fiyat_usd:.3f} -> ${rep.son_fiyat_usd:.3f} (Dolar Getirisi: %{rep.usd_getiri_pct:+.1f})")
     print(f"  EUR Fiyatı: €{rep.ilk_fiyat_eur:.3f} -> €{rep.son_fiyat_eur:.3f} (Euro Getirisi: %{rep.eur_getiri_pct:+.1f})")
-    print(f"  Değerlendirme: {rep.analiz_yorumu}")
+    print(f"  Özet: {rep.analiz_yorumu}")
 
 
 def _cmd_storage_backtest(args: argparse.Namespace) -> None:
-    from .sources.storage_backtest import StorageStrategyBacktester
+    from .sources.storage_backtest import StorageStrategyBacktester, vade_cumlesi
     bt = StorageStrategyBacktester()
     rep = bt.run_backtest(args.product, yillik_faiz_pct=args.interest)
-    print(f"\n=== Tarımsal Emtia Depolama Stratejisi Backtest'i ===")
-    print(f"  Ürün: {rep.urun_grubu} ({rep.test_edilen_sezon_sayisi} Sezon, Yıllık Finansman Faizi: %{rep.yillik_faiz_pct:.0f})")
-    print(f"  3 Ay Depolama Başarı Oranı: %{rep.strateji_3ay_kazanma_orani_pct:.1f}")
-    print(f"  6 Ay Depolama Başarı Oranı: %{rep.strateji_6ay_kazanma_orani_pct:.1f} (Ortalama Net Getiri: %{rep.ortalama_6ay_net_getiri_pct:+.1f})")
-    print(f"  9 Ay Depolama Başarı Oranı: %{rep.strateji_9ay_kazanma_orani_pct:.1f}")
+    print(f"\n=== Tarımsal Emtia Depolama Süresi Geriye Dönük Hesabı ===")
+    print(f"  Ürün: {rep.urun_grubu} ({rep.test_edilen_sezon_sayisi} Sezon)")
+    print(f"  Varsayımlar: yıllık finansman faizi %{rep.yillik_faiz_pct:.0f}; depo kirası ve fire düşülür")
+    for vade, i in rep.vadeler.items():
+        oran = "" if i.kazanma_orani_pct is None else f" (%{i.kazanma_orani_pct:.1f})"
+        print(f"  {vade_cumlesi(vade, i.sezon_sayisi, i.gecen_sayisi, i.veri_olmayan_sayisi)}{oran}")
+    ort = rep.ortalama_6ay_net_getiri_pct
+    print(f"  6 ay ortalama net getiri: {'veri yok' if ort is None else f'%{ort:+.1f}'}")
     print(f"  Hasat spotunu en sık geçen vade: {rep.en_basarili_strateji}")
     print(f"  Sonuç: {rep.stratejik_tavsiye}")
 
 
 def _cmd_arbitrage(args: argparse.Namespace) -> None:
-    from .sources.regional_arbitrage import RegionalArbitrageScanner
+    from .sources.regional_arbitrage import HESAP_VARSAYIMI, RegionalArbitrageScanner
     scanner = RegionalArbitrageScanner()
     rep = scanner.scan(urun=args.product, nakliye_maliyeti_tl_kg=args.freight)
-    print(f"\n=== TÜRİB Lisanslı Depolar Bölgesel Arbitraj Taraması ===")
+    print(f"\n=== TÜRİB Lisanslı Depolar Arası Fiyat Farkı Taraması ===")
     print(f"  Tarih: {rep.tarih} | Ürün: {rep.urun_filtresi} | Taranan İşlem: {rep.taranan_islem_sayisi}")
     print(f"  Genel Durum: {rep.genel_degerlendirme}")
     if rep.en_iyi_firsatlar:
-        print("\n--- Tespit Edilen Arbitraj Fırsatları ---")
+        print("\n--- Depo Çiftleri (nakliye sonrası farka göre sıralı) ---")
         for f in rep.en_iyi_firsatlar:
             print(f"  [{f.firsat_seviyesi}] {f.ucuz_il} ({f.ucuz_fiyat:.2f} TL) -> {f.pahali_il} ({f.pahali_fiyat:.2f} TL)")
-            print(f"    -> Brüt Makas: {f.brut_makas_tl_kg:.2f} TL | Nakliye: {f.tahmini_nakliye_tl_kg:.2f} TL | Net Kâr: {f.net_arbitraj_tl_kg:+.2f} TL/kg (%{f.net_arbitraj_pct:+.1f})")
+            print(f"    -> Fiyat farkı: {f.brut_makas_tl_kg:.2f} TL | Nakliye (varsayım): {f.tahmini_nakliye_tl_kg:.2f} TL | Nakliye sonrası: {f.net_arbitraj_tl_kg:+.2f} TL/kg (%{f.net_arbitraj_pct:+.1f})")
+        print(f"  Varsayımlar: {HESAP_VARSAYIMI}.")
 
 
 def _cmd_mcp(args: argparse.Namespace) -> None:
@@ -533,7 +537,7 @@ def build_parser() -> argparse.ArgumentParser:
     tb = sub.add_parser("turib", help="TÜRİB ELÜS tarımsal emtia piyasası özeti")
     tb.set_defaults(func=_cmd_turib)
 
-    ab = sub.add_parser("agri-bist", help="BIST Gıda & TÜRİB ELÜS çapraz kârlılık analizi")
+    ab = sub.add_parser("agri-bist", help="BIST Gıda hisseleri ve TÜRİB ELÜS girdi fiyatları")
     ab.set_defaults(func=_cmd_agri_bist)
 
     mc = sub.add_parser("mcp", help="Esham BIST + TÜRİB Unified MCP Sunucusunu çalıştır (stdio)")
@@ -546,18 +550,18 @@ def build_parser() -> argparse.ArgumentParser:
     tm.add_argument("--list", action="store_true", help="Tüm TMO arşiv kayıtlarını listele")
     tm.set_defaults(func=_cmd_tmo)
 
-    rr = sub.add_parser("real-return", help="TÜRİB enflasyondan ve dövizden arındırılmış reel getiri")
+    rr = sub.add_parser("real-return", help="TÜRİB fiyatının TL, USD ve EUR cinsinden değişimi (TÜFE arındırması yok)")
     rr.add_argument("--product", default="BUĞDAY EKMEKLİK", help="Ürün adı (varsayılan: BUĞDAY EKMEKLİK)")
     rr.add_argument("--start", default="2022-01-01", help="Başlangıç tarihi (YYYY-AA-GG)")
     rr.add_argument("--end", default=None, help="Bitiş tarihi (YYYY-AA-GG)")
     rr.set_defaults(func=_cmd_real_return)
 
-    bt = sub.add_parser("backtest", help="Tarımsal depolama stratejisi simülatörü")
+    bt = sub.add_parser("backtest", help="Depolama süresi geriye dönük hesabı (maliyet varsayımlı)")
     bt.add_argument("--product", default="BUĞDAY EKMEKLİK", help="Ürün adı (varsayılan: BUĞDAY EKMEKLİK)")
     bt.add_argument("--interest", type=float, default=45.0, help="Yıllık alternatif faiz (yüzde, varsayılan: 45)")
     bt.set_defaults(func=_cmd_storage_backtest)
 
-    ar = sub.add_parser("arbitrage", help="LİDAŞ depoları arası bölgesel arbitraj taraması")
+    ar = sub.add_parser("arbitrage", help="LİDAŞ depoları arası fiyat farkı (yalnız nakliye düşülür)")
     ar.add_argument("--product", default="BUĞDAY", help="Ürün filtresi (varsayılan: BUĞDAY)")
     ar.add_argument("--freight", type=float, default=0.50, help="Tahmini nakliye maliyeti TL/kg (varsayılan: 0.50)")
     ar.set_defaults(func=_cmd_arbitrage)

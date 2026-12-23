@@ -24,7 +24,7 @@ import {
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
-import { bulletinSummaryView, dataDateNote, regionalNoDiffNote } from "@/lib/turib-summary";
+import { bulletinSummaryView, dataDateNote, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
   updatedAt?: string;
@@ -145,10 +145,16 @@ export interface TuribMarketDataset {
     stale?: boolean;
     testedSeasonsCount?: number;
     annualInterestPct?: number;
-    winRate3mPct?: number;
-    winRate6mPct?: number;
-    winRate9mPct?: number;
-    avgNetReturn6mPct?: number;
+    winRate3mPct?: number | null;
+    termSeasons3m?: number;
+    termWins3m?: number;
+    winRate6mPct?: number | null;
+    termSeasons6m?: number;
+    termWins6m?: number;
+    winRate9mPct?: number | null;
+    termSeasons9m?: number;
+    termWins9m?: number;
+    avgNetReturn6mPct?: number | null;
     bestStrategy?: string;
     strategicAdvice?: string;
     seasons?: Array<{
@@ -887,9 +893,11 @@ export function TuribMarketClient({
                     3 Ay Saklama Başarısı
                   </span>
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
-                    %{dataset.storageBacktest.winRate3mPct?.toFixed(1)}
+                    {pctOrNoData(dataset.storageBacktest.winRate3mPct, (v) => `%${v}`)}
                   </p>
-                  <p className="text-xs text-zinc-400 mt-1">Hasat spot satışını geçme oranı</p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    {termCountNote(3, dataset.storageBacktest.testedSeasonsCount, dataset.storageBacktest.termSeasons3m, dataset.storageBacktest.termWins3m) ?? "Hasat spot satışını geçme oranı"}
+                  </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
@@ -897,11 +905,16 @@ export function TuribMarketClient({
                     6 Ay Saklama Başarısı
                   </span>
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
-                    %{dataset.storageBacktest.winRate6mPct?.toFixed(1)}
+                    {pctOrNoData(dataset.storageBacktest.winRate6mPct, (v) => `%${v}`)}
                   </p>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Ort. Net Getiri: {dataset.storageBacktest.avgNetReturn6mPct?.toFixed(1)}%
+                    Ort. Net Getiri: {pctOrNoData(dataset.storageBacktest.avgNetReturn6mPct, (v) => `${v}%`)}
                   </p>
+                  {dataset.storageBacktest.termSeasons6m !== undefined && (
+                    <p className="text-xs text-zinc-400 mt-1">
+                      {termCountNote(6, dataset.storageBacktest.testedSeasonsCount, dataset.storageBacktest.termSeasons6m, dataset.storageBacktest.termWins6m)}
+                    </p>
+                  )}
                 </div>
 
                 <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
@@ -909,9 +922,11 @@ export function TuribMarketClient({
                     9 Ay Saklama Başarısı
                   </span>
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
-                    %{dataset.storageBacktest.winRate9mPct?.toFixed(1)}
+                    {pctOrNoData(dataset.storageBacktest.winRate9mPct, (v) => `%${v}`)}
                   </p>
-                  <p className="text-xs text-zinc-400 mt-1">Hasat spot satışını geçme oranı</p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    {termCountNote(9, dataset.storageBacktest.testedSeasonsCount, dataset.storageBacktest.termSeasons9m, dataset.storageBacktest.termWins9m) ?? "Hasat spot satışını geçme oranı"}
+                  </p>
                 </div>
               </div>
 
@@ -997,8 +1012,8 @@ export function TuribMarketClient({
                         </td>
                         <td className="py-3.5 px-4 font-mono">{op.grossSpread.toFixed(2)} ₺</td>
                         <td className="py-3.5 px-4 font-mono text-zinc-400">-{op.freightCost.toFixed(2)} ₺</td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-emerald-400">
-                          +{op.netArbitrage.toFixed(2)} ₺/kg (%{op.netArbitragePct.toFixed(1)})
+                        <td className={`py-3.5 px-4 font-mono font-bold ${op.netArbitrage < 0 ? "text-red-400" : "text-emerald-400"}`}>
+                          {signedDiff(op.netArbitrage)} ₺/kg (%{op.netArbitragePct.toFixed(1)})
                         </td>
                         <td className="py-3.5 px-4 md:px-6 text-right">
                           <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200">
@@ -1042,7 +1057,9 @@ export function TuribMarketClient({
               <span className="text-zinc-400">XGIDA Endeksi:</span>
               <strong className="text-zinc-200">{dataset.agriBist?.xgidaPrice || NO_DATA}</strong>
               {dataset.agriBist?.xgidaChange && (
-                <span className="text-emerald-400 font-semibold">{dataset.agriBist.xgidaChange}</span>
+                <span className={`font-semibold ${dataset.agriBist.xgidaChange.startsWith("-") ? "text-red-400" : "text-emerald-400"}`}>
+                  {dataset.agriBist.xgidaChange}
+                </span>
               )}
               {dataset.agriBist?.xgidaAsOf && (
                 <span className="text-zinc-400">Veri tarihi: {dataset.agriBist.xgidaAsOf} · Yahoo Finance</span>

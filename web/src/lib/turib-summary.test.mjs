@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bulletinSummaryView, dataDateNote, regionalNoDiffNote } from "./turib-summary.ts";
+import { bulletinSummaryView, dataDateNote, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "./turib-summary.ts";
 
 const good = { totalVolumeTon: 10, totalVolumeTonStr: "10,0 Ton", totalValueTl: 100, totalValueTlStr: "100 ₺", asOf: "2026-01-05" };
 
@@ -39,4 +39,19 @@ test("depo karşılaştırılıp fark çıkmadıysa söylenir; karşılaştırma
   );
   assert.equal(regionalNoDiffNote({ opportunities: [] }), null);
   assert.equal(regionalNoDiffNote({ date: "2026-01-05", opportunities: [] }), null);
+});
+
+test("depolama: eksik vade sayılmaz, veri yoksa sıfır yazılmaz", () => {
+  assert.equal(termCountNote(6, 9, 7, 4), "6 ay: 7 sezonun 4'ünde geçti (2 sezonda 6. ay verisi yok)");
+  assert.equal(termCountNote(3, 6, 6, 0), "3 ay: 6 sezonun hiçbirinde geçmedi");
+  assert.equal(termCountNote(9, 6, 0, 0), "9 ay: veri yok");
+  assert.equal(termCountNote(9, 6, undefined, undefined), null);
+  assert.equal(pctOrNoData(null, (v) => `%${v}`), "veri yok");
+  assert.equal(pctOrNoData(0, (v) => `%${v}`), "%0.0");
+});
+
+test("nakliye sonrası eksi fark '+-' yazılmaz", () => {
+  assert.equal(signedDiff(-0.4), "-0.40");
+  assert.equal(signedDiff(0.4), "+0.40");
+  assert.equal(signedDiff(0), "0.00");
 });

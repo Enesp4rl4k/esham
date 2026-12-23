@@ -16,7 +16,9 @@ from ..freshness import build_section_meta
 from ..sources.turib import VARSAYILAN_URUNLER, TuribSource
 from ..sources.tmo import TmoSource, fark_cumlesi
 from ..sources.real_returns import RealReturnsCalculator
-from ..sources.storage_backtest import StorageStrategyBacktester, en_cok_gecen_vade, ozet_cumlesi
+from ..sources.storage_backtest import (
+    StorageStrategyBacktester, VadeIstatistik, en_cok_gecen_vade, ozet_cumlesi, vade_istatistikleri,
+)
 from ..sources.regional_arbitrage import RegionalArbitrageScanner
 from ..sources.agri_bist import AgriBistAnalyzer
 
@@ -157,16 +159,38 @@ def _rewrite_carried_texts(data: dict[str, Any]) -> None:
             e["commentary"] = fark_cumlesi(price, base, e.get("year"), e["asOf"])
     bt = data["storageBacktest"]
     if bt.get("stale"):
-        keys = ("testedSeasonsCount", "annualInterestPct", "winRate3mPct", "winRate6mPct", "winRate9mPct",
-                "avgNetReturn6mPct")
-        if all(bt.get(k) is not None for k in keys):
-            n, rate, p3, p6, p9, avg = (bt[k] for k in keys)
-            wins = [round(p * n / 100) for p in (p3, p6, p9)]
-            bt["bestStrategy"] = en_cok_gecen_vade(n, *wins)
-            bt["strategicAdvice"] = ozet_cumlesi(n, rate, *wins, avg)
-        else:
-            bt.pop("bestStrategy", None)
-            bt.pop("strategicAdvice", None)
+        _recount_carried_backtest(bt)
+
+
+def _term_fields(ist: dict[int, VadeIstatistik]) -> dict[str, Any]:
+    """Vade başına oran ve sayım alanları; o vadede hiç fiyat yoksa oran None (sıfır değil)."""
+    out: dict[str, Any] = {"avgNetReturn6mPct": ist[6].ortalama_net_getiri_pct}
+    for term, i in ist.items():
+        out[f"winRate{term}mPct"] = i.kazanma_orani_pct
+        out[f"termSeasons{term}m"] = i.sezon_sayisi
+        out[f"termWins{term}m"] = i.gecen_sayisi
+    return out
+
+
+def _recount_carried_backtest(bt: dict[str, Any]) -> None:
+    """Taşınan testin oranları ve cümleleri sezon satırlarından yeniden sayılır (eski yayın eksik vadeyi
+    %0 saymış olabilir). Sezon satırı yoksa payda bilinemez: cümleler yayından çıkar."""
+    seasons = bt.get("seasons")
+    rate = bt.get("annualInterestPct")
+    if not seasons or rate is None:
+        bt.pop("bestStrategy", None)
+        bt.pop("strategicAdvice", None)
+        return
+    ist = vade_istatistikleri([
+        [(x["termMonths"], x["netReturnPct"], x["beatSpot"]) for x in s["strategies"]] for s in seasons
+    ])
+    n = len(seasons)
+    wins = [ist[t].gecen_sayisi for t in (3, 6, 9)]
+    denoms = [ist[t].sezon_sayisi for t in (3, 6, 9)]
+    bt.update(_term_fields(ist))
+    bt["testedSeasonsCount"] = n
+    bt["bestStrategy"] = en_cok_gecen_vade(n, *wins, *denoms)
+    bt["strategicAdvice"] = ozet_cumlesi(n, rate, *wins, ist[6].ortalama_net_getiri_pct, *denoms)
 
 
 def _collect_straits(previous: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -347,10 +371,7 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
             "productGroup": bt_rep.urun_grubu,
             "testedSeasonsCount": bt_rep.test_edilen_sezon_sayisi,
             "annualInterestPct": bt_rep.yillik_faiz_pct,
-            "winRate3mPct": bt_rep.strateji_3ay_kazanma_orani_pct,
-            "winRate6mPct": bt_rep.strateji_6ay_kazanma_orani_pct,
-            "winRate9mPct": bt_rep.strateji_9ay_kazanma_orani_pct,
-            "avgNetReturn6mPct": bt_rep.ortalama_6ay_net_getiri_pct,
+            **_term_fields(bt_rep.vadeler),
             "bestStrategy": bt_rep.en_basarili_strateji,
             "strategicAdvice": bt_rep.stratejik_tavsiye,
             "seasons": seasons,
