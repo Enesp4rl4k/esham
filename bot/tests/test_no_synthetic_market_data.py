@@ -185,7 +185,8 @@ def test_turib_carry_over_keeps_last_good_value_and_original_date(offline_turib)
     assert set(by) == {"BUĞDAY EKMEKLİK", "BUĞDAY MAKARNALIK", "MISIR", "ARPA"}
     assert by["MISIR"]["turibFreePrice"] == 9.99 and by["MISIR"]["asOf"] == "2026-11-17"
     assert by["MISIR"]["stale"] is True
-    assert by["ARPA"]["asOf"] == "2026-11-18"  # tarihsiz eski girdi: önceki yayının tarihi
+    assert "asOf" not in by["ARPA"]  # tarihsiz eski girdi: önceki yayının tarihi veri tarihi olmaz
+    assert by["ARPA"]["carriedSince"] == "2026-11-21" and by["ARPA"]["stale"] is True
     assert by["BUĞDAY EKMEKLİK"]["asOf"] == "2026-11-21" and "stale" not in by["BUĞDAY EKMEKLİK"]
 
 

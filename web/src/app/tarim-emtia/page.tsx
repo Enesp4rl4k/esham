@@ -7,6 +7,7 @@ import path from "path";
 import { ChevronRight } from "lucide-react";
 import { TuribMarketClient, type TuribMarketDataset } from "./client";
 import { neutralizeTuribDataset } from "@/lib/turib-neutral";
+import { withDataStatus, type TuribStatusRow } from "@/lib/turib-status";
 
 export const metadata: Metadata = {
   title: "Emtia, Petrol & Boğaz Geçişleri",
@@ -56,8 +57,19 @@ async function getTuribMarketData(): Promise<TuribMarketDataset> {
   }
 }
 
+/** /yontem'deki tabloyu besleyen durum dosyası; yoksa yayındaki damga kullanılır. */
+async function getStatusRows(): Promise<TuribStatusRow[] | undefined> {
+  try {
+    const raw = await fs.readFile(path.join(process.cwd(), "public", "data", "data-status.json"), "utf-8");
+    return (JSON.parse(raw) as { sections?: TuribStatusRow[] }).sections;
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function TarimEmtiaPage() {
-  const dataset = await getTuribMarketData();
+  const market = await getTuribMarketData();
+  const dataset = { ...market, sections: withDataStatus(market.sections, await getStatusRows()) };
 
   return (
     <div className="container mx-auto px-6 py-8 md:py-12">

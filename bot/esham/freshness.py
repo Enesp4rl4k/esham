@@ -115,13 +115,28 @@ def _section_entries(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return [e for e in entries if isinstance(e, dict)]
 
 
+def _age_days(as_of: Any, today: date) -> int | None:
+    try:
+        return (today - date.fromisoformat(str(as_of)[:10])).days
+    except ValueError:
+        return None
+
+
+def _over_age_limit(key: str, age: int | None) -> bool:
+    """Bölümün yaş sınırı aşıldı mı (tek kural: build_section_meta ve data-status ikisi de bunu kullanır)."""
+    limit = SECTION_LIMIT_DAYS.get(key)
+    return limit is not None and age is not None and age > limit
+
+
 def build_section_meta(data: dict[str, Any], fetched_at: str) -> dict[str, dict[str, Any]]:
     """Her bölüm için {label, source, sourceUrl, asOf, fetchedAt, stale, status}; veri yoksa status="missing".
 
     ``asOf`` bölümdeki EN ESKİ bilinen girdi tarihidir (karışık tazelikte taze görünmez); ``stale`` en az bir girdi
     taşınmışsa (`stale: true`) True olur. ``undatedCount`` tarihi bilinmeyen girdi sayısıdır: biri bile tarihsizse
     bölüm "fresh" olamaz. Hiçbir girdinin tarihi bilinmiyorsa bölüm "missing" sayılır (tarihsiz veri taze sunulmaz).
+    ``asOf`` çekiliş gününe (TSİ) göre ``SECTION_LIMIT_DAYS`` sınırından eskiyse bölüm "stale" olur.
     """
+    fetched = _parse_ts(fetched_at)
     meta: dict[str, dict[str, Any]] = {}
     for key, (label, source, url) in SECTION_SOURCES.items():
         entries = _section_entries(data, key)
@@ -132,8 +147,9 @@ def build_section_meta(data: dict[str, Any], fetched_at: str) -> dict[str, dict[
             meta[key] = {**base, "asOf": None, "fetchedAt": None, "stale": False, "status": "missing"}
             continue
         stale = any(bool(e.get("stale")) for e in entries)
+        old = fetched is not None and _over_age_limit(key, _age_days(min(dates), fetched.astimezone(TR_TZ).date()))
         meta[key] = {**base, "asOf": min(dates), "fetchedAt": fetched_at, "stale": stale,
-                     "status": "stale" if stale or undated else "fresh"}
+                     "status": "stale" if stale or undated or old else "fresh"}
     return meta
 
 
@@ -331,19 +347,17 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
         meta = turib.get("sections") or build_section_meta(turib, str(turib.get("updatedAt") or ""))
         today = now.astimezone(TR_TZ).date()
         for key, m in meta.items():
-            limit = SECTION_LIMIT_DAYS.get(key)
             as_of, status, detail = m.get("asOf"), m.get("status", "missing"), ""
             if status == "missing":
                 detail = "veri yok; sayfada gösterilmiyor"
             else:
-                try:
-                    age = (today - date.fromisoformat(str(as_of)[:10])).days
-                except ValueError:
-                    age, status = None, "missing"
-                if age is not None:
+                age = _age_days(as_of, today)
+                if age is None:
+                    status = "missing"
+                else:
                     detail = f"veri {age} gün önceki" + (" (son iyi değer taşındı)" if m.get("stale") else "")
-                    if limit is not None and age > limit:
-                        status, detail = "stale", detail + f"; sınır {limit} gün"
+                    if _over_age_limit(key, age):
+                        status, detail = "stale", detail + f"; sınır {SECTION_LIMIT_DAYS[key]} gün"
                     elif m.get("stale"):
                         status = "stale"
             if m.get("undatedCount"):
