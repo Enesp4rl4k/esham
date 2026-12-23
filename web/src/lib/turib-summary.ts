@@ -9,15 +9,23 @@ export type BulletinSummary = {
   totalValueTlStr?: string;
   asOf?: string | null;
   stale?: boolean;
+  productCount?: number;
+  expectedProductCount?: number;
 };
 
 export function bulletinSummaryView(s: BulletinSummary | undefined): { volume: string; value: string; dateNote: string | null } {
   if (!s || !((s.totalVolumeTon ?? 0) > 0 && (s.totalValueTl ?? 0) > 0)) {
     return { volume: "Veri yok", value: "Veri yok", dateNote: null };
   }
+  // Toplam yalnız çekilebilen ürünleri kapsar; eksik toplam tam gibi görünmesin.
+  const coverage =
+    s.productCount && s.expectedProductCount && s.productCount < s.expectedProductCount
+      ? `Kapsam: ${s.productCount}/${s.expectedProductCount} ürün`
+      : null;
+  const date = s.asOf ? `Veri tarihi: ${s.asOf}${s.stale ? " · güncel değil (son geçerli değer)" : ""}` : null;
   return {
     volume: s.totalVolumeTonStr || "Veri yok",
     value: s.totalValueTlStr || "Veri yok",
-    dateNote: s.asOf ? `Veri tarihi: ${s.asOf}${s.stale ? " · güncel değil (son geçerli değer)" : ""}` : null,
+    dateNote: [coverage, date].filter(Boolean).join(" · ") || null,
   };
 }

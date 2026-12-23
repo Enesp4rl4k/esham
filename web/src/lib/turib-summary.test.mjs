@@ -15,3 +15,10 @@ test("özet kendi veri tarihiyle gösterilir; taşınan değer 'güncel değil' 
   assert.deepEqual(bulletinSummaryView(good), { volume: "10,0 Ton", value: "100 ₺", dateNote: "Veri tarihi: 2026-01-05" });
   assert.equal(bulletinSummaryView({ ...good, stale: true }).dateNote, "Veri tarihi: 2026-01-05 · güncel değil (son geçerli değer)");
 });
+
+test("eksik ürünlü toplam kapsamıyla yazılır, tam toplamda ek not yoktur", () => {
+  const s = { totalVolumeTon: 10, totalVolumeTonStr: "10,0 Ton", totalValueTl: 100, totalValueTlStr: "100 ₺", asOf: "2026-01-05", expectedProductCount: 4 };
+  assert.equal(bulletinSummaryView({ ...s, productCount: 2 }).dateNote, "Kapsam: 2/4 ürün · Veri tarihi: 2026-01-05");
+  assert.equal(bulletinSummaryView({ ...s, productCount: 4 }).dateNote, "Veri tarihi: 2026-01-05");
+});
+
