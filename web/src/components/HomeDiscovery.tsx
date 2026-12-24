@@ -100,7 +100,7 @@ export function StockLeaderboards({ u, rows = 4 }: { u: Universe; rows?: number 
           ))}
         </div>
         <p className="text-xs mt-3" style={{ color: "var(--text-muted)" }}>
-          Piyasa değeri 5 milyar TL altı şirketler ve veri tutarsızlığı bayrağı taşıyanlar yer almaz. Veriler Yahoo Finance bilançolarına dayanır, KAP ile teyit edilmemiştir; yatırım tavsiyesi değildir.
+          Piyasa değeri 5 milyar TL altı şirketler ve veri tutarsızlığı bayrağı taşıyanlar yer almaz. Veriler KAP bilançolarına (kapsanan şirketlerde) ya da Yahoo Finance verisine dayanır, kaynak her hisse sayfasında yazar; yatırım tavsiyesi değildir.
         </p>
       </div>
     </section>

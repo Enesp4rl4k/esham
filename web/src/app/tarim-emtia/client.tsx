@@ -1,5 +1,6 @@
 "use client";
 
+import { UNKNOWN_SOURCE } from "@/lib/source-labels";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -741,10 +742,10 @@ export function TuribMarketClient({
                   {" · Kaynak: "}
                   {r.sourceUrl ? (
                     <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                      {r.source ?? "TCMB"}
+                      {r.source ?? UNKNOWN_SOURCE}
                     </a>
                   ) : (
-                    (r.source ?? "TCMB")
+                    (r.source ?? UNKNOWN_SOURCE)
                   )}
                   {r.fetchedAt ? ` · çekiliş: ${new Date(r.fetchedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}` : ""}
                 </p>

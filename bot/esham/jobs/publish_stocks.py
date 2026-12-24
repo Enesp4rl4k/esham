@@ -91,9 +91,12 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
     kap_doc = _load_kap(ticker)
     source, source_note = choose_source(kap_doc, q, fx_yahoo)
     currency = raw["currency"]
+    annual_source = "Yahoo"
     if source == "KAP" and kap_doc:
         q, a = merge_statements(kap_doc, q, a, raw["currency"])
         currency = kap_doc.get("currency") or "TRY"
+        if a is not raw["annual"]:  # KAP yıllık serisi kısa kalırsa merge_statements Yahoo yıllığını korur
+            annual_source = "KAP"
     snap = R.build_ttm_snapshot(q, a)
     as_of = (q or a)[-1]["date"]
     # Tablolar raporlama para biriminde (ör. THYAO USD); piyasa değeri TL.
@@ -130,7 +133,8 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "as_of": as_of,
         "basis": "TTM" if snap["_basis"] else "yillik",
-        "data_source": source,  # "KAP" | "Yahoo" — finansal tabloların kaynağı (fiyat/piyasa değeri/temettü her zaman Yahoo)
+        "data_source": source,  # "KAP" | "Yahoo" — çeyreklik tablolar/TTM kaynağı (fiyat/piyasa değeri/temettü her zaman Yahoo)
+        "annual_source": annual_source,  # yıllık tabloların kaynağı
         "currency": currency,  # tabloların para birimi
         "fx_to_try": fx,
         "price": raw["price"],  # her zaman TL

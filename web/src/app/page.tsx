@@ -1,3 +1,4 @@
+import { reportSourcesText } from "@/lib/source-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/config";
@@ -331,7 +332,7 @@ export default async function Home() {
             {distinctSummary(featured) && (
               <p className="text-sm leading-relaxed line-clamp-3" style={{ color: "var(--text-secondary)" }}>{distinctSummary(featured)}</p>
             )}
-            <p className="text-xs mt-1.5" style={{ color: "var(--text-muted)" }}>Kaynak: {featured.sources.join(", ")} · {formatDate(featured.publishedAt)}</p>
+            <p className="text-xs mt-1.5" style={{ color: "var(--text-muted)" }}>Kaynak: {reportSourcesText(featured.sources)} · {formatDate(featured.publishedAt)}</p>
           </Link>
 
           <ul className="lg:col-span-7 grid sm:grid-cols-2 gap-x-6 content-start">
@@ -346,7 +347,7 @@ export default async function Home() {
                       {CATEGORIES[report.category].label}
                     </span>
                     <h3 className="text-sm font-semibold leading-snug line-clamp-2">{report.title}</h3>
-                    <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Kaynak: {report.sources[0]} · {formatDate(report.publishedAt)}</p>
+                    <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Kaynak: {reportSourcesText(report.sources.slice(0, 1))} · {formatDate(report.publishedAt)}</p>
                   </div>
                 </Link>
               </li>

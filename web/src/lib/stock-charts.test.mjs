@@ -90,7 +90,7 @@ test("periodChanges: tabanı seride olmayan ama veride growth_pct olan dönem et
   const r = periodChanges({ labels: ["2026/6"], vals: [125], mode: "quarter", kind: "flow", money, dataYoy: [25.83] });
   assert.equal(r.chg[0].yoy.pct, 25.83);
   assert.equal(r.chg[0].yoy.fromData, true);
-  assert.ok(r.lines[0][0].includes("KAP verisindeki growth_pct"));
+  assert.ok(r.lines[0][0].includes("veri dosyasındaki growth_pct"));
 });
 
 test("periodChanges: taban değeri null ama veride growth_pct var → veri değeri etiketli gösterilir", () => {

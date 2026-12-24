@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { statementSentence, type StockSources } from "@/lib/source-labels";
 
 type P = Record<string, number | string | null>;
 
@@ -84,9 +85,9 @@ export function FinancialStatements({
   quarterly,
   currency,
   asOf,
-  source = "Yahoo",
+  sources,
 }: {
-  source?: "KAP" | "Yahoo";
+  sources: StockSources;
   annual: P[];
   quarterly: P[];
   currency: string;
@@ -188,7 +189,7 @@ export function FinancialStatements({
         })}
       </div>
       <p className="mt-5 text-xs text-zinc-400 leading-relaxed">
-        {source === "KAP" ? "Kaynak: KAP bilançosu (resmî IFRS/XBRL)." : "Kaynak: Yahoo Finance; KAP ile teyit edilmemiştir."} Çeyrek değerleri o çeyreğin tek başına rakamıdır. Tablolar TMS 29 (enflasyon
+        Kaynak ({quarterlyMode ? "çeyreklik" : "yıllık"} tablolar): {statementSentence(quarterlyMode ? sources.statements : sources.annual)} Çeyrek değerleri o çeyreğin tek başına rakamıdır. Tablolar TMS 29 (enflasyon
         muhasebesi) etkisi taşıyabilir, dönemler arası kıyaslarda dikkatli olun. Önceki dönem sıfır ya da negatifse değişim yüzdesi gösterilmez.
       </p>
     </div>
