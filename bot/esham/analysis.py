@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 from .ai import (
     FinancialAnalysis,
@@ -34,6 +35,19 @@ def _render_card(spec: CardSpec) -> Path | None:
     except Exception as exc:  # kart üretimi asla analizi/yayını durdurmasın
         log.warning("Kart görseli üretilemedi (%s); görselsiz devam ediliyor.", exc)
         return None
+
+
+def _document_sources(source: str, from_kap: bool = False) -> list[str]:
+    """Analiz edilen belgenin kaynağı: yalnız KAP'tan geldiği biliniyorsa "KAP"; elle verilen dosya/metin
+    için kaynak bilinmiyor (boş liste)."""
+    host = (urlparse(source).hostname or "").lower()
+    is_kap = (
+        from_kap
+        or source.startswith(("/tr/", "/Bildirim/"))
+        or host == "kap.org.tr"
+        or host.endswith(".kap.org.tr")
+    )
+    return ["KAP"] if is_kap else []
 
 
 @dataclass
@@ -99,6 +113,7 @@ def analyze_ipo_document(
     publish: bool = True,
     make_pdf: bool = True,
     disclosure_date: str = "",
+    from_kap: bool = False,
 ) -> IpoResult:
     """`source`: PDF yolu/URL, KAP linki veya ham metin.
 
@@ -126,7 +141,7 @@ def analyze_ipo_document(
             category="ipo",
             summary=safe_truncate(summary, 200),
             body=analysis.to_markdown(),
-            sources=["KAP", "İzahname", "Fiyat Tespit Raporu"],
+            sources=_document_sources(source, from_kap),
             tags=[ticker, "Halka Arz"],
             ai_generated=analysis.ai_generated,
             image_path=result.image_path,
@@ -178,7 +193,7 @@ def analyze_company_report(
                 category="bist",
                 summary=(analysis.summary or f"{company} finansal tablo analizi.")[:200],
                 body=analysis.to_markdown(),
-                sources=["KAP", "Finansal Tablolar"],
+                sources=_document_sources(source),
                 tags=[company, "Bilanço", "Analiz"],
                 ai_generated=analysis.ai_generated,
                 image_path=card_path,

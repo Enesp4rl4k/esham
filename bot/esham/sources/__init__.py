@@ -57,6 +57,7 @@ class MarketSummary:
     open_change_pct: float | None = None
     as_of: "datetime | None" = None
     market_open: bool | None = None
+    source: str = ""  # rakamları veren sağlayıcı ("Yahoo Finance" | "TradingView"); bilinmiyorsa boş
 
 
 @dataclass

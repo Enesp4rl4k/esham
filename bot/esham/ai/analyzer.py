@@ -360,7 +360,7 @@ Tek cümle (max 140 karakter): kim, neyi açıkladı. Tutar/rakam YAZMA (okur bi
             f"### Endeks Verisi\n"
             f"- **Endeks:** BIST {sector_name}\n"
             f"- **Önceki kapanışa göre değişim:** {pct}\n"
-            f"- **Kaynak:** Borsa İstanbul endeks verisi (gecikmeli olabilir)"
+            f"- **Kaynak:** Yahoo Finance endeks verisi (gecikmeli olabilir)"
         )
         tweet = f"BIST {sector_name} endeksinin önceki kapanışa göre değişimi {pct}. Endeks verisi raporda:"
         return body, summary, tweet

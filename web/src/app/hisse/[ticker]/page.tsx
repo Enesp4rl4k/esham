@@ -32,6 +32,8 @@ import { SectorComparison } from "@/components/SectorComparison";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { slugify } from "@/lib/programmatic";
 import { headerSourceText, stockSources } from "@/lib/source-labels";
+import { stockMeta } from "@/lib/stock-meta";
+import { isKapSummary } from "@/lib/home-feed";
 import { priceStampLabel } from "@/lib/price-stamp";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
@@ -63,15 +65,17 @@ export async function generateMetadata({
   const clean = ticker.toUpperCase();
   const companyName = COMPANY_NAMES[clean] || getStockName(clean) || `${clean} Pay Piyasası`;
 
+  const meta = stockMeta(clean, companyName, getReportsByTicker(clean).some(isKapSummary));
+
   return {
-    title: `$${clean} Hisse: Finansallar, Oranlar & KAP Bildirimleri`,
-    description: `Borsa İstanbul $${clean} (${companyName}) hissesine ait finansal tablolar, bilanço çarpanları, temettü bilgisi ve KAP bildirim özetleri.`,
+    title: meta.title,
+    description: meta.description,
     keywords: [
       `$${clean}`,
       `${clean} hisse`,
       `${clean} finansallar`,
       `${clean} analiz`,
-      `${clean} kap`,
+      ...meta.kapKeywords,
       `${clean} bilanço`,
       `${clean} temettü`,
       companyName,
@@ -82,8 +86,8 @@ export async function generateMetadata({
       canonical: `${SITE_URL}/hisse/${clean}`,
     },
     openGraph: {
-      title: `$${clean} Hisse: Finansallar & KAP Bildirimleri | Esham`,
-      description: `$${clean} (${companyName}) finansal tablolar, oranlar, KAP geçmişi ve temettü takvimi.`,
+      title: meta.socialTitle,
+      description: meta.ogDescription,
       url: `${SITE_URL}/hisse/${clean}`,
       siteName: "Esham",
       locale: "tr_TR",
@@ -92,8 +96,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `$${clean} Hisse: Finansallar & KAP Bildirimleri | Esham`,
-      description: `${companyName} hissesi için finansal tablolar, oranlar ve güncel KAP bildirim özetleri.`,
+      title: meta.socialTitle,
+      description: meta.twitterDescription,
       creator: "@eshamcomtr",
       images: [DEFAULT_OG_IMAGE.url],
     },
@@ -420,7 +424,7 @@ export default async function TickerPage({
     tickerSymbol: cleanTicker,
     exchange: "BIST",
     currency: "TRY",
-    description: `Borsa İstanbul $${cleanTicker} (${companyName}) hisse senedi finansal tabloları, finansal çarpanları ve KAP bildirim özetleri.`,
+    description: stockMeta(cleanTicker, companyName, reports.some(isKapSummary)).jsonLdDescription,
     url: `${SITE_URL}/hisse/${cleanTicker}`,
   };
 
