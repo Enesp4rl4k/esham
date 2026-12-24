@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.3239,
+  "margin_prev_pct": 0.2036,
   "seen_market_events": {
     "hisse:FROTO:2026-12-22": 1797969976.86468,
     "news:https://www.aa.com.tr/tr/ekonomi/qnb-turkiye-genel-muduru-tan-net-faiz-marjinda-iyilesmenin-surmesini-bekliyor/4168535": 1798032271.2059627,
@@ -6569,9 +6569,9 @@
     "TRDBRKT22717 ISIN Kodlu Yurt İçi Kira Sertifikası Satışının Tamamlanması Hk.:TRDBRKT22717 ISIN Kodlu Yurt İçi Kira Sertifikası Satışının Tamamlanması Hk.:2026-11-13": 1797030347.3787208
   },
   "daily_post_counts": {
-    "2026-12-21": 17,
     "2026-12-22": 14,
-    "2026-12-23": 15
+    "2026-12-23": 15,
+    "2026-12-24": 1
   },
   "run_publications": [
     {
@@ -6582,9 +6582,5 @@
       "index": "1716250",
       "slug": "balatacilar-balatacilik-sanayi-ve-ticaret-a-s-2025-yili-kar-dagitim-onerisi-hakkinda-1716250-2026-12-23"
     }
-  ],
-  "code_gate_broken": {
-    "since": "2026-12-24",
-    "last_alert_day": "2026-12-24"
-  }
+  ]
 }

@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-24T00:40:33+03:00",
+  "generated_at": "2026-12-24T17:14:11+03:00",
   "sections": [
     {
       "id": "reports",
       "label": "Analiz raporları",
       "source": "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
       "source_url": "https://esham.pages.dev/arsiv",
-      "as_of": "2026-12-23T20:38:05+00:00",
-      "fetched_at": "2026-12-23T20:38:05+00:00",
+      "as_of": "2026-12-24T14:14:11+00:00",
+      "fetched_at": "2026-12-24T14:14:11+00:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 26 saat)"
+      "detail": "0.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2026-12-23T23:38:06+03:00",
       "fetched_at": "2026-12-23T23:38:06+03:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 26 saat)"
+      "detail": "17.6 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,7 +29,7 @@
       "as_of": "2026-12-23T23:38:06+03:00",
       "fetched_at": "2026-12-23T23:38:06+03:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 26 saat)"
+      "detail": "17.6 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
@@ -39,17 +39,17 @@
       "as_of": "2026-12-23T20:59:01+00:00",
       "fetched_at": "2026-12-23T20:59:01+00:00",
       "status": "fresh",
-      "detail": "0.7 saat önce (sınır 120 saat)"
+      "detail": "17.3 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
       "label": "KAP finansal kapsamı",
       "source": "KAP finansal rapor bildirimleri (IFRS/XBRL)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": null,
+      "as_of": "2026-12-24T17:14:11+03:00",
       "fetched_at": null,
       "status": "fresh",
-      "detail": "251/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği)"
+      "detail": "251/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"
     },
     {
       "id": "funds",
@@ -59,7 +59,7 @@
       "as_of": "2026-12-23T21:27:59+00:00",
       "fetched_at": "2026-12-23T21:27:59+00:00",
       "status": "fresh",
-      "detail": "0.2 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 201 saat önce (sınır 240 saat)"
+      "detail": "16.8 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 217 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-23",
       "fetched_at": "2026-12-23T21:38:47+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 52 saat); 626 hisseden 106'inde bildirim, 99 işlendi, 0 bekliyor"
+      "detail": "16.6 saat önce (sınır 52 saat); 626 hisseden 106'inde bildirim, 99 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,17 +79,17 @@
       "as_of": "2026-12-23",
       "fetched_at": "2026-12-23T21:38:53+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 52 saat); 626 hisseden 116'inde bildirim, 565 işlendi, 252 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "16.6 saat önce (sınır 52 saat); 626 hisseden 116'inde bildirim, 565 işlendi, 252 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
       "label": "Makro göstergeler",
       "source": "TCMB (faiz sayfası, döviz XML, EVDS)",
       "source_url": "https://www.tcmb.gov.tr",
-      "as_of": "2026-12-23T19:20:27+00:00",
+      "as_of": "2026-10-23",
       "fetched_at": "2026-12-23T19:20:27+00:00",
       "status": "fresh",
-      "detail": "2.3 saat önce (sınır 52 saat); 5 gösterge"
+      "detail": "18.9 saat önce (sınır 52 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
