@@ -335,10 +335,12 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
     if not publish:
         return None
 
+    # Koşu gecikebilir: endeks rakamının zamanı başlıkta, kartta ve gönderide yazılır.
+    data_label = market_text.viop_time_label(quote.fetched_at)
     card_path = _render_card(
         CardSpec(
             category="viop",
-            kicker=f"{quote.index_symbol} VİOP Görünümü",
+            kicker=f"{quote.index_symbol} VİOP · {data_label}",
             headline=stress.note,
             # stat_value: margin_call_to_required_pct → stres bandı doluluk için
             stat_value=f"{snap.margin_call_to_required_pct:.3f}",
@@ -353,7 +355,8 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
     )
 
     draft = ReportDraft(
-        title="VİOP Piyasa & Teminat Stresi Raporu",
+        title=f"VİOP Piyasa & Teminat Stresi Raporu ({data_label})",
+        slug="viop-piyasa-teminat-stresi-raporu",
         category="viop",
         summary=summary,
         body=body,
@@ -370,7 +373,7 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
 
     if publish_social:
         SocialPublisher().broadcast(
-            f"VİOP piyasa görünümü: BIST 30 ({quote.index_symbol}) {quote.index_price}, "
+            f"VİOP piyasa görünümü ({data_label}): BIST 30 ({quote.index_symbol}) {quote.index_price}, "
             f"önceki kapanışa göre {quote.index_change}. Teminat stresi ({margin_as_of or 'tarih yok'}): "
             f"{stress.level}.\n"
             f"{settings.site_url}/rapor/{slug}\n#VİOP #BIST100",
@@ -403,7 +406,7 @@ def _opening_viop_line() -> str:
     )
 
 
-def run_opening_report(publish_social: bool = False) -> str | None:
+def run_opening_report(publish_social: bool = False, now: datetime | None = None) -> str | None:
     """BIST açılış notu — anlık endeks, sektörler ve canlı veri senkronizasyonu."""
     # 1. Canlı Ticker JSON'unu güncelle (header ve hisse terminali için)
     try:
@@ -415,12 +418,14 @@ def run_opening_report(publish_social: bool = False) -> str | None:
     if not bist or not bist.price:
         log.error("BIST verisi temin edilemedi; yapay veri basılmaması için rapor iptal edildi.")
         return None
-    now = _now()
-    open_sentence = market_text.bist_open(bist, now)
-    if open_sentence is None:
-        # Açılış alanı yoksa son fiyat "açılış" diye YAZILMAZ; bugünün seansına ait değilse rapor yok.
-        log.error("Bugünün açılış verisi yok/doğrulanamadı (as_of=%s); açılış raporu üretilmedi.", bist.as_of)
+    now = now or _now()
+    # Açılış alanı yoksa son fiyat "açılış" diye YAZILMAZ; bugünün seansına ait değilse ya da seans bittiyse rapor yok.
+    reason = market_text.opening_block_reason(bist, now)
+    if reason is not None:
+        log.error("Açılış raporu üretilmedi: %s (as_of=%s, seans açık=%s).", reason, bist.as_of, bist.market_open)
         return None
+    open_sentence = market_text.bist_open(bist, now)
+    assert open_sentence is not None
 
     # Sektörler (günlük, önceki kapanışa göre) ve VİOP kotasyonu
     sector_summary = ""
@@ -1113,7 +1118,7 @@ def run_news_report(
     return slug
 
 
-def run_weekly_summary(publish_social: bool = True) -> str | None:
+def run_weekly_summary(publish_social: bool = True, now: datetime | None = None) -> str | None:
     """Haftanın özet raporu — Cuma kapanışında çalışır.
 
     Haftanın tüm haberlerini, en çok hareket eden sektörleri, makro gelişmeleri
@@ -1121,10 +1126,7 @@ def run_weekly_summary(publish_social: bool = True) -> str | None:
     geriye dönük haftalık perspektif sunar, anlık değil özetleyici.
     """
     log.info("=== Haftalık Özet Raporu başlatılıyor ===")
-    today = _now()
-    # "%-d %B" Windows'ta geçersiz ve Linux'ta İngilizce ay adı veriyordu → Türkçe ay adları.
-    _AYLAR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
-    week_str = f"{today.day} {_AYLAR[today.month - 1]} {today.year} haftası"
+    today = now or _now()
 
     # Veri kaynakları. Eskiden "haftayı X ile kapattı" cümlesinde GÜNLÜK değişim ve "haftalık" sektör başlığı
     # altında günlük değişimler yayınlanıyordu; artık haftalık değişim iki kapanış tarihiyle hesaplanır.
@@ -1138,7 +1140,9 @@ def run_weekly_summary(publish_social: bool = True) -> str | None:
     if week_sentence is None:
         log.error("Haftalık BIST değişimi yok ya da eski (week=%s); haftalık özet üretilmedi.", week)
         return None
-    macro = _drop_stale_macro(GlobalMacroSource().snapshot(), _now())
+    # Hafta etiketi duvar saatinden değil verinin son işlem gününden: koşu sonraki haftaya sarkabilir.
+    week_str = f"{tr_day_month(datetime.combine(week.last_date, datetime.min.time(), TR_TZ))} {week.last_date.year} haftası"
+    macro = _drop_stale_macro(GlobalMacroSource().snapshot(), today)
     sector_moves = SectorSource().snapshot(period="1w")
     from .freshness import market_as_of_status
     from .sources.sector import as_of_of
@@ -1229,6 +1233,8 @@ Bülten şu bölümleri içersin:
 
     draft = ReportDraft(
         title=f"Haftalık Piyasa Özeti — {week_str}",
+        published_at=today.astimezone(timezone.utc),
+        covers_day=week.last_date,
         category="bist",
         summary=summary,
         body=body,

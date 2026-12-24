@@ -271,7 +271,7 @@ GOLDEN = {
         "Borsa İstanbul XU100 endeksi 27.11.2026 seansını 9.950,00 puandan açtı; açılışın önceki kapanışa göre "
         "farkı +%0,50. Veri gecikmeli olabilir (~15 dk). BIST XU100 endeksinde son işlem: 10.000,00 "
         "(27.11.2026 18:10 TSİ); önceki kapanışa göre "
-        "değişim +%1,20. Seans şu an kapalı.",
+        "değişim +%1,20. Seans açık; rakamlar gün içi. Veri gecikmeli olabilir (~15 dk).",
         ["**Sektör endeksleri — günlük değişim (önceki kapanışa göre; veri tarihi 27.11.2026):**"]),
     "kapanış bülteni": (
         "BIST XU100 endeksi 27.11.2026 seansını 10.000,00 puandan kapattı; önceki kapanışa göre değişim +%1,20.",

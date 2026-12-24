@@ -139,6 +139,11 @@ def tr_day_month(value: datetime) -> str:
     return f"{d.day} {_TR_MONTHS[d.month - 1]}"
 
 
+def tr_data_stamp(value: datetime) -> str:
+    """Veri zamanı etiketi: '23 Aralık 14:05' (Türkiye saati)."""
+    return f"{tr_day_month(value)} {to_tr(value):%H:%M}"
+
+
 def to_tr(value: datetime) -> datetime:
     """Saat dilimi olmayan değer UTC kabul edilir; Türkiye saatine çevrilir."""
     if value.tzinfo is None:

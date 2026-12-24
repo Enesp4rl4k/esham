@@ -14,10 +14,11 @@ import shutil
 import subprocess
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import get_logger, settings
+from ..formatting import to_tr
 from ..guardrails import allow, validate_report
 from ..neutral import REPORT_SCHEMA_VERSION
 
@@ -34,6 +35,15 @@ def slugify(text: str) -> str:
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     text = re.sub(r"[^a-zA-Z0-9]+", "-", text).strip("-").lower()
     return text or "rapor"
+
+
+def _published_day(path: Path) -> date | None:
+    """Kayıtlı raporun Türkiye yayın günü; okunamıyorsa None."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))["publishedAt"]
+        return to_tr(datetime.fromisoformat(raw.replace("Z", "+00:00"))).date()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 @dataclass
@@ -65,13 +75,19 @@ class ReportDraft:
     # (alan yoksa = bu tarafsız dil sürümünden önce üretilmiş kayıt).
     schema_version: int | None = REPORT_SCHEMA_VERSION
     kap: dict | None = None
+    # Dönemsel özetin kapsadığı son işlem günü (yalnız tekillik için; JSON'a yazılmaz).
+    covers_day: date | None = None
+
+    def day(self) -> date:
+        """Dosya adı, slug ve günlük tekillik TÜRKİYE gününe göredir (00:00–03:00 TSİ UTC'de önceki gündür)."""
+        return to_tr(self.published_at).date()
 
     def resolved_slug(self) -> str:
         base = self.slug or slugify(self.title)
-        return f"{base}-{self.published_at.date().isoformat()}"
+        return f"{base}-{self.day().isoformat()}"
 
     def filename(self) -> str:
-        return f"{self.published_at.date().isoformat()}-{self.slug or slugify(self.title)}.json"
+        return f"{self.day().isoformat()}-{self.slug or slugify(self.title)}.json"
 
     def to_document(self, image_rel_url: str | None = None) -> dict:
         if self.category not in VALID_CATEGORIES:
@@ -110,12 +126,37 @@ class ContentStore:
         self.cards_dir = cards_dir or settings.cards_dir
         #: Son publish/prepare kararı: published | duplicate | paused | blocked | ok
         self.last_status = "none"
+    def _published_on(self, day: date, pattern: str) -> list[Path]:
+        """``<tarih>-<pattern>`` kayıtlarından Türkiye günü ``day`` olanlar.
+
+        Eski kayıtların dosya adı UTC günüdür (00:00–03:00 TSİ yayını bir önceki günü taşır); bu yüzden bir önceki
+        günün dosyalarına da bakılır ve karar kaydın ``publishedAt`` alanından verilir.
+        """
+        found = []
+        for named in (day, day - timedelta(days=1)):
+            for path in self.content_dir.glob(f"{named.isoformat()}-{pattern}"):
+                published = _published_day(path)
+                if (published or named) == day:
+                    found.append(path)
+        return found
+
     def _is_daily_duplicate(self, draft: ReportDraft) -> bool:
         """Kullanıcı kuralı: Gün içi aynı varlık hakkında (yön değişse dahi) tek bir
         kaliteli paylaşım yeterlidir; gün içi 2 defa aynı paylaşımı yapmaya gerek yok.
         """
-        today_prefix = draft.published_at.date().isoformat()
-        if (self.content_dir / draft.filename()).exists():
+        today = draft.day()
+        slug = draft.slug or slugify(draft.title)
+        if (self.content_dir / draft.filename()).exists() or self._published_on(today, f"{slug}.json"):
+            return True
+        # Günün raporu eskiden "sabah raporu" adıyla yazılıyordu: geçiş gününde ikinci kez yayınlanmasın.
+        if slug == "bist-kuresel-piyasalar-gunun-raporu" and self._published_on(
+                today, "bist-kuresel-piyasalar-sabah-raporu.json"):
+            return True
+        # Haftalık özet: kapsanan son işlem gününde ya da sonrasında yayınlanmış bir özet o haftayı zaten anlatmıştır.
+        if draft.covers_day and any(
+                (_published_day(p) or date.min) >= draft.covers_day
+                for p in self.content_dir.glob("*-haftalik-piyasa-ozeti-*.json")):
+            log.info("[MÜKERRER ENGELİ] %s verisini kapsayan haftalık özet zaten var: %s", draft.covers_day, draft.title)
             return True
         if draft.kap:
             # KAP bildirimleri bildirim NUMARASIYLA tekilleşir — tarihten bağımsız: rapor yazıldıktan sonra
@@ -156,7 +197,7 @@ class ContentStore:
 
         for asset_key, file_token in SINGLE_PER_DAY_ASSETS:
             if asset_key in title_lower:
-                existing = list(self.content_dir.glob(f"{today_prefix}-*{file_token}*.json"))
+                existing = self._published_on(today, f"*{file_token}*.json")
                 if existing:
                     log.info(
                         "[MÜKERRER ENGELİ] Gün içinde '%s' için zaten rapor yayınlanmış (%s); ikinci paylaşım atlandı: %s",
