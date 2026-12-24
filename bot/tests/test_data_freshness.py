@@ -118,6 +118,24 @@ def test_evaluate_sections_marks_stale_and_missing_and_reports_kap_coverage(data
     assert "funds" not in by  # fon verisi hiç üretilmediyse alarm yok
 
 
+def test_kap_coverage_is_dated_by_the_counting_run(datadir):
+    d, r = datadir
+    later = NOW + timedelta(days=3)
+    for at in (NOW, later):
+        row = {s.id: s for s in evaluate_sections(at, d, r)}["kap_coverage"]
+        assert datetime.fromisoformat(row.as_of) == at and row.as_of.endswith("+03:00")
+
+
+def test_kap_coverage_without_stock_files_has_no_date(tmp_path):
+    row = {s.id: s for s in evaluate_sections(NOW, tmp_path / "data", tmp_path / "reports")}["kap_coverage"]
+    assert row.status == "missing" and row.as_of is None
+
+
+def test_no_section_is_fresh_without_a_data_date(datadir):
+    d, r = datadir
+    assert [s.id for s in evaluate_sections(NOW, d, r) if s.status == "fresh" and not s.as_of] == []
+
+
 def test_run_data_status_writes_manifest_and_strict_exit_code(datadir, tmp_path, capsys):
     d, r = datadir
     out = tmp_path / "data-status.json"

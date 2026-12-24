@@ -323,9 +323,11 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
     out.append(s)
 
     kap, total = kap_coverage(data_dir / "stocks")
+    # Kapsamın tarihi sayımın yapıldığı andır (bu koşu); finansal tabloların dönemi değil.
+    counted_at = now.astimezone(TR_TZ).isoformat(timespec="seconds") if total else None
     out.append(SectionStatus("kap_coverage", "KAP finansal kapsamı", "KAP finansal rapor bildirimleri (IFRS/XBRL)",
-                             "https://www.kap.org.tr", None, None, "fresh" if total and kap else "missing",
-                             f"{kap}/{total} hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği)"))
+                             "https://www.kap.org.tr", counted_at, None, "fresh" if total and kap else "missing",
+                             f"{kap}/{total} hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"))
 
     funds_path = data_dir / "universe-funds.json"
     if funds_path.exists():
