@@ -387,7 +387,7 @@ export default async function Home() {
     { id: "radar", label: "Kur riski & makro radar", description: "Devalüasyon radarı, makro barometre, VİOP baz", node: radarNode },
     { id: "emtia", label: "Tarım emtia (TÜRİB)", description: "Buğday, mısır, TMO verileri", node: commodityNode },
     { id: "kategoriler", label: "Kapsama alanları", description: "Kategori kısayolları", node: categoriesNode },
-    { id: "bulten", label: "E-posta bülteni", description: "Sabah bültenine abone ol", node: newsletterNode },
+    { id: "bulten", label: "E-posta bülteni", description: "Günlük bültene abone ol", node: newsletterNode },
   ].filter((x) => x.node);
 
   const ALL_IDS = sections.map((x) => x.id);
