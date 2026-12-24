@@ -18,7 +18,7 @@ export default function TermsPage() {
 
       <h2>Veri kaynakları ve doğruluk</h2>
       <p>
-        Finansal tablolar öncelikle KAP&apos;tan, kapsam dışında kalan şirketlerde Yahoo Finance&apos;ten; yıllık tablolar KAP kapsamındaki şirketlerde de Yahoo Finance&apos;ten gelebilir; fon verileri TEFAS&apos;tan alınır ve oranlar Esham tarafından hesaplanır. Veriler gecikmeli, eksik veya hatalı olabilir; tutarlılığı, güncelliği ve eksiksizliği garanti edilmez. Hesaplama yöntemleri <a href="/yontem">Yöntem ve Kaynaklar</a> sayfasında açıklanmıştır. Bir hata fark ederseniz <a href="/iletisim">bize bildirin</a>.
+        Finansal tablolar öncelikle KAP&apos;tan, kapsam dışında kalan şirketlerde Yahoo Finance&apos;ten; fon verileri TEFAS&apos;tan alınır ve oranlar Esham tarafından hesaplanır. Veriler gecikmeli, eksik veya hatalı olabilir; tutarlılığı, güncelliği ve eksiksizliği garanti edilmez. Hesaplama yöntemleri <a href="/yontem">Yöntem ve Kaynaklar</a> sayfasında açıklanmıştır. Bir hata fark ederseniz <a href="/iletisim">bize bildirin</a>.
       </p>
 
       <h2>Geçmiş performans</h2>
