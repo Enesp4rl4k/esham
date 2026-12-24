@@ -99,7 +99,7 @@ export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digit
         <div>
           <p className="font-mono text-2xl font-bold text-white tabular-nums">{nf.format(act[1])} ₺</p>
           <p className="text-xs text-zinc-400 mt-0.5">
-            {fmtDate(act[0])} ·{" "}
+            {fmtDate(act[0])}{given ? "" : " haftası"} ·{" "}
             <span style={{ color }} className="font-mono font-semibold">
               {up ? "▲" : "▼"} %{nf.format(Math.abs(change))}
             </span>{" "}
