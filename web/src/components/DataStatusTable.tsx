@@ -45,8 +45,8 @@ export async function DataStatusTable() {
       <h2 className="text-xl font-display font-semibold mb-3">Bölüm bazında veri durumu</h2>
       <p className="text-sm text-zinc-400 mb-3">
         Son ölçüm: {new Date(doc.generated_at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}. Bir kaynak
-        alınamazsa son geçerli veri kendi tarihiyle gösterilir ve burada &quot;güncel değil&quot; yazar; tarihsiz veri
-        yayınlanmaz.
+        alınamazsa son geçerli veri kendi tarihiyle gösterilir ve burada &quot;güncel değil&quot; yazar. Kaynağı
+        tarih vermeyen veri gösterilirse &quot;tarih bilinmiyor&quot; diye etiketlenir ve güncel sayılmaz.
       </p>
       <div className="overflow-x-auto rounded-xl border border-zinc-800">
         <table className="w-full text-left text-sm text-zinc-300">
