@@ -12,7 +12,7 @@ const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFra
 const x = (v: number | null) => (typeof v === "number" ? `${nf.format(v)}x` : "—");
 const pct = (v: number | null) => (typeof v === "number" ? `%${nf.format(v)}` : "—");
 
-function PreviewCard({ s, median, builtAt }: { s: UniverseStock; median?: number; builtAt: number }) {
+function PreviewCard({ s, median, builtAt }: Readonly<{ s: UniverseStock; median?: number; builtAt: number }>) {
   // Yönsüz gösterim: F/K'nın sektör medyanına ORANI (ör. 0,85x). "ucuz/pahalı" etiketi veya konum çubuğu yok.
   const rel = typeof s.pe === "number" && typeof median === "number" && median > 0 ? s.pe / median : null;
   return (

@@ -32,9 +32,9 @@ export function dataDateLabel(iso: string | null | undefined, now: number, carri
 
 /** Satır kümesinin veri alınma günleri: "22 Aralık 2026 – 24 Aralık 2026"; hiç tarih yoksa "bilinmiyor". */
 export function dayRange(isos: (string | null | undefined)[]): string {
-  const days = isos.map(trDay).filter((d): d is string => d !== null).sort();
+  const days = isos.map(trDay).filter((d): d is string => d !== null).sort((a, b) => a.localeCompare(b));
   if (days.length === 0) return "bilinmiyor";
-  const [a, b] = [days[0], days[days.length - 1]];
+  const [a, b] = [days[0], days.at(-1)!];
   return a === b ? longDay(a) : `${longDay(a)} – ${longDay(b)}`;
 }
 
