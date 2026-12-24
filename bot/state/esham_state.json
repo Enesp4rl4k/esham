@@ -6582,5 +6582,9 @@
       "index": "1716250",
       "slug": "balatacilar-balatacilik-sanayi-ve-ticaret-a-s-2025-yili-kar-dagitim-onerisi-hakkinda-1716250-2026-12-23"
     }
-  ]
+  ],
+  "code_gate_broken": {
+    "since": "2026-12-24",
+    "last_alert_day": "2026-12-24"
+  }
 }
