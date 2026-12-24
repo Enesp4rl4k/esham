@@ -3152,7 +3152,7 @@
     },
     {
       "key": "rapor:kapanis-bulteni-24-12-2026-bist-xu100-1-32-2026-12-24",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "kapanis-bulteni-24-12-2026-bist-xu100-1-32-2026-12-24",
       "kap_index": "",
@@ -3164,14 +3164,15 @@
       "image_card": "web/public/cards/kapanis-bulteni-24-12-2026-bist-xu100-1-32-2026-12-24.png",
       "created_at": 1798144603.7754824,
       "created_run": "51662746495-1",
-      "claim_run": "",
+      "claim_run": "51662746495-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798144921.2404773,
+      "deployed_sha": "8612884ee44a0b129a0a8e62c01c2874dfe221c2",
+      "claimed_at": 1798144921.243095
     }
   ]
 }
