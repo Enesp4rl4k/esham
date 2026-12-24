@@ -2949,7 +2949,7 @@
     },
     {
       "key": "rapor:viop-piyasa-teminat-stresi-raporu-2026-12-24",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "viop-piyasa-teminat-stresi-raporu-2026-12-24",
       "kap_index": "",
@@ -2963,7 +2963,7 @@
       "created_run": "51602233513-1",
       "claim_run": "51602233513-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
