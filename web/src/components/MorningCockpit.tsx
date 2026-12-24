@@ -1,5 +1,6 @@
 "use client";
 
+import { reportSourcesText } from "@/lib/source-labels";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -283,7 +284,7 @@ export function MorningCockpit({
                       <p className="text-xs text-zinc-300 group-hover:text-amber-300 transition-colors line-clamp-1 font-medium">
                         {r.title}
                       </p>
-                      <p className="text-xs text-zinc-400 mt-0.5">Kaynak: {r.sources[0] ?? "KAP"} · {formatDate(r.publishedAt)}</p>
+                      <p className="text-xs text-zinc-400 mt-0.5">Kaynak: {reportSourcesText(r.sources.slice(0, 1))} · {formatDate(r.publishedAt)}</p>
                     </Link>
                   ))}
                 </div>

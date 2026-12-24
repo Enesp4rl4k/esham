@@ -1,3 +1,4 @@
+import { sourceName, statementSentence, stockSources } from "@/lib/source-labels";
 import { Calculator } from "lucide-react";
 import type { QuarterPoint } from "./RatioTrendCharts";
 
@@ -14,8 +15,10 @@ export interface StockRatiosData {
   ttm: Record<string, number | null>;
   sector_median: Record<string, number>;
   quality: string[];
-  /** Finansal tabloların kaynağı; eski JSON'larda yok → Yahoo */
+  /** Çeyreklik/TTM tablolarının kaynağı (bkz. lib/source-labels) */
   data_source?: "KAP" | "Yahoo";
+  /** Yıllık tabloların kaynağı; eski JSON'larda yok */
+  annual_source?: "KAP" | "Yahoo";
   quarterly_history?: QuarterPoint[];
   price?: number | null;
   fx_to_try?: number | null;
@@ -107,6 +110,7 @@ function position(v: number | null | undefined, median: number | undefined) {
 }
 
 export function RatiosCard({ data }: { data: StockRatiosData }) {
+  const sources = stockSources(data);
   const asOf = new Date(data.as_of).toLocaleDateString("tr-TR", { year: "numeric", month: "long" });
   const lossMaking = data.ratios.pe === null && (data.ttm.net_income ?? 0) <= 0 && data.ttm.net_income !== null;
 
@@ -126,8 +130,8 @@ export function RatiosCard({ data }: { data: StockRatiosData }) {
 
       {data.updated_at && (
         <p className="mb-4 text-xs text-zinc-400">
-          Fiyat ve çarpanlar {new Date(data.updated_at).toLocaleDateString("tr-TR")} tarihinde hesaplandı (fiyat: Yahoo Finance;
-          finansal tablolar: {data.data_source === "KAP" ? "KAP" : "Yahoo Finance"}). Bir güncelleme alınamazsa son
+          Fiyat ve çarpanlar {new Date(data.updated_at).toLocaleDateString("tr-TR")} tarihinde hesaplandı (fiyat: {sourceName(sources.price)};
+          finansal tablolar: {sourceName(sources.statements)}). Bir güncelleme alınamazsa son
           başarılı hesaplamanın tarihi burada kalır.
         </p>
       )}
@@ -189,10 +193,9 @@ export function RatiosCard({ data }: { data: StockRatiosData }) {
       <ul className="mt-5 space-y-1 text-xs text-zinc-400 border-t border-zinc-800/80 pt-4">
         {data.quality.map((q) => QUALITY_NOTES[q] && <li key={q}>• {QUALITY_NOTES[q]}</li>)}
         <li>
-          • Kaynak:{" "}
-          {data.data_source === "KAP"
-            ? "KAP bilançosu (resmî IFRS/XBRL); fiyat, piyasa değeri ve temettü Yahoo Finance."
-            : "Yahoo Finance bilanço verisi, KAP ile teyit edilmemiştir."}{" "}
+          • Kaynak (çeyreklik tablolar ve TTM): {statementSentence(sources.statements)} Fiyat, piyasa değeri ve temettü: {sourceName(sources.price)}.
+          {sources.annual !== sources.statements &&
+            ` Yıllık tablo kaynağı: ${sourceName(sources.annual)}; çeyreklikten hesaplanamayan TTM kalemleri yıllık tablodan alınır.`}{" "}
           Oranlar Esham tarafından hesaplanır. Yatırım tavsiyesi değildir.
         </li>
       </ul>

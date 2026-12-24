@@ -31,6 +31,7 @@ import { NavCalculator } from "@/components/NavCalculator";
 import { SectorComparison } from "@/components/SectorComparison";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { slugify } from "@/lib/programmatic";
+import { headerSourceText, stockSources } from "@/lib/source-labels";
 import { priceStampLabel } from "@/lib/price-stamp";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
@@ -295,7 +296,7 @@ export default async function TickerPage({
             id: "finansallar",
             label: "Finansallar",
             content: (
-              <FinancialStatements source={stockRatios.data_source} annual={stockRatios.annual} quarterly={stockRatios.quarterly ?? []} currency={stockRatios.currency} asOf={stockRatios.as_of} />
+              <FinancialStatements sources={stockSources(stockRatios)} annual={stockRatios.annual} quarterly={stockRatios.quarterly ?? []} currency={stockRatios.currency} asOf={stockRatios.as_of} />
             ),
           },
         ]
@@ -521,8 +522,8 @@ export default async function TickerPage({
               )}
             </div>
             {sd && (
-              <p className="src">
-                Veri: KAP · dönem {monYear(sd.asOf)} ({qlabel(sd.asOf)}) · TTM (son 12 ay){currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
+              <p className="src" data-source-label>
+                {headerSourceText(stockSources(stockRatios))} · dönem {monYear(sd.asOf)} ({qlabel(sd.asOf)}) · TTM (son 12 ay){currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
               </p>
             )}
           </div>

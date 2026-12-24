@@ -72,6 +72,9 @@ export interface StockData {
   isHolding: boolean;
   currency: string;
   fxToTry: Num;
+  /** Ham kaynak alanları; etikete `lib/source-labels` çevirir (burada varsayılan yok) */
+  data_source: string | null;
+  annual_source: string | null;
   updatedAt: string;
   asOf: string;
   price: Num;
@@ -121,6 +124,8 @@ export function normalizeStock(raw: unknown): StockData {
     isHolding: sector === "Holding",
     currency: typeof d.currency === "string" && d.currency ? d.currency : "TRY",
     fxToTry: n(d.fx_to_try),
+    data_source: typeof d.data_source === "string" ? d.data_source : null,
+    annual_source: typeof d.annual_source === "string" ? d.annual_source : null,
     updatedAt: typeof d.updated_at === "string" ? d.updated_at : "",
     asOf: typeof d.as_of === "string" ? d.as_of : "",
     price: n(d.price),
@@ -190,7 +195,7 @@ export interface Change {
   words: string | null;
   /** Yüzde neden yok ("önceki dönem ≤ 0", "önceki dönem verisi yok") */
   why: string | null;
-  /** Yüzde KAP verisindeki growth_pct'ten geldi (hesaplanan değil) */
+  /** Yüzde veri dosyasındaki growth_pct'ten geldi (hesaplanan değil) */
   fromData?: boolean;
 }
 export interface BarChg { yoy: Change; qoq: Change | null }
@@ -221,7 +226,7 @@ export function changeCell(c: Change | null): string {
 }
 function changeLine(name: string, baseLabel: string | null, baseVal: string | null, c: Change): string {
   const base = baseLabel ? ` (${baseLabel}${baseVal ? `: ${baseVal}` : ""})` : "";
-  if (c.pct !== null) return `${name}${base}: ${arrow(c.dir)}${spct(c.pct, 1)}${c.fromData ? " — KAP verisindeki growth_pct" : ""}`;
+  if (c.pct !== null) return `${name}${base}: ${arrow(c.dir)}${spct(c.pct, 1)}${c.fromData ? " — veri dosyasındaki growth_pct" : ""}`;
   if (c.words) return `${name}${base}: ${c.words}`;
   return `${name}${base}: — (${c.why ?? "veri yok"})`;
 }
@@ -264,8 +269,8 @@ export function periodRefs(labels: string[], mode: "year" | "quarter"): { yoy: P
 export interface PeriodChanges { chg: BarChg[]; lines: string[][]; discrepancies: { label: string; computed: number; data: number }[] }
 /**
  * Bir zaman serisinin yıllık ve (çeyrekte) çeyreklik değişimleri; yalnızca serinin kendi değerlerinden.
- * dataYoy verilirse (KAP growth_pct) ve hesaplanabilir yüzde varsa VERİDEKİ değer korunur; fark 0,06 puanı aşarsa discrepancies'e yazılır.
- * Taban yoksa ama veride growth_pct varsa veri değeri "KAP verisindeki growth_pct" etiketiyle gösterilir.
+ * dataYoy verilirse (growth_pct) ve hesaplanabilir yüzde varsa VERİDEKİ değer korunur; fark 0,06 puanı aşarsa discrepancies'e yazılır.
+ * Taban yoksa ama veride growth_pct varsa veri değeri "veri dosyasındaki growth_pct" etiketiyle gösterilir.
  */
 export function periodChanges(a: {
   labels: string[]; vals: Num[]; mode: "year" | "quarter"; kind: ChangeKind; money: (v: number) => string; dataYoy?: Num[];

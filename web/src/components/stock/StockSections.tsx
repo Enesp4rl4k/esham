@@ -1,4 +1,5 @@
 import type { BuybackItem, DividendItem } from "@/lib/kap-events";
+import { footerSourceText, sourceName, stockSources } from "@/lib/source-labels";
 import {
   annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, financeNoun, isBank, dividends, dmy, hasValues, historicalBand,
   latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, workingCapital, yields,
@@ -19,8 +20,8 @@ function QuarterlyCard({ d }: { d: StockData }) {
   const cur = currencyLabel(d);
   const revName = d.financial ? "Hasılat" : "Satışlar";
   const note =
-    "mr = milyar, mn = milyon " + cur + ". Alt satırlar: yıllık = aynı çeyreğin bir önceki yıla göre değişimi (KAP verisindeki growth_pct; yoksa serideki değerlerden hesaplanır), çeyreklik = bir önceki çeyreğe göre (serideki değerlerden hesaplanır). Karşılaştırma dönemi seride yoksa, önceki dönem ≤ 0 ise ya da kâr/zarar işaret değiştiyse yüzde gösterilmez (—; işaret değişimi imleç/dokunma ipucunda sözcükle yazılır). " +
-    (d.financial ? "" : "FAVÖK = çeyreklik FAVÖK marjı × çeyreklik satışlar (hesaplanan); KAP’tan doğrudan çeyreklik FAVÖK tutarı gelmiyor.");
+    "mr = milyar, mn = milyon " + cur + ". Alt satırlar: yıllık = aynı çeyreğin bir önceki yıla göre değişimi (veri dosyasındaki growth_pct; yoksa serideki değerlerden hesaplanır), çeyreklik = bir önceki çeyreğe göre (serideki değerlerden hesaplanır). Karşılaştırma dönemi seride yoksa, önceki dönem ≤ 0 ise ya da kâr/zarar işaret değiştiyse yüzde gösterilmez (—; işaret değişimi imleç/dokunma ipucunda sözcükle yazılır). " +
+    (d.financial ? "" : "FAVÖK = çeyreklik FAVÖK marjı × çeyreklik satışlar (hesaplanan); veride doğrudan çeyreklik FAVÖK tutarı yok.");
   return (
     <StockCard id="ceyreklik" title={"Çeyreklik " + (d.financial ? "hasılat / net kâr" : "satışlar / FAVÖK / net kâr")} sub="Son 6 çeyrek, tek çeyreklik tutarlar (kümülatif değil)" span={3}>
       <Inner>
@@ -58,6 +59,7 @@ function AnnualCard({ d }: { d: StockData }) {
       <Note>
         Alt satır (yıllık): bir önceki yıla göre değişim; önceki yıl ≤ 0 ya da kâr/zarar işaret değiştirdiyse yüzde yerine — (ipucunda sözcükle). Veri olmayan yıl boş bırakıldı, tahmin edilmedi.
         {a.cagr !== null && ` 3 yıllık hasılat bileşik büyüme (CAGR): ${pct(a.cagr)} (veride hazır).`}
+        {` Kaynak (yıllık tablolar): ${sourceName(stockSources(d).annual)}.`}
       </Note>
     </StockCard>
   );
@@ -317,7 +319,7 @@ function ChecklistCard({ d }: { d: StockData }) {
     <StockCard id="kontrol" title="Finansal sağlamlık kontrol listesi" span={2}>
       <ChecklistView data={c} />
       <Note>
-        Piotroski tipi bir sağlamlık kontrolüdür; al/sat anlamı taşımaz ve toplam puan üretilmez. “Yükseliyor/düşüyor”: TTM değer, son tam mali yıl ({c.fyYear}) değeriyle karşılaştırılır; eşitlik “sağlanmadı” sayılır (pay sayısı hariç). Tüm oranlar hesaplanan veya KAP kaynaklıdır.
+        Piotroski tipi bir sağlamlık kontrolüdür; al/sat anlamı taşımaz ve toplam puan üretilmez. “Yükseliyor/düşüyor”: TTM değer, son tam mali yıl ({c.fyYear}) değeriyle karşılaştırılır; eşitlik “sağlanmadı” sayılır (pay sayısı hariç). Girdiler finansal tablo verisidir (kaynak sayfa altında); oranlar hesaplanmıştır.
       </Note>
     </StockCard>
   );
@@ -355,9 +357,9 @@ export function StockGrid({
       <ChecklistCard d={d} />
       <footer className="card span3 foot">
         <p>Tüm tutarlar nominal {currencyLabel(d)}’dir. Enflasyon muhasebesi (TMS 29) etkisi dönemler arası karşılaştırmayı bozabilir; özellikle yıllık/çeyreklik büyüme oranları buna duyarlıdır.</p>
-        <p>
-          Kaynak: KAP (Kamuyu Aydınlatma Platformu). Finansal tablo dönemi: {d.asOf ? monYear(d.asOf) : "—"} · TTM. Veri güncelleme: {d.updatedAt.slice(0, 10) || "—"}.
-          {prices && prices.length > 0 && ` Fiyat: ${dmy(prices[prices.length - 1][0])} kapanış.`} “hesaplanan” etiketli her sayı, ham KAP verisinden gösterilen formülle türetilmiştir.
+        <p data-source-label>
+          {footerSourceText(stockSources(d))} Finansal tablo dönemi: {d.asOf ? monYear(d.asOf) : "—"} · TTM. Veri güncelleme: {d.updatedAt.slice(0, 10) || "—"}.
+          {prices && prices.length > 0 && ` Fiyat: ${dmy(prices[prices.length - 1][0])} kapanış.`} “hesaplanan” etiketli her sayı, bu verilerden gösterilen formülle türetilmiştir.
         </p>
         <p><b>Yatırım tavsiyesi değildir.</b> Bu sayfa bilgilendirme amaçlıdır; hiçbir değer alım-satım önerisi içermez.</p>
       </footer>

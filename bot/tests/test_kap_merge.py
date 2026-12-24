@@ -71,3 +71,18 @@ def test_para_birimi_farkliysa_kap_yillik():
 
 def test_esik_makul():
     assert 20 <= MAX_REVENUE_DIFF_PCT <= 50
+
+
+def test_hisse_dosyasi_yillik_tablonun_kaynagini_ayri_yazar(monkeypatch):
+    """Web etiketi `data_source` + `annual_source` okur: KAP hissede yıllık Yahoo'dan korunmuşsa Yahoo yazılmalı."""
+    from esham.jobs import publish_stocks as PS
+
+    yahoo_a = [{"date": "2024-12-31", "revenue": 1.0}, {"date": "2025-12-31", "revenue": 2.0}]
+    raw = {"quarterly": quarters(), "annual": yahoo_a, "currency": "TRY", "price": 10.0, "market_cap": 1000.0, "dividends": []}
+    monkeypatch.setattr(PS, "fetch_financials", lambda t: raw)
+    meta = {"ticker": "TEST", "name": "Test", "sector": "Sanayi", "financial": False}
+    uzun = [{"date": "2024-12-31", "currency": "TRY"}, {"date": "2025-12-31", "currency": "TRY"}]
+    for kap, beklenen in ((doc(), ("KAP", "Yahoo")), (doc(annual=uzun), ("KAP", "KAP")), (None, ("Yahoo", "Yahoo"))):
+        monkeypatch.setattr(PS, "_load_kap", lambda t, kap=kap: kap)
+        s = PS.build_stock(meta)
+        assert (s["data_source"], s["annual_source"]) == beklenen
