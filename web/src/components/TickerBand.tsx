@@ -10,6 +10,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/lib/content";
+import { DataDate } from "@/components/DataDate";
 
 interface TickerItem {
   label: string;
@@ -33,6 +34,14 @@ async function loadTickerData(): Promise<TickerData | null> {
   }
 }
 
+async function loadJson(name: string): Promise<any> {
+  try {
+    return JSON.parse(await fs.readFile(path.join(process.cwd(), "public", "data", name), "utf-8"));
+  } catch {
+    return null;
+  }
+}
+
 /** Değişim rengini belirle */
 function changeColor(up: boolean, change: string): string {
   if (change === "0,00%" || change === "+0,00%") return "var(--text-muted)";
@@ -45,6 +54,11 @@ export async function TickerBand() {
   // Fiyat verisi varsa canlı ticker göster
   if (data && data.tickers.length > 0) {
     const items = data.tickers;
+    // Kaynak adı bot'un durum dosyasından; bant dosyasında rakam başına veri tarihi yalnız TÜRİB kodlarında bilinir.
+    const [status, turib] = await Promise.all([loadJson("data-status.json"), loadJson("turib-market.json")]);
+    const source: string = status?.sections?.find((s: any) => s.id === "market_ticker")?.source || "bilinmiyor";
+    const turibRows = new Map<string, any>((turib?.indices ?? []).map((i: any) => [i.code, i]));
+    const builtAt = Date.now();
 
     return (
       <div
@@ -60,6 +74,9 @@ export async function TickerBand() {
               className="flex items-center gap-6 px-8 py-2 text-xs"
               aria-hidden={i > 0}
             >
+              <span style={{ color: "var(--text-muted)" }}>
+                Kaynak: {source} · alındı: <DataDate asOf={data.updatedAt} builtAt={builtAt} />
+              </span>
               {items.map((item) => {
                 const color = changeColor(item.up, item.change);
                 return (
@@ -90,6 +107,11 @@ export async function TickerBand() {
                       )}
                       {item.change}
                     </span>
+                    {turibRows.has(item.label) && (
+                      <span style={{ color: "var(--text-muted)" }}>
+                        <DataDate asOf={turibRows.get(item.label).asOf} carried={turibRows.get(item.label).stale === true} builtAt={builtAt} />
+                      </span>
+                    )}
                     <span
                       className="opacity-20 select-none"
                       aria-hidden="true"
