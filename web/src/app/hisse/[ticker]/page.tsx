@@ -35,6 +35,8 @@ import { headerSourceText, stockSources } from "@/lib/source-labels";
 import { stockMeta } from "@/lib/stock-meta";
 import { isKapSummary } from "@/lib/home-feed";
 import { priceStampLabel } from "@/lib/price-stamp";
+import { ReportError } from "@/components/ReportError";
+import { reportDate, type ReportFigure } from "@/lib/report-error";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
@@ -272,6 +274,28 @@ export default async function TickerPage({
         }))
       : [];
   const navHoldingMcap = stockRow?.market_cap ?? null;
+
+  // "Bu rakamda hata mı var?": yalnız sayfada gösterilen değerler, kendi kaynağı ve tarihiyle.
+  const tl = (v: number) => `${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+  const shownPrice = livePrice ?? headerPrice;
+  const priceDate = reportDate(livePrice !== null ? tickerData?.updatedAt : stockRatios?.updated_at, true);
+  const tableSource = !stockRatios?.data_source ? null : stockRatios.data_source === "KAP" ? "KAP" : "Yahoo Finance";
+  const period = reportDate(stockRatios?.as_of);
+  const tableDate = period && `mali tablo dönemi ${period}`;
+  const bothSources = tableSource ? `fiyat: Yahoo Finance; finansal tablolar: ${tableSource}` : "Yahoo Finance";
+  const tableFigure = (label: string): ReportFigure[] => (tableSource ? [{ label, source: tableSource, date: tableDate }] : []);
+  const reportFigures: ReportFigure[] = [
+    ...(shownPrice !== null ? [{ label: "Fiyat", value: tl(shownPrice), source: "Yahoo Finance", date: priceDate }] : []),
+    ...(sd && sd.ratios.market_cap != null ? [{ label: "Piyasa değeri", value: `${money(sd.ratios.market_cap)} TL`, source: bothSources, date: reportDate(stockRatios?.updated_at) }] : []),
+    ...(range52 ? [{ label: "52 hafta aralığı", value: `${range52.lo.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} – ${range52.hi.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺`, source: "Yahoo Finance", date: reportDate(normPrices[normPrices.length - 1]?.[0]) }] : []),
+    ...(tableSource ? [{ label: "Oran (F/K, PD/DD vb.)", source: bothSources, date: tableDate }] : []),
+    ...tableFigure("Finansal tablo kalemi"),
+    { label: "Başka bir rakam", source: bothSources, date: reportDate(stockRatios?.updated_at) },
+  ];
+  const reportPage = {
+    source: bothSources,
+    date: [priceDate && `fiyat ${priceDate}`, tableDate].filter(Boolean).join(", ") || null,
+  };
 
   const tabs: TabDef[] = [
     {
@@ -551,6 +575,8 @@ export default async function TickerPage({
       <div className="mt-10">
         <Newsletter />
       </div>
+
+      <ReportError code={cleanTicker} url={`${SITE_URL}/hisse/${cleanTicker}`} figures={reportFigures} page={reportPage} />
     </div>
   );
 }
