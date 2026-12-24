@@ -383,6 +383,7 @@ class NewsStream:
                 publish=True,
                 make_pdf=True,
                 disclosure_date=item.date,
+                from_kap=True,
             )
         except Exception as exc:
             log.error("Halka arz otomatik analizi başarısız (%s); haber raporuna düşülüyor.", exc)

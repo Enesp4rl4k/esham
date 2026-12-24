@@ -380,6 +380,7 @@ class NewsDetector:
             headline=headline,
             key=key,
             tags=["BIST", summary.index, "Borsa"],
+            source_name=summary.source,
         )
         events.append(event)
         log.info(
@@ -528,7 +529,7 @@ class NewsDetector:
                 tags=tags,
                 details=translate_to_turkish(item.description) if (item.description and is_mostly_english(item.description)) else (item.description or ""),
                 source_url=item.link,
-                source_name=item.source or ("Türkiye Basını" if is_domestic else "Küresel Ajanslar"),
+                source_name=item.source or "",
                 custom_category=target_category,
             )
             events.append(event)
@@ -582,7 +583,7 @@ class NewsDetector:
                 tags=["Kripto", ticker.label],
                 details=details,
                 source_url="https://finance.yahoo.com/crypto",
-                source_name="Yahoo Finance / CoinMarketCap",
+                source_name="Yahoo Finance",
             )
             events.append(event)
             log.info("Kripto olayı tespit edildi: %s %s (eşik: ±%.2f%%)", ticker.label, _fmt_pct(ticker.change_pct), threshold)
@@ -646,7 +647,7 @@ class NewsDetector:
                 tags=["Kripto", "DijitalVarlıklar"],
                 details=translate_to_turkish(item.description) if (item.description and is_mostly_english(item.description)) else (item.description or ""),
                 source_url=item.link,
-                source_name=item.source or "Kripto Basını",
+                source_name=item.source or "",
                 custom_category="kripto",
             )
             events.append(event)
@@ -720,7 +721,7 @@ class NewsDetector:
                 tags=["Teknoloji", "YapayZeka", "AI"],
                 details=translate_to_turkish(item.description) if (item.description and is_mostly_english(item.description)) else (item.description or ""),
                 source_url=item.link,
-                source_name=item.source or "Teknoloji Basını",
+                source_name=item.source or "",
                 custom_category="teknoloji",
             )
             events.append(event)

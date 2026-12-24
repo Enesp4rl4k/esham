@@ -147,6 +147,12 @@ def gather_snapshot() -> MarketSnapshot:
     return snapshot
 
 
+def _used_sources(*names: str) -> list[str]:
+    """Rapora gerçekten veri veren kaynaklar: boşlar ve tekrarlar atılır. Hiçbiri yoksa boş liste
+    (web "kaynak bilinmiyor" yazar; varsayılan ad basılmaz)."""
+    return list(dict.fromkeys(n for n in names if n))
+
+
 def run_morning_report(publish_social: bool = True, now: datetime | None = None) -> str | None:
     """Sabah bültenini üretir, yayınlar ve rapor slug'ını döner."""
     log.info("=== Esham Sabah Raporu başlatılıyor ===")
@@ -200,7 +206,17 @@ def run_morning_report(publish_social: bool = True, now: datetime | None = None)
         category="bist",
         summary=summary,
         body=body,
-        sources=["KAP", "BIST", "Ekonomik Takvim"],
+        sources=_used_sources(
+            bist.source if bist_ok and bist else "",
+            "Yahoo Finance" if (snapshot.macro and snapshot.macro.tickers) or snapshot.sector else "",
+            "TradingView" if snapshot.viop_quote or snapshot.calendar else "",
+            # Teminat verisi yalnız AI bağlamına girer; şablon gövdede yoktur.
+            "Takasbank" if ai_used and snapshot.viop_margin else "",
+            "TÜRİB" if snapshot.turib and (
+                (snapshot.turib.hububat_index or snapshot.turib.products) if ai_used else snapshot.turib.summary_text
+            ) else "",
+            "KAP" if snapshot.disclosures else "",
+        ),
         tags=["BIST100", "Günün Raporu", "Makro"],
         ai_generated=ai_used,
         image_path=card_path,
@@ -460,7 +476,11 @@ def run_opening_report(publish_social: bool = False, now: datetime | None = None
         category="bist",
         summary=f"{open_sentence}{current_note}",
         body=body,
-        sources=["Borsa İstanbul", "TradingView", "VİOP"],
+        sources=_used_sources(
+            bist.source,
+            "Yahoo Finance" if sector_summary else "",
+            "TradingView" if viop_line else "",
+        ),
         tags=["BIST100", "Açılış", "Seans"],
         ai_generated=False,
     )
@@ -524,7 +544,7 @@ def run_closing_report(publish_social: bool = True, now: datetime | None = None)
         category="bist",
         summary=close_sentence,
         body=body,
-        sources=["BIST", "TradingView"],
+        sources=_used_sources(bist.source, "TradingView"),
         tags=["BIST", "Kapanış"],
         ai_generated=False,
     )
@@ -611,7 +631,7 @@ def run_gundem_report(
         category="gundem",
         summary=summary,
         body=body,
-        sources=["Güncel Haberler"],
+        sources=[],  # elle girilen metin: veri kaynağı kayıtlı değil
         tags=tags,
         ai_generated=False,
         image_path=card_path,
@@ -658,7 +678,7 @@ Sektör endeksleri — {note}.
         category="bist",
         summary=f"Sektör endeksleri — {note}. Yükselenler: {ups}. Düşenler: {downs}.",
         body=body,
-        sources=["TradingView"],
+        sources=["Yahoo Finance"],
         tags=["Sektör", "BIST"],
         ai_generated=False,
     )
@@ -958,7 +978,7 @@ def run_news_report(
             "url": (f"https://www.kap.org.tr/tr/Bildirim/{disclosure.disclosure_index}"
                     if disclosure.disclosure_index else ""),
         }
-        sources = ["KAP", ticker] if ticker else ["KAP"]
+        sources = ["KAP"]
 
     # ---- Makro/sektör olay modu --------------------------------------------------
     else:
@@ -997,15 +1017,17 @@ def run_news_report(
         card_headline = safe_truncate(title_line if event.kind == "SON_DAKIKA" else event.headline, 120)
         card_ticker_val = "" if event.kind == "SON_DAKIKA" else event.label
 
+        # Fiyat hareketi olayları Yahoo verisinden üretilir; haber olaylarında yalnız kaynağın kendi adı yazılır.
+        # BIST_HAREKET sağlayıcısı (Yahoo/TradingView) olayın ``source_name`` alanındadır.
+        source_name = getattr(event, "source_name", "") or (
+            "Yahoo Finance" if event.kind in ("MAKRO_HAREKET", "SEKTÖR_HAREKET", "HISSE_HAREKET") else ""
+        )
+
         if event.kind in ("SON_DAKIKA", "HISSE_HAREKET", "TEKNOLOJI_HAREKET", "KRIPTO_HAREKET", "MAKRO_HAREKET"):
             ai_body, ai_summary, tweet_text = analyzer.generate_event_analysis(event=event, macro_context=macro_context)
             if ai_summary and ai_summary.strip().lower() != title.strip().lower():
                 summary = ai_summary.strip()
-            src_label = getattr(event, "source_name", "") or {
-                "TEKNOLOJI_HAREKET": "TechCrunch / The Verge / Ars Technica",
-                "KRIPTO_HAREKET": "CoinDesk / CoinTelegraph / Yahoo Finance",
-                "HISSE_HAREKET": "Yahoo Finance / BIST",
-            }.get(event.kind, "Küresel Haber Ajansları")
+            src_label = source_name or "kaynak bilinmiyor"
             src_url = getattr(event, "source_url", "")
             facts = f"> **Kaynak:** [{src_label}]({src_url})" if src_url else f"> **Kaynak:** {src_label}"
             body = ai_body
@@ -1015,11 +1037,7 @@ def run_news_report(
             )
         else:
             body, summary, tweet_text = analyzer.generate_event_analysis(event=event, macro_context=macro_context)
-        sources = ([event.source_name] if getattr(event, "source_name", "") else (
-            ["TechCrunch"] if event.kind == "TEKNOLOJI_HAREKET"
-            else ["CoinDesk"] if event.kind == "KRIPTO_HAREKET"
-            else ["Yahoo Finance"]
-        ))
+        sources = _used_sources(source_name)
         _ = _KICKER_MAP
 
     draft = ReportDraft(
@@ -1238,7 +1256,8 @@ Bülten şu bölümleri içersin:
         category="bist",
         summary=summary,
         body=body,
-        sources=["BIST", "KAP", "Yahoo Finance"],
+        # Endeks haftalığı, sektörler ve makro Yahoo'dan gelir; KAP yalnız bildirim döndüyse kullanılır.
+        sources=_used_sources("Yahoo Finance", "KAP" if disclosures else ""),
         tags=["Haftalık Özet", "BIST", "Sektör", "Makro"],
         ai_generated=settings.ai_enabled,
         image_path=card_path,
