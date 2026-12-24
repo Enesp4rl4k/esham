@@ -403,7 +403,7 @@ Tek cümle (max 140 karakter): kim, neyi açıkladı. Tutar/rakam YAZMA (okur bi
         sections_text = "\n".join(f"  {i+1}. {s}" for i, s in enumerate(sections))
 
         prompt = f"""Sen tarafsız bir piyasa veri editörüsün. \
-{date_str} sabahı için kurumsal kalitede, veri odaklı bir piyasa bülteni ve Twitter thread'i yaz. \
+{date_str} tarihi için kurumsal kalitede, veri odaklı bir piyasa bülteni ve Twitter thread'i yaz. \
 Türkçe yaz. Yer tutucu (köşeli parantez içi metin) KULLANMA.
 {NEUTRAL_RULES}
 
@@ -418,6 +418,7 @@ Bölümler (sırayla, her birini tam doldur):
 
 Yazım kuralları:
 - Her bölüm kendi içinde eksiksiz olmalı; okuyucu bölümü atlayabilmeli
+- Bülten gün içinde herhangi bir saatte yayınlanabilir: "sabah", "günaydın" gibi günün saatini varsayan ifadeler KULLANMA.
 - Her rakamı verilerde yazan anlamıyla ve zamanıyla ver ("son işlem", "önceki kapanışa göre", tarih/saat). Seans açılmadıysa "güne başladı", "bugün açıldı" gibi ifadeler KULLANMA.
 - Sektör verisi varsa yükselen (yalnız pozitif değişimli) ve düşen (yalnız negatif değişimli) sektörleri verilerdeki gibi ayrı listele; liste boşsa "yükselen/düşen sektör yok" yaz
 - KAP bildirimi varsa bildirimde ne açıklandığını bir cümleyle aktar
@@ -501,7 +502,7 @@ TWEET 6: [metin]
         now = now or datetime.now(timezone(timedelta(hours=3)))
         tweets: list[str] = []
         bist_line = market_text.bist_last_short(snapshot.bist, now)
-        tweets.append(f"BIST {bist_line} Sabah bülteni hazır." if bist_line else "Sabah bülteni hazır.")
+        tweets.append(f"BIST {bist_line} Günün bülteni hazır." if bist_line else "Günün bülteni hazır.")
         if snapshot.macro and snapshot.macro.tickers:
             macro_bits = [f"{t.label} {t.value_str} ({t.change_report})" for t in snapshot.macro.tickers[:3]]
             tweets.append("Küresel piyasalar, önceki kapanışa göre: " + " | ".join(macro_bits))
@@ -512,7 +513,7 @@ TWEET 6: [metin]
         if snapshot.sector:
             ups, downs = movers_lines(snapshot.sector, 2)
             tweets.append(f"Sektör endeksleri, önceki kapanışa göre — yükselenler: {ups}; düşenler: {downs}.")
-        tweets.append("Detaylı sabah bülteni web sitesinde.")
+        tweets.append("Detaylı bülten web sitesinde.")
         return tweets
 
     def generate_global_report(self, macro_snapshot: str) -> tuple[str, str]:
