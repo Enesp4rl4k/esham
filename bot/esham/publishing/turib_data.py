@@ -61,6 +61,30 @@ def load_previous_market_data(path: Path | None = None) -> dict[str, Any] | None
     return prev if isinstance(prev, dict) else None
 
 
+def _carried_entry(
+    old: dict[str, Any], as_of: Any, previous: dict[str, Any], max_age_days: int | None = MAX_CARRY_DAYS
+) -> dict[str, Any] | None:
+    """Taşınacak kopya; taşınamıyorsa None.
+
+    Veri tarihi yalnız girdinin kendi özgün tarihidir: yoksa ``asOf`` yazılmaz (önceki yayının tarihi veri tarihi
+    olmaz). ``carriedSince`` taşımanın başladığı günü tutar; tarihsiz girdinin taşıma süresi de ondan ölçülür.
+    """
+    published = previous.get("date")
+    since = old.get("carriedSince") or (published if old.get("stale") else _today().isoformat())
+    if as_of:
+        if _too_old(as_of, max_age_days):
+            return None
+    elif not (published or old.get("carriedSince")) or _too_old(since, max_age_days):
+        return None
+    entry = {k: v for k, v in old.items() if k != "asOf"}
+    if as_of:
+        entry["asOf"] = as_of
+    if since:
+        entry["carriedSince"] = since
+    entry["stale"] = True
+    return entry
+
+
 def _carry_over(
     skipped: list[str],
     previous: dict[str, Any] | None,
@@ -69,11 +93,7 @@ def _carry_over(
     date_keys: tuple[str, ...],
     max_age_days: int | None = MAX_CARRY_DAYS,
 ) -> list[dict[str, Any]]:
-    """Canlı veri alınamayan girdiler için son yayınlanmış değeri özgün tarihiyle taşır.
-
-    Taşınan girdiye `asOf` (özgün veri tarihi) ve `stale: true` yazılır; önceki değer
-    yoksa ya da tarihi bilinmiyorsa girdi atlanır (tarihsiz eski veri taze gibi sunulmaz).
-    """
+    """Canlı veri alınamayan girdiler için son yayınlanmış değeri taşır (bkz. ``_carried_entry``)."""
     carried: list[dict[str, Any]] = []
     if not previous:
         return carried
@@ -84,38 +104,33 @@ def _carry_over(
         old = next((e for e in old_entries if isinstance(e, dict) and e.get(key) == name), None)
         if old is None:
             continue
-        as_of = old.get("asOf") or next((old[k] for k in date_keys if old.get(k)), None) or previous.get("date")
-        if not as_of or _too_old(as_of, max_age_days):
+        as_of = old.get("asOf") or next((old[k] for k in date_keys if old.get(k)), None)
+        entry = _carried_entry(old, as_of, previous, max_age_days)
+        if entry is None:
             continue
-        entry = dict(old)
-        entry["asOf"] = as_of
-        entry["stale"] = True
         carried.append(entry)
-        log.warning("TuribData: %s %s canlı veri yok; son yayınlanan değer (%s) taşındı.", section, name, as_of)
+        log.warning("TuribData: %s %s canlı veri yok; son yayınlanan değer (veri tarihi: %s) taşındı.",
+                    section, name, as_of or "bilinmiyor")
     return carried
 
 
 _SECTION_DATE_KEYS = ("asOf", "date", "cpiDate", "endDate")
 
 
-def _section_as_of(entry: Any, previous: dict[str, Any]) -> str | None:
-    """Bölüm/girdi için özgün veri tarihi; bilinmiyorsa None (tarihsiz eski veri taşınmaz)."""
+def _section_as_of(entry: Any) -> str | None:
+    """Bölüm/girdi için özgün veri tarihi; bilinmiyorsa None."""
     if isinstance(entry, dict):
         for k in _SECTION_DATE_KEYS:
             if entry.get(k):
                 return str(entry[k])
         if entry.get("updatedAt"):
             return str(entry["updatedAt"])[:10]
-    return previous.get("date") or None
+    return None
 
 
 def _carry_entries(old: list[Any], previous: dict[str, Any]) -> list[dict[str, Any]]:
-    carried: list[dict[str, Any]] = []
-    for e in old:
-        as_of = _section_as_of(e, previous) if isinstance(e, dict) else None
-        if as_of and not _too_old(as_of):
-            carried.append({**e, "asOf": as_of, "stale": True})
-    return carried
+    carried = (_carried_entry(e, _section_as_of(e), previous) for e in old if isinstance(e, dict))
+    return [e for e in carried if e is not None]
 
 
 def _has_volume(summary: Any) -> bool:
@@ -125,11 +140,13 @@ def _has_volume(summary: Any) -> bool:
 
 
 def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, section: str) -> None:
-    """Bölüm bu turda boş çıktıysa son iyi bölümü özgün tarihiyle (`asOf`) ve `stale: true` ile taşır.
+    """Bölüm bu turda boş çıktıysa son iyi bölümü taşır (`stale: true`; tarih yalnız özgün tarih, bkz. ``_carried_entry``).
 
-    Önceki yayında da bölüm yoksa ya da tarihi bilinmiyorsa bölüm boş kalır (tarihsiz veri taze gibi sunulmaz).
+    Önceki yayında da bölüm yoksa bölüm boş kalır.
     """
     old = previous.get(section) if previous else None
+    if section == "petrolTanker" and isinstance(old, dict):
+        old = {k: v for k, v in old.items() if k != "straits"}  # boğazlar ayrı taşınır (_collect_straits)
     if data.get(section) or not old or previous is None:
         return
     if section == "bulletinSummary" and (not _has_volume(old) or not old.get("productCount")):
@@ -144,10 +161,9 @@ def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, sectio
         if carried:
             log.warning("TuribData: bölüm canlı veri yok; son yayın girdileri taşındı (adet=%d).", len(carried))
     elif isinstance(old, dict):
-        as_of = _section_as_of(old, previous)
-        if as_of and not _too_old(as_of):
-            data[section] = {}
-            data[section].update({**old, "asOf": as_of, "stale": True})
+        entry = _carried_entry(old, _section_as_of(old), previous)
+        if entry is not None:
+            data[section] = entry
             log.warning("TuribData: bölüm canlı veri yok; son yayın bölümü taşındı.")
 
 
@@ -156,7 +172,7 @@ def _rewrite_carried_texts(data: dict[str, Any]) -> None:
     for e in data["tmoComparison"]:
         price, base = e.get("turibFreePrice"), e.get("tmoPurchasePrice")
         if e.get("stale") and price and base:
-            e["commentary"] = fark_cumlesi(price, base, e.get("year"), e["asOf"])
+            e["commentary"] = fark_cumlesi(price, base, e.get("year"), e.get("asOf") or "")
     bt = data["storageBacktest"]
     if bt.get("stale"):
         _recount_carried_backtest(bt)

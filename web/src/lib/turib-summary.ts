@@ -22,7 +22,8 @@ export function bulletinSummaryView(s: BulletinSummary | undefined): { volume: s
     s.productCount && s.expectedProductCount && s.productCount < s.expectedProductCount
       ? `Kapsam: ${s.productCount}/${s.expectedProductCount} ürün`
       : null;
-  const date = s.asOf ? `Veri tarihi: ${s.asOf}${s.stale ? " · güncel değil (son geçerli değer)" : ""}` : null;
+  const staleNote = s.stale ? " · güncel değil (son geçerli değer)" : "";
+  const date = s.asOf ? `Veri tarihi: ${s.asOf}${staleNote}` : s.stale ? `Veri tarihi bilinmiyor${staleNote}` : null;
   return {
     volume: s.totalVolumeTonStr || "Veri yok",
     value: s.totalValueTlStr || "Veri yok",
@@ -36,7 +37,8 @@ export function bulletinSummaryView(s: BulletinSummary | undefined): { volume: s
  */
 export function dataDateNote(entries: Array<{ asOf?: string | null; stale?: boolean }>): string | null {
   const dates = entries.map((e) => e.asOf).filter((d): d is string => Boolean(d)).sort();
-  if (dates.length === 0) return null;
+  // Tarihsiz taşınan satır notsuz kalmaz.
+  if (dates.length === 0) return entries.some((e) => e.stale) ? "Veri tarihi bilinmiyor · güncel değil (son geçerli değer)" : null;
   const [first, last] = [dates[0], dates[dates.length - 1]];
   const range = first === last ? first : `${first} – ${last}`;
   return `Veri tarihi: ${range}${entries.some((e) => e.stale) ? " · güncel değil (son geçerli değer)" : ""}`;

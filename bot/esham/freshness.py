@@ -115,23 +115,41 @@ def _section_entries(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return [e for e in entries if isinstance(e, dict)]
 
 
+def _age_days(as_of: Any, today: date) -> int | None:
+    try:
+        return (today - date.fromisoformat(str(as_of)[:10])).days
+    except ValueError:
+        return None
+
+
+def _over_age_limit(key: str, age: int | None) -> bool:
+    """Bölümün yaş sınırı aşıldı mı (tek kural: build_section_meta ve data-status ikisi de bunu kullanır)."""
+    limit = SECTION_LIMIT_DAYS.get(key)
+    return limit is not None and age is not None and age > limit
+
+
 def build_section_meta(data: dict[str, Any], fetched_at: str) -> dict[str, dict[str, Any]]:
     """Her bölüm için {label, source, sourceUrl, asOf, fetchedAt, stale, status}; veri yoksa status="missing".
 
-    ``asOf`` bölümdeki EN ESKİ girdi tarihidir (karışık tazelikte taze görünmez); ``stale`` en az bir girdi
-    taşınmışsa (`stale: true`) True olur. Tarihi bilinmeyen bölüm "missing" sayılır (tarihsiz veri taze sunulmaz).
+    ``asOf`` bölümdeki EN ESKİ bilinen girdi tarihidir (karışık tazelikte taze görünmez); ``stale`` en az bir girdi
+    taşınmışsa (`stale: true`) True olur. ``undatedCount`` tarihi bilinmeyen girdi sayısıdır: biri bile tarihsizse
+    bölüm "fresh" olamaz. Hiçbir girdinin tarihi bilinmiyorsa bölüm "missing" sayılır (tarihsiz veri taze sunulmaz).
+    ``asOf`` çekiliş gününe (TSİ) göre ``SECTION_LIMIT_DAYS`` sınırından eskiyse bölüm "stale" olur.
     """
+    fetched = _parse_ts(fetched_at)
     meta: dict[str, dict[str, Any]] = {}
     for key, (label, source, url) in SECTION_SOURCES.items():
         entries = _section_entries(data, key)
         dates = [d for d in (_first_date(e) for e in entries) if d]
-        base = {"label": label, "source": source, "sourceUrl": url}
+        undated = len(entries) - len(dates)
+        base = {"label": label, "source": source, "sourceUrl": url, "undatedCount": undated}
         if not entries or not dates:
             meta[key] = {**base, "asOf": None, "fetchedAt": None, "stale": False, "status": "missing"}
             continue
         stale = any(bool(e.get("stale")) for e in entries)
+        old = fetched is not None and _over_age_limit(key, _age_days(min(dates), fetched.astimezone(TR_TZ).date()))
         meta[key] = {**base, "asOf": min(dates), "fetchedAt": fetched_at, "stale": stale,
-                     "status": "stale" if stale else "fresh"}
+                     "status": "stale" if stale or undated or old else "fresh"}
     return meta
 
 
@@ -164,6 +182,13 @@ def _read_json(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def _set_data_date(section: SectionStatus, as_of: str | None) -> None:
+    """Alınma zamanı (``fetched_at``) veri tarihi yerine geçmez; tarihi bilinmeyen bölüm "güncel" sayılmaz."""
+    section.as_of = as_of or None
+    if section.as_of is None and section.status == "fresh":
+        section.status = "stale"
 
 
 def _limit_hours(now: datetime, weekday_hours: float, weekend_hours: float) -> float:
@@ -214,6 +239,10 @@ def kap_coverage(stocks_dir: Path) -> tuple[int, int]:
     return kap, total
 
 
+def _undated_note(count: int) -> str:
+    return f"{count} satırda tarih bilinmiyor"
+
+
 def _kap_event_sections(now: datetime, data_dir: Path) -> list[SectionStatus]:
     """KAP kâr payı / geri alım ve makro göstergeler: dosya yoksa "missing" (sayfa gizli), tarama kapsamı ayrıntıda."""
     out: list[SectionStatus] = []
@@ -228,7 +257,7 @@ def _kap_event_sections(now: datetime, data_dir: Path) -> list[SectionStatus]:
             continue
         s = _ts_status(now, sid, label, source, url, doc.get("fetchedAt"), limit)
         sc = doc["scan"]
-        s.as_of = doc.get("asOf") or s.as_of
+        _set_data_date(s, doc.get("asOf"))
         s.detail += (f"; {sc.get('universeSize')} hisseden {sc.get('tickersWithDisclosure')}'inde bildirim, "
                      f"{sc.get('parsed')} işlendi, {sc.get('pending')} bekliyor")
         if sc.get("pending") and s.status == "fresh":
@@ -241,6 +270,9 @@ def _kap_event_sections(now: datetime, data_dir: Path) -> list[SectionStatus]:
     else:
         s = _ts_status(now, "macro_indicators", "Makro göstergeler", "TCMB (faiz sayfası, döviz XML, EVDS)", "https://www.tcmb.gov.tr",
                        macro.get("fetchedAt"), limit)
+        # Belge düzeyinde veri tarihi yok: göstergelerin EN ESKİ tarihi; biri tarihsizse bilinmiyor.
+        dates = [i.get("asOf") if isinstance(i, dict) else None for i in macro["indicators"]]
+        _set_data_date(s, min(str(d) for d in dates) if all(dates) else None)
         n_stale = sum(1 for i in macro["indicators"] if isinstance(i, dict) and i.get("stale"))
         s.detail += f"; {len(macro['indicators'])} gösterge" + (f", {n_stale} tanesi eski değer" if n_stale else "")
         s.detail += "" if macro.get("evdsEnabled") else "; EVDS göstergeleri kapalı (EVDS_API_KEY yok)"
@@ -315,21 +347,22 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
         meta = turib.get("sections") or build_section_meta(turib, str(turib.get("updatedAt") or ""))
         today = now.astimezone(TR_TZ).date()
         for key, m in meta.items():
-            limit = SECTION_LIMIT_DAYS.get(key)
             as_of, status, detail = m.get("asOf"), m.get("status", "missing"), ""
             if status == "missing":
                 detail = "veri yok; sayfada gösterilmiyor"
             else:
-                try:
-                    age = (today - date.fromisoformat(str(as_of)[:10])).days
-                except ValueError:
-                    age, status = None, "missing"
-                if age is not None:
+                age = _age_days(as_of, today)
+                if age is None:
+                    status = "missing"
+                else:
                     detail = f"veri {age} gün önceki" + (" (son iyi değer taşındı)" if m.get("stale") else "")
-                    if limit is not None and age > limit:
-                        status, detail = "stale", detail + f"; sınır {limit} gün"
+                    if _over_age_limit(key, age):
+                        status, detail = "stale", detail + f"; sınır {SECTION_LIMIT_DAYS[key]} gün"
                     elif m.get("stale"):
                         status = "stale"
+            if m.get("undatedCount"):
+                note = _undated_note(m["undatedCount"])
+                detail = note if status == "missing" else f"{detail}; {note}"
             out.append(SectionStatus(f"turib:{key}", m.get("label", key), m.get("source", ""), m.get("sourceUrl", ""),
                                      as_of, m.get("fetchedAt"), status, detail))
     else:
@@ -338,9 +371,17 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
     return out
 
 
+def _date_text(s: SectionStatus) -> str:
+    if s.as_of:
+        return f"veri tarihi {s.as_of}"
+    if s.fetched_at:
+        return f"veri tarihi bilinmiyor · alınma zamanı {s.fetched_at}"
+    return "veri tarihi yok"
+
+
 def summarize(sections: list[SectionStatus]) -> str:
     sym = {"fresh": "GUNCEL", "stale": "ESKI  ", "missing": "EKSIK "}
-    lines = [f"{sym.get(s.status, s.status)} {s.id}: {s.label} — veri tarihi {s.as_of or 'yok'} — {s.detail}" for s in sections]
+    lines = [f"{sym.get(s.status, s.status)} {s.id}: {s.label} — {_date_text(s)} — {s.detail}" for s in sections]
     n = {k: sum(1 for s in sections if s.status == k) for k in ("fresh", "stale", "missing")}
     lines.append(f"Özet: {n['fresh']} güncel, {n['stale']} eski, {n['missing']} eksik bölüm.")
     return "\n".join(lines)

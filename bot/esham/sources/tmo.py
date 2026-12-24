@@ -7,7 +7,6 @@ regülasyon baskısını ve üretici/sanayici ticaret dinamiklerini belirler.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 from ..config import get_logger
@@ -128,7 +127,7 @@ def fark_cumlesi(fiyat: float, alim: float, yil: int, tarih: str, etiket: str = 
     pct = round((fiyat - alim) / alim * 100, 1)
     fark = "ile aynı" if pct == 0 else f"%{_tr_number(abs(pct), 1)} {'üzerinde' if pct > 0 else 'altında'}"
     ana = "alım fiyatı" if pct == 0 else "alım fiyatının"
-    return f"{etiket} ({_tr_number(fiyat)} TL/kg), TMO {yil} {ana} ({_tr_number(alim)} TL/kg) {fark}; veri tarihi {tarih}."
+    return f"{etiket} ({_tr_number(fiyat)} TL/kg), TMO {yil} {ana} ({_tr_number(alim)} TL/kg) {fark}; veri tarihi {tarih or 'bilinmiyor'}."
 
 
 class TmoSource:
@@ -182,7 +181,7 @@ class TmoSource:
             raise ValueError(f"'{urun_grubu}' için {referans_yili} yılına ait TMO referans kaydı bulunamadı.")
 
         serbest_fiyat = manuel_fiyat
-        tarih_str = datetime.now().strftime("%Y-%m-%d")
+        tarih_str = ""  # elle girilen fiyatın giriş tarihi tutulmuyor: veri tarihi bilinmiyor
 
         if serbest_fiyat is None:
             ts = TuribSource()

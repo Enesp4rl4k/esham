@@ -201,7 +201,8 @@ def test_turib_section_failure_keeps_last_good_with_original_date(offline, monke
     by = {e["code"]: e for e in data["indices"]}
     assert by["TRBHUB"]["asOf"] == "2026-11-17"
     assert by["TRBHUB"]["stale"] is True
-    assert by["TRBBGD"]["asOf"] == "2026-11-18"
+    assert "asOf" not in by["TRBBGD"] and by["TRBBGD"]["carriedSince"] == "2026-11-20"
+    assert data["sections"]["indices"]["undatedCount"] == 1 and data["sections"]["indices"]["status"] == "stale"
     assert by["TRBBGD"]["stale"] is True
     assert data["agriBist"]["asOf"] == "2026-11-16"
     assert data["agriBist"]["stale"] is True
