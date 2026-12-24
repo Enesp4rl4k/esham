@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
-from ..freshness import STOCK_ROW_STALE_HOURS
+from ..freshness import STOCK_ROW_STALE_HOURS, TR_TZ
 from .. import ratios as R
 from ..kap_merge import choose_source, merge_statements
 from ..sources.financials import SourceBlocked, dividend_ttm, fetch_financials, fx_to_try, is_rate_limited
@@ -77,6 +77,13 @@ def _load_kap(ticker: str) -> dict[str, Any] | None:
     except (OSError, ValueError) as exc:
         log.warning("KAP dosyası okunamadı %s: %s", ticker, exc)
         return None
+
+
+def price_day(epoch: Any) -> str | None:
+    """Son işlem anı (epoch saniye) → Europe/Istanbul takvim günü; kaynak vermediyse None (tarih uydurulmaz)."""
+    if isinstance(epoch, bool) or not isinstance(epoch, (int, float)) or epoch <= 0:
+        return None
+    return datetime.fromtimestamp(epoch, TR_TZ).date().isoformat()
 
 
 def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
@@ -138,6 +145,7 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         "currency": currency,  # tabloların para birimi
         "fx_to_try": fx,
         "price": raw["price"],  # her zaman TL
+        "price_date": price_day(raw.get("price_time")) if raw["price"] else None,
         "ratios": rat,
         "ttm": {k: v for k, v in snap.items() if not k.startswith("_")},
         "growth": {
@@ -419,7 +427,7 @@ def run_stocks(
             new_rows[s["ticker"]] = {
                 "ticker": s["ticker"], "name": s["name"], "sector": s["sector"], "financial": s["financial"],
                 "watch": bool(meta_by.get(s["ticker"], {}).get("watch")), "market": meta_by.get(s["ticker"], {}).get("market"),
-                "price": s["price"], "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
+                "price": s["price"], "price_date": s.get("price_date"), "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
                 **{k: s["ratios"].get(k) for k in SCREENER_KEYS},
             }
         if not new_rows:

@@ -21,7 +21,7 @@ export function Sparkline({ spark }: { spark: Spark }) {
       </svg>
       <SrTable
         caption="Haftalık kapanış özeti"
-        head={["Gösterge", "Fiyat (TL)", "Tarih"]}
+        head={["Gösterge", "Fiyat (TL)", "Hafta (başlangıç tarihi)"]}
         rows={[["En düşük", num(minV, 2, 2) ?? "", dmy(points[minIdx][0])], ["En yüksek", num(maxV, 2, 2) ?? "", dmy(points[maxIdx][0])], ["Son", num(points[li][1], 2, 2) ?? "", dmy(points[li][0])]]}
       />
     </>

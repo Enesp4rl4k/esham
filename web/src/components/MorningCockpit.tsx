@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Report } from "@/lib/content";
 import { formatDate } from "@/lib/content-utils";
+import { longDay } from "@/lib/data-date";
 
 interface MorningCockpitProps {
   viopData?: any;
@@ -176,28 +177,32 @@ export function MorningCockpit({
         {!isOpen && (
           <div className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono bg-zinc-950/60">
             <div className="flex items-center gap-3 text-zinc-400">
-              <span className="text-zinc-400">Vadeli / Spot:</span>
-              <span className={`px-2 py-0.5 rounded text-xs font-bold border ${openingSentiment.badgeClass}`}>
-                {openingSentiment.label}
-              </span>
-              <span className="hidden md:inline text-zinc-400">•</span>
-              <span className="hidden md:inline text-zinc-300">
-                VİOP Basis:{" "}
-                {hasViop ? (
-                  <strong className={isViopPositive ? "text-emerald-400" : "text-rose-400"}>
-                    {basisPuan > 0 ? "+" : ""}
-                    {fmt(basisPuan)} Puan {isViopPositive ? "Contango" : "Backwardation"}
-                  </strong>
-                ) : (
-                  <strong className="text-zinc-400">Veri yok</strong>
-                )}
-              </span>
+              <span className="text-zinc-400">{hasViop ? "Vadeli / Spot:" : "Seans verileri gizli."}</span>
+              {hasViop && (
+                <>
+                  <span className={`px-2 py-0.5 rounded text-xs font-bold border ${openingSentiment.badgeClass}`}>
+                    {openingSentiment.label}
+                  </span>
+                  <span className="hidden md:inline text-zinc-400">•</span>
+                  <span className="hidden md:inline text-zinc-300">
+                    VİOP Basis:{" "}
+                    {hasViop ? (
+                      <strong className={isViopPositive ? "text-emerald-400" : "text-rose-400"}>
+                        {basisPuan > 0 ? "+" : ""}
+                        {fmt(basisPuan)} Puan {isViopPositive ? "Contango" : "Backwardation"}
+                      </strong>
+                    ) : (
+                      <strong className="text-zinc-400">Veri yok</strong>
+                    )}
+                  </span>
+                </>
+              )}
             </div>
             <button
               onClick={toggleOpen}
               className="text-xs text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 self-start sm:self-auto"
             >
-              <span>4 Kritik Seans Verisini Gör</span>
+              <span>Seans verilerini gör</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
@@ -205,49 +210,51 @@ export function MorningCockpit({
 
         {/* Açık Haldeki 4 Kritik Veri Kartı */}
         {isOpen && (
-          <div className="p-5 md:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className={`p-5 md:p-6 grid grid-cols-1 md:grid-cols-2 ${hasViop ? "lg:grid-cols-4" : "lg:grid-cols-2"} gap-5`}>
             {/* 1. KART: Günün Açılış Beklentisi & VİOP */}
-            <div className="flex flex-col justify-between p-4 rounded-xl border border-zinc-800/80 bg-zinc-900/60 shadow-inner">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      <TrendingUp className="w-4 h-4" />
-                    </span>
-                    <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
-                      Açılış & VİOP
-                    </h3>
-                  </div>
-                  <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${openingSentiment.badgeClass}`}>
-                    {openingSentiment.label}
-                  </span>
-                </div>
-
-                <div className="space-y-2 mb-3 font-mono text-xs">
-                  <div className="flex justify-between items-center bg-zinc-950/70 p-2 rounded border border-zinc-800/60">
-                    <span className="text-zinc-400">F_XU030 Vadeli</span>
-                    <span className="font-bold text-white">{hasViop ? `${fmt(vadeliFiyat, 2)} ₺` : "Veri yok"}</span>
-                  </div>
-                  <div className="flex justify-between items-center bg-zinc-950/70 p-2 rounded border border-zinc-800/60">
-                    <span className="text-zinc-400">Basis Makası</span>
-                    <span className={`font-bold ${hasViop ? (isViopPositive ? "text-emerald-400" : "text-rose-400") : "text-zinc-400"}`}>
-                      {hasViop
-                        ? `${basisPuan > 0 ? "+" : ""}${fmt(basisPuan)} pt (%${fmt(basisYuzde, 2)})`
-                        : "Veri yok"}
+            {hasViop && (
+              <div className="flex flex-col justify-between p-4 rounded-xl border border-zinc-800/80 bg-zinc-900/60 shadow-inner">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <TrendingUp className="w-4 h-4" />
+                      </span>
+                      <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+                        Açılış & VİOP
+                      </h3>
+                    </div>
+                    <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${openingSentiment.badgeClass}`}>
+                      {openingSentiment.label}
                     </span>
                   </div>
+  
+                  <div className="space-y-2 mb-3 font-mono text-xs">
+                    <div className="flex justify-between items-center bg-zinc-950/70 p-2 rounded border border-zinc-800/60">
+                      <span className="text-zinc-400">F_XU030 Vadeli</span>
+                      <span className="font-bold text-white">{hasViop ? `${fmt(vadeliFiyat, 2)} ₺` : "Veri yok"}</span>
+                    </div>
+                    <div className="flex justify-between items-center bg-zinc-950/70 p-2 rounded border border-zinc-800/60">
+                      <span className="text-zinc-400">Basis Makası</span>
+                      <span className={`font-bold ${hasViop ? (isViopPositive ? "text-emerald-400" : "text-rose-400") : "text-zinc-400"}`}>
+                        {hasViop
+                          ? `${basisPuan > 0 ? "+" : ""}${fmt(basisPuan)} pt (%${fmt(basisYuzde, 2)})`
+                          : "Veri yok"}
+                      </span>
+                    </div>
+                  </div>
+  
+                  <p className="text-xs text-zinc-400 leading-relaxed font-sans">
+                    {openingSentiment.summary}
+                  </p>
                 </div>
-
-                <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-                  {openingSentiment.summary}
-                </p>
+  
+                <div className="mt-4 pt-3 border-t border-zinc-800/70 flex items-center justify-between text-xs font-mono text-zinc-400">
+                  <span>{viopDateLine}</span>
+                  <span className="text-zinc-400">{hasViop ? (isViopPositive ? "Contango" : "Backwardation") : "—"}</span>
+                </div>
               </div>
-
-              <div className="mt-4 pt-3 border-t border-zinc-800/70 flex items-center justify-between text-xs font-mono text-zinc-400">
-                <span>{viopDateLine}</span>
-                <span className="text-zinc-400">{hasViop ? (isViopPositive ? "Contango" : "Backwardation") : "—"}</span>
-              </div>
-            </div>
+            )}
 
             {/* 3. KART: Günün En Kritik 3 KAP Haberi */}
             <div className="flex flex-col justify-between p-4 rounded-xl border border-zinc-800/80 bg-zinc-900/60 shadow-inner">
@@ -344,7 +351,7 @@ export function MorningCockpit({
 
               <div className="mt-4 pt-3 border-t border-zinc-800/70 flex items-center justify-between text-xs font-mono text-zinc-400">
                 <span>Saat Dilimi: GMT+3 (TSİ)</span>
-                <span className="text-indigo-400">TradingView API</span>
+                <span className="text-indigo-400">TradingView · {calDate ? longDay(calDate) : "tarih bilinmiyor"}</span>
               </div>
             </div>
           </div>

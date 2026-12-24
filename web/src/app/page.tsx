@@ -33,6 +33,7 @@ import { loadUniverse } from "@/lib/stocks";
 import { distinctSummary } from "@/lib/neutral";
 import { selectHomeFeed } from "@/lib/home-feed";
 import { slimReport } from "@/lib/report-slim";
+import { DataDate } from "@/components/DataDate";
 
 // Ana sayfa kendi adresini bildirir; kök düzende kanonik tanımlı değildir (her sayfa kendi adresini yazar).
 export const metadata: Metadata = {
@@ -140,8 +141,7 @@ export default async function Home() {
   const bugdaySpot = turibData?.spotCommodities?.find((p: any) =>
     p.name.includes("BUĞDAY")
   );
-  // Son iyi değer taşındıysa (stale) özgün veri tarihini göster; "güncel" gibi sunma.
-  const staleNote = (o: any) => (o?.stale && o?.asOf ? ` · ${o.asOf} tarihli` : "");
+  const builtAt = Date.now();
   const NO_DATA = "Veri yok";
 
   const latestNode = more.length > 0 && (
@@ -231,7 +231,9 @@ export default async function Home() {
             )}
           </div>
           <p className="text-2xl font-bold font-display">{trbHub?.valueStr ?? NO_DATA}</p>
-          <p className="text-xs mt-1 text-zinc-400">TÜRİB Hububat Endeksi{staleNote(trbHub)}</p>
+          <p className="text-xs mt-1 text-zinc-400">
+            TÜRİB Hububat Endeksi · Kaynak: {turibData?.sections?.indices?.source ?? "bilinmiyor"} · <DataDate asOf={trbHub?.asOf} carried={trbHub?.stale === true} builtAt={builtAt} />
+          </p>
         </Link>
 
         {/* Buğday Spot */}
@@ -252,7 +254,9 @@ export default async function Home() {
           <p className="text-2xl font-bold font-display" style={{ color: "var(--accent)" }}>
             {bugdaySpot?.avgPriceStr ?? NO_DATA}
           </p>
-          <p className="text-xs mt-1 text-zinc-400">Lisanslı Depo (ELÜS) Spot{staleNote(bugdaySpot)}</p>
+          <p className="text-xs mt-1 text-zinc-400">
+            Lisanslı Depo (ELÜS) Spot · Kaynak: {turibData?.sections?.spotCommodities?.source ?? "bilinmiyor"} · <DataDate asOf={bugdaySpot?.asOf} carried={bugdaySpot?.stale === true} builtAt={builtAt} />
+          </p>
         </Link>
       </div>
     </div>
@@ -381,7 +385,7 @@ export default async function Home() {
 
   const sections: HomeSection[] = [
     { id: "haberler", label: "Otomatik bildirim özetleri", description: "Öne çıkan KAP bildirimi özeti ve son 6 kayıt", node: newsNode },
-    { id: "piyasa", label: "Piyasa kokpiti", description: "Seans açılışı, VİOP, ekonomik takvim", node: marketNode },
+    { id: "piyasa", label: "Piyasa kokpiti", description: "Seans açılışı, KAP özetleri, ekonomik takvim", node: marketNode },
     { id: "hisseler", label: "Hisse liderlik tabloları", description: "En düşük F/K, en yüksek ROE, temettü, FD/FAVÖK", node: stocksNode },
     { id: "sektorler", label: "Sektör kartları", description: "Sektörlere göre hisse sayısı, medyan F/K ve ROE", node: sectorsNode },
     { id: "yayinlar", label: "Önceki bildirim özetleri", description: "Özet bloğunun devamı: önceki kayıtlar", node: latestNode },

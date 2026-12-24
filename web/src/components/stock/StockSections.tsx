@@ -5,6 +5,7 @@ import {
   latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, workingCapital, yields,
   type BuybackDoc, type DividendDoc, type Price, type StockData,
 } from "@/lib/stock-page";
+import { priceDateText } from "@/lib/data-date";
 import { BandChart } from "./BandChart";
 import { BarChart } from "./BarChart";
 import { DayBar, MultipleBullet } from "./Bullet";
@@ -359,7 +360,7 @@ export function StockGrid({
         <p>Tüm tutarlar nominal {currencyLabel(d)}’dir. Enflasyon muhasebesi (TMS 29) etkisi dönemler arası karşılaştırmayı bozabilir; özellikle yıllık/çeyreklik büyüme oranları buna duyarlıdır.</p>
         <p data-source-label>
           {footerSourceText(stockSources(d))} Finansal tablo dönemi: {d.asOf ? monYear(d.asOf) : "—"} · TTM. Veri güncelleme: {d.updatedAt.slice(0, 10) || "—"}.
-          {prices && prices.length > 0 && ` Fiyat: ${dmy(prices[prices.length - 1][0])} kapanış.`} “hesaplanan” etiketli her sayı, bu verilerden gösterilen formülle türetilmiştir.
+          {" "}{priceDateText(d.priceDate, d.updatedAt)}. “hesaplanan” etiketli her sayı, bu verilerden gösterilen formülle türetilmiştir.
         </p>
         <p><b>Yatırım tavsiyesi değildir.</b> Bu sayfa bilgilendirme amaçlıdır; hiçbir değer alım-satım önerisi içermez.</p>
       </footer>

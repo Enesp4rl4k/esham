@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroSearch } from "./HeroSearch";
-import type { Universe, UniverseStock } from "@/lib/stocks";
-import { SCANS, runScan } from "@/lib/programmatic";
+import { statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
+import { SCANS, isStale, runScan } from "@/lib/programmatic";
 import { PROMISE_H1, stocksPhrase } from "@/lib/site-copy";
+import { DataDate } from "./DataDate";
+import { dayRange, longDay, priceDateText } from "@/lib/data-date";
 
 const POPULAR = ["THYAO", "ASELS", "BIMAS", "GARAN", "EREGL", "TUPRS"];
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const x = (v: number | null) => (typeof v === "number" ? `${nf.format(v)}x` : "—");
 const pct = (v: number | null) => (typeof v === "number" ? `%${nf.format(v)}` : "—");
 
-function PreviewCard({ s, median }: { s: UniverseStock; median?: number }) {
+function PreviewCard({ s, median, builtAt }: Readonly<{ s: UniverseStock; median?: number; builtAt: number }>) {
   // Yönsüz gösterim: F/K'nın sektör medyanına ORANI (ör. 0,85x). "ucuz/pahalı" etiketi veya konum çubuğu yok.
   const rel = typeof s.pe === "number" && typeof median === "number" && median > 0 ? s.pe / median : null;
   return (
@@ -45,6 +47,9 @@ function PreviewCard({ s, median }: { s: UniverseStock; median?: number }) {
           </div>
         ))}
       </dl>
+      <p className="mt-3 text-xs" style={{ color: "var(--text-muted)" }}>
+        {statusSource("stocks")} · {s.price_date ? <>Fiyat: <DataDate asOf={s.price_date} builtAt={builtAt} /></> : priceDateText(null, s.updated_at)} · bilanço dönemi {s.as_of ? longDay(s.as_of) : "bilinmiyor"}
+      </p>
     </Link>
   );
 }
@@ -52,6 +57,7 @@ function PreviewCard({ s, median }: { s: UniverseStock; median?: number }) {
 /** Ana sayfa ilk ekranı: vaat + arama + gerçek hisse önizlemesi + hazır taramalar. */
 export function HomeHero({ u }: { u: Universe | null }) {
   const preview = u?.stocks.find((s) => s.ticker === "BIMAS" && !s.suspect) ?? u?.stocks.find((s) => !s.suspect && s.pe !== null);
+  const builtAt = Date.now();
   const scans = u ? SCANS.slice(0, 4).map((sc) => ({ ...sc, n: runScan(u, sc).length })) : [];
   return (
     <section className="border-b" style={{ borderColor: "var(--border)" }}>
@@ -81,7 +87,7 @@ export function HomeHero({ u }: { u: Universe | null }) {
           </div>
           {preview && u && (
             <div className="lg:col-span-5">
-              <PreviewCard s={preview} median={u.sector_median[preview.sector]?.pe} />
+              <PreviewCard s={preview} median={u.sector_median[preview.sector]?.pe} builtAt={builtAt} />
             </div>
           )}
         </div>
@@ -108,6 +114,9 @@ export function HomeHero({ u }: { u: Universe | null }) {
                 </Link>
               ))}
             </div>
+            <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>
+              {statusSource("stocks")} · hisse verileri alındı: {dayRange(u?.stocks.filter((s) => !isStale(s)).map((s) => s.updated_at) ?? [])}
+            </p>
           </div>
         )}
       </div>

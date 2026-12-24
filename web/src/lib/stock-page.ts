@@ -78,6 +78,8 @@ export interface StockData {
   updatedAt: string;
   asOf: string;
   price: Num;
+  /** Fiyatın son işlem günü (bot: Yahoo regularMarketTime, TSİ); eski dosyalarda null */
+  priceDate: string | null;
   ratios: Record<string, Num>;
   ttm: Record<string, Num>;
   history: Record<string, Num | string>[];
@@ -129,6 +131,7 @@ export function normalizeStock(raw: unknown): StockData {
     updatedAt: typeof d.updated_at === "string" ? d.updated_at : "",
     asOf: typeof d.as_of === "string" ? d.as_of : "",
     price: n(d.price),
+    priceDate: typeof d.price_date === "string" && isoOk(d.price_date) ? d.price_date : null,
     ratios: numMap(d.ratios),
     ttm: numMap(d.ttm),
     history: rowList(d.history),

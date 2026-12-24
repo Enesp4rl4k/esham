@@ -11,6 +11,8 @@ export interface UniverseStock {
   sector: string;
   financial: boolean;
   price: number | null;
+  /** Fiyatın son işlem günü (YYYY-MM-DD, TSİ); eski satırlarda yok */
+  price_date?: string | null;
   as_of: string;
   /** Bu satırın kendi veri zamanı (ISO); dosya düzeyi updated_at değil */
   updated_at?: string;
@@ -54,6 +56,16 @@ export function loadUniverse(): Universe | null {
     cache = null;
   }
   return cache;
+}
+
+/** data-status.json'daki bölüm kaynağı (bot yazar); okunamazsa "kaynak bilinmiyor". */
+export function statusSource(id: string): string {
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "data", "data-status.json"), "utf-8"));
+    return doc.sections.find((s: { id: string }) => s.id === id)?.source || "kaynak bilinmiyor";
+  } catch {
+    return "kaynak bilinmiyor";
+  }
 }
 
 export function getUniverseTickers(): string[] {

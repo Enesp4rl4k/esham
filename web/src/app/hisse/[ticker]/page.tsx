@@ -35,6 +35,7 @@ import { headerSourceText, stockSources } from "@/lib/source-labels";
 import { stockMeta } from "@/lib/stock-meta";
 import { isKapSummary } from "@/lib/home-feed";
 import { priceStampLabel } from "@/lib/price-stamp";
+import { priceDateText } from "@/lib/data-date";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
@@ -245,12 +246,12 @@ export default async function TickerPage({
   const normPrices = normalizePrices(prices ?? []);
   const last52 = normPrices.slice(-52).map((p) => p[1]);
   const headerPrice: number | null = stockRatios?.price ?? (normPrices.length ? normPrices[normPrices.length - 1][1] : null);
-  // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
-  // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
-  const priceStamp = priceStampLabel(livePrice !== null ? tickerData?.updatedAt : stockRatios?.updated_at);
-  const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   // Tasarım kartları için güvenli (null'a düşen) veri modeli; dosya yoksa kartlar hiç çizilmez.
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
+  // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
+  // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
+  const priceStamp = livePrice !== null ? priceStampLabel(tickerData?.updatedAt) : priceDateText(sd?.priceDate, sd?.updatedAt);
+  const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   const spark = sparkline(normPrices);
 
   const stockRow = universe?.stocks.find((s) => s.ticker === cleanTicker) ?? null;

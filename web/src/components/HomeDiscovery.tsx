@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { HeroSearch } from "./HeroSearch";
-import { slugify } from "@/lib/programmatic";
-import { buildLeaderboards, emptyStateText, staleSummary, type Universe, type UniverseStock } from "@/lib/stocks";
+import { isStale, slugify } from "@/lib/programmatic";
+import { dayRange } from "@/lib/data-date";
+import { buildLeaderboards, emptyStateText, staleSummary, statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
 
 const POPULAR = ["THYAO", "ASELS", "BIMAS", "GARAN", "EREGL", "KCHOL", "TUPRS", "FROTO"];
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -100,7 +101,7 @@ export function StockLeaderboards({ u, rows = 4 }: { u: Universe; rows?: number 
           ))}
         </div>
         <p className="text-xs mt-3" style={{ color: "var(--text-muted)" }}>
-          Piyasa değeri 5 milyar TL altı şirketler ve veri tutarsızlığı bayrağı taşıyanlar yer almaz. Veriler KAP bilançolarına (kapsanan şirketlerde) ya da Yahoo Finance verisine dayanır, kaynak her hisse sayfasında yazar; yatırım tavsiyesi değildir.
+          Piyasa değeri 5 milyar TL altı şirketler ve veri tutarsızlığı bayrağı taşıyanlar yer almaz. Veriler KAP bilançolarına (kapsanan şirketlerde) ya da Yahoo Finance verisine dayanır, kaynak her hisse sayfasında yazar; yatırım tavsiyesi değildir. Hisse verileri alındı: {dayRange(boards.flatMap((b) => b.rows.map((s) => s.updated_at)))}.
         </p>
       </div>
     </section>
@@ -140,7 +141,7 @@ export function SectorCards({ u }: { u: Universe }) {
           ))}
         </div>
         <p className="text-xs mt-3" style={{ color: "var(--text-muted)" }}>
-          Sektör değerleri medyandır; en az 3 hisseli sektörlerde gösterilir.
+          Sektör değerleri medyandır; en az 3 hisseli sektörlerde gösterilir. {statusSource("stocks")}. Hisse verileri alındı: {dayRange(u.stocks.filter((s) => !isStale(s)).map((s) => s.updated_at))}.
         </p>
       </div>
     </section>
