@@ -258,13 +258,13 @@ class KapSource:
 
     @staticmethod
     def _parse_date(value: object) -> str:
-        """KAP tarihi 'DD.MM.YYYY HH:MM:SS' -> 'YYYY-MM-DD'."""
+        """KAP tarihi 'DD.MM.YYYY HH:MM:SS' -> 'YYYY-MM-DD'; okunamazsa "" (bilinmiyor, bugün YAZILMAZ)."""
         if isinstance(value, str) and value.strip():
             try:
                 return datetime.strptime(value.strip(), _PUBLISH_DATE_FMT).date().isoformat()
             except ValueError:
                 pass
-        return date.today().isoformat()
+        return ""
 
     # ---- fallback --------------------------------------------------------------
 

@@ -47,9 +47,13 @@ class ViopQuote:
         return bool(self.futures_symbol and self.futures_price)
 
 
+#: Kaynak veri tarihi vermediğinde ekrana yazılan ifade (yerine bugünün/çekiliş tarihi YAZILMAZ).
+UNKNOWN_DATE_TEXT = "tarih bilinmiyor"
+
+
 @dataclass
 class ViopMarginSnapshot:
-    as_of: str
+    data_date: str | None  # kaynağın verdiği veri tarihi; bulunamadıysa None
     margined_account_count: int
     margin_call_total_tl: float
     required_margin_total_tl: float
@@ -59,6 +63,11 @@ class ViopMarginSnapshot:
     options_volume_tl: float = 0.0
     profit_loss_total_tl: float = 0.0
     is_sample: bool = False
+
+    @property
+    def as_of(self) -> str:
+        """Gösterim için veri tarihi; bilinmiyorsa "tarih bilinmiyor" (ayrıştırılamaz, güncel sayılmaz)."""
+        return self.data_date or UNKNOWN_DATE_TEXT
 
     def margin_call_pretty(self) -> str:
         return tr_money(self.margin_call_total_tl)
@@ -187,7 +196,7 @@ class ViopSource:
             text = resp.text
 
             date_match = re.search(r"(\d{2}\.\d{2}\.\d{4})\s*Tarihli", text)
-            as_of = date_match.group(1) if date_match else datetime.now(timezone.utc).strftime("%d.%m.%Y")
+            data_date = date_match.group(1) if date_match else None
 
             table_match = re.search(r"<table[^>]*class=['\"]grey-table['\"][^>]*>(.*?)</table>", text, re.S)
             if not table_match:
@@ -233,7 +242,7 @@ class ViopSource:
             pct = (call / req * 100.0) if req > 0 else 0.0
 
             return ViopMarginSnapshot(
-                as_of=as_of,
+                data_date=data_date,
                 margined_account_count=acc,
                 margin_call_total_tl=call,
                 required_margin_total_tl=req,
@@ -266,7 +275,7 @@ class ViopSource:
         if not isinstance(pct, (int, float)):
             pct = (call / required * 100) if required else 0.0
         return ViopMarginSnapshot(
-            as_of=str(payload.get("as_of", datetime.now(timezone.utc).isoformat())),
+            data_date=str(payload["as_of"]) if payload.get("as_of") else None,
             margined_account_count=int(num("margined_account_count")),
             margin_call_total_tl=call,
             required_margin_total_tl=required,
