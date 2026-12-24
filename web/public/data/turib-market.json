@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T22:45:02+03:00",
+  "updatedAt": "2026-12-24T23:36:57+03:00",
   "date": "2026-12-24",
   "indices": [
     {
@@ -104,6 +104,26 @@
   },
   "tmoComparison": [
     {
+      "commodity": "BUĞDAY EKMEKLİK",
+      "asOf": "2026-12-24",
+      "tmoProductName": "Ekmeklik Buğday (2. Grup)",
+      "year": 2026,
+      "tmoSeason": "2026",
+      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
+      "tmoAsOf": "2026-06-02",
+      "tmoVerified": true,
+      "tmoPurchasePrice": 16.5,
+      "farmerPremium": 3.014,
+      "totalFarmerIncome": 19.514,
+      "tmoSalesPrice": 18.5,
+      "turibFreePrice": 18.29,
+      "spreadTl": 1.79,
+      "spreadPct": 10.85,
+      "totalSpreadPct": -6.27,
+      "status": "TMO_USTUNDE_PRIMLI",
+      "commentary": "TÜRİB fiyatı (18,29 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %10,8 üzerinde; veri tarihi 2026-12-24."
+    },
+    {
       "commodity": "BUĞDAY MAKARNALIK",
       "asOf": "2026-12-24",
       "tmoProductName": "Makarnalık Buğday (2. Grup)",
@@ -122,28 +142,6 @@
       "totalSpreadPct": -7.6,
       "status": "TMO_USTUNDE_PRIMLI",
       "commentary": "TÜRİB fiyatı (18,03 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %9,3 üzerinde; veri tarihi 2026-12-24."
-    },
-    {
-      "commodity": "BUĞDAY EKMEKLİK",
-      "tmoProductName": "Ekmeklik Buğday (2. Grup)",
-      "year": 2026,
-      "tmoSeason": "2026",
-      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
-      "tmoAsOf": "2026-06-02",
-      "tmoVerified": true,
-      "tmoPurchasePrice": 16.5,
-      "farmerPremium": 3.014,
-      "totalFarmerIncome": 19.514,
-      "tmoSalesPrice": 18.5,
-      "turibFreePrice": 18.01,
-      "spreadTl": 1.51,
-      "spreadPct": 9.15,
-      "totalSpreadPct": -7.71,
-      "status": "TMO_USTUNDE_PRIMLI",
-      "commentary": "TÜRİB fiyatı (18,01 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %9,2 üzerinde; veri tarihi 2026-12-23.",
-      "carriedSince": "2026-12-24",
-      "stale": true,
-      "asOf": "2026-12-23"
     }
   ],
   "storageBacktest": {
@@ -467,25 +465,55 @@
     ]
   },
   "regionalArbitrage": {
-    "date": "2026-12-21",
-    "totalScannedTrades": 31,
-    "scannedDepots": 11,
-    "evaluation": "TÜRİB bülteninde KIRIKKALE ile ŞANLIURFA lisanslı depolarının ortalama fiyatları arasında 2.00 TL/kg fark ölçüldü; 0.50 TL/kg nakliye varsayımı düşüldükten sonra 1.50 TL/kg (%9.0) kalıyor. Varsayımlar: yalnız tahmini nakliye düşülmüştür; yükleme-boşaltma, depo, fire, komisyon, finansman ve taşıma süresindeki fiyat değişimi hesapta yoktur; fiyatlar bülten ortalamasıdır, bu fiyattan işlem yapılabileceği anlamına gelmez.",
+    "date": "2026-12-23",
+    "totalScannedTrades": 37,
+    "scannedDepots": 20,
+    "evaluation": "TÜRİB bülteninde YOZGAT ile MARDİN lisanslı depolarının ortalama fiyatları arasında 2.50 TL/kg fark ölçüldü; 0.50 TL/kg nakliye varsayımı düşüldükten sonra 2.00 TL/kg (%12.5) kalıyor. Varsayımlar: yalnız tahmini nakliye düşülmüştür; yükleme-boşaltma, depo, fire, komisyon, finansman ve taşıma süresindeki fiyat değişimi hesapta yoktur; fiyatlar bülten ortalamasıdır, bu fiyattan işlem yapılabileceği anlamına gelmez.",
     "opportunities": [
       {
         "commodity": "BUĞDAY",
-        "cheapCity": "KIRIKKALE",
-        "cheapLidas": "TOSUN HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "cheapPrice": 16.75,
-        "expensiveCity": "ŞANLIURFA",
-        "expensiveLidas": "ÖZTAÇ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.75,
-        "grossSpread": 2.0,
+        "cheapCity": "YOZGAT",
+        "cheapLidas": "YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 16.0,
+        "expensiveCity": "MARDİN",
+        "expensiveLidas": "VENÜS SİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 2.5,
         "freightCost": 0.5,
-        "netArbitrage": 1.5,
-        "netArbitragePct": 8.96,
+        "netArbitrage": 2.0,
+        "netArbitragePct": 12.5,
         "opportunityLevel": "NET_FARK_0_50_USTU",
-        "notes": "KIRIKKALE (TOSUN HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, ŞANLIURFA (ÖZTAÇ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.75 TL; 0.50 TL/kg nakliye varsayımı sonrası fark 1.50 TL/kg."
+        "notes": "YOZGAT (YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.00 TL, MARDİN (VENÜS SİLO TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; 0.50 TL/kg nakliye varsayımı sonrası fark 2.00 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "YOZGAT",
+        "cheapLidas": "YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 16.0,
+        "expensiveCity": "TEKİRDAĞ",
+        "expensiveLidas": "TMO TOBB TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 2.5,
+        "freightCost": 0.5,
+        "netArbitrage": 2.0,
+        "netArbitragePct": 12.5,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "YOZGAT (YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.00 TL, TEKİRDAĞ (TMO TOBB TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 18.50 TL; 0.50 TL/kg nakliye varsayımı sonrası fark 2.00 TL/kg."
+      },
+      {
+        "commodity": "BUĞDAY",
+        "cheapCity": "YOZGAT",
+        "cheapLidas": "YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "cheapPrice": 16.0,
+        "expensiveCity": "TEKİRDAĞ",
+        "expensiveLidas": "HİCAZ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensivePrice": 18.5,
+        "grossSpread": 2.5,
+        "freightCost": 0.5,
+        "netArbitrage": 2.0,
+        "netArbitragePct": 12.5,
+        "opportunityLevel": "NET_FARK_0_50_USTU",
+        "notes": "YOZGAT (YENİ PAZAR TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.00 TL, TEKİRDAĞ (HİCAZ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; 0.50 TL/kg nakliye varsayımı sonrası fark 2.00 TL/kg."
       },
       {
         "commodity": "BUĞDAY",
@@ -507,50 +535,17 @@
         "cheapCity": "KIRIKKALE",
         "cheapLidas": "TOSUN HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
         "cheapPrice": 16.75,
-        "expensiveCity": "SAMSUN",
-        "expensiveLidas": "ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
+        "expensiveCity": "TEKİRDAĞ",
+        "expensiveLidas": "TMO TOBB TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
         "expensivePrice": 18.5,
         "grossSpread": 1.75,
         "freightCost": 0.5,
         "netArbitrage": 1.25,
         "netArbitragePct": 7.46,
         "opportunityLevel": "NET_FARK_0_50_USTU",
-        "notes": "KIRIKKALE (TOSUN HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, SAMSUN (ALTINBAŞAK LİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 18.50 TL; 0.50 TL/kg nakliye varsayımı sonrası fark 1.25 TL/kg."
-      },
-      {
-        "commodity": "BUĞDAY",
-        "cheapCity": "KIRIKKALE",
-        "cheapLidas": "ULİDAŞ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
-        "cheapPrice": 17.75,
-        "expensiveCity": "ŞANLIURFA",
-        "expensiveLidas": "ÖZTAÇ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.75,
-        "grossSpread": 1.0,
-        "freightCost": 0.5,
-        "netArbitrage": 0.5,
-        "netArbitragePct": 2.82,
-        "opportunityLevel": "NET_FARK_POZITIF",
-        "notes": "İki depo arasındaki fiyat farkı 1.00 TL/kg; 0.50 TL/kg nakliye varsayımı sonrası 0.50 TL/kg."
-      },
-      {
-        "commodity": "BUĞDAY",
-        "cheapCity": "KIRIKKALE",
-        "cheapLidas": "TMO TOBB TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.",
-        "cheapPrice": 17.75,
-        "expensiveCity": "ŞANLIURFA",
-        "expensiveLidas": "ÖZTAÇ TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.",
-        "expensivePrice": 18.75,
-        "grossSpread": 1.0,
-        "freightCost": 0.5,
-        "netArbitrage": 0.5,
-        "netArbitragePct": 2.82,
-        "opportunityLevel": "NET_FARK_POZITIF",
-        "notes": "İki depo arasındaki fiyat farkı 1.00 TL/kg; 0.50 TL/kg nakliye varsayımı sonrası 0.50 TL/kg."
+        "notes": "KIRIKKALE (TOSUN HUBUBAT TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK A.Ş.) ortalaması 16.75 TL, TEKİRDAĞ (TMO TOBB TARIM ÜRÜNLERİ LİSANSLI DEPOCULUK SANAYİ VE TİCARET A.Ş.) ortalaması 18.50 TL; 0.50 TL/kg nakliye varsayımı sonrası fark 1.25 TL/kg."
       }
-    ],
-    "asOf": "2026-12-21",
-    "carriedSince": "2026-12-24",
-    "stale": true
+    ]
   },
   "agriBist": {
     "date": "2026-12-24",
@@ -612,6 +607,7 @@
       "commodityGroup": "BUĞDAY EKMEKLİK",
       "startDate": "2025-12-24",
       "endDate": "2026-12-24",
+      "asOf": "2026-12-24",
       "tradingDays": 250,
       "startPriceTl": 13.82,
       "endPriceTl": 18.29,
@@ -626,16 +622,14 @@
       "eurTryEnd": 54.9335,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-24T15:49:29+00:00",
-      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-24 - 2026-12-24 döneminde TL bazında %32.4, USD bazında %10.1, EUR bazında %21.5 değişti (TCMB döviz alış kuru; 2025-12-24 ve 2026-12-24 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur.",
-      "asOf": "2026-12-24",
-      "carriedSince": "2026-12-24",
-      "stale": true
+      "fetchedAt": "2026-12-24T20:38:24+00:00",
+      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-24 - 2026-12-24 döneminde TL bazında %32.4, USD bazında %10.1, EUR bazında %21.5 değişti (TCMB döviz alış kuru; 2025-12-24 ve 2026-12-24 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
       "commodityGroup": "BUĞDAY MAKARNALIK",
       "startDate": "2025-12-24",
       "endDate": "2026-12-24",
+      "asOf": "2026-12-24",
       "tradingDays": 219,
       "startPriceTl": 13.8,
       "endPriceTl": 18.03,
@@ -650,15 +644,12 @@
       "eurTryEnd": 54.9335,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-24T15:49:34+00:00",
-      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-24 - 2026-12-24 döneminde TL bazında %30.7, USD bazında %8.6, EUR bazında %19.9 değişti (TCMB döviz alış kuru; 2025-12-24 ve 2026-12-24 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur.",
-      "asOf": "2026-12-24",
-      "carriedSince": "2026-12-24",
-      "stale": true
+      "fetchedAt": "2026-12-24T20:38:32+00:00",
+      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-24 - 2026-12-24 döneminde TL bazında %30.7, USD bazında %8.6, EUR bazında %19.9 değişti (TCMB döviz alış kuru; 2025-12-24 ve 2026-12-24 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-24T22:49:43+03:00",
+    "updatedAt": "2026-12-24T23:38:32+03:00",
     "date": "2026-12-24",
     "oilBenchmarks": {
       "brent": {
@@ -709,7 +700,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-15",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
       "stale": false,
       "status": "stale"
     },
@@ -719,7 +710,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-24",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -728,10 +719,10 @@
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "sourceUrl": "https://www.tmo.gov.tr",
       "undatedCount": 0,
-      "asOf": "2026-12-23",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
-      "stale": true,
-      "status": "stale"
+      "asOf": "2026-12-24",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "storageBacktest": {
       "label": "Depolama geriye dönük testi",
@@ -739,7 +730,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-24",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -748,10 +739,10 @@
       "source": "TÜRİB ELÜS bülteni",
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
-      "asOf": "2026-12-21",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
-      "stale": true,
-      "status": "stale"
+      "asOf": "2026-12-23",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "agriBist": {
       "label": "Agri-BIST radarı",
@@ -759,7 +750,7 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-24",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -769,9 +760,9 @@
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "undatedCount": 0,
       "asOf": "2026-12-24",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
-      "stale": true,
-      "status": "stale"
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "petrolTanker": {
       "label": "Brent petrol",
@@ -779,7 +770,7 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-24",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -789,7 +780,7 @@
       "sourceUrl": "https://portwatch.imf.org/",
       "undatedCount": 0,
       "asOf": "2026-12-20",
-      "fetchedAt": "2026-12-24T22:45:02+03:00",
+      "fetchedAt": "2026-12-24T23:36:57+03:00",
       "stale": false,
       "status": "fresh"
     }
