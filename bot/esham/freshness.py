@@ -33,8 +33,12 @@ STOCK_ROW_STALE_HOURS = 192
 FUND_ROW_STALE_HOURS = 120
 #: Fon AYRINTI dosyaları (fiyat serisi, risk ölçüleri) dönerek yenilenir: liste satırı her koşuda tazelenir, ayrıntı
 #: ~1000 fon / koşu başı <=200 ile ~5 koşuda (hafta sonu dahil ~7 gün) bir tur atar. En yaşlı ayrıntı bu kadar saati aşarsa döngü bozuk demektir.
-#: Evrenin en büyük N'inden düşen fonun ayrıntısı da en çok bu kadar saat saklanır, sonra ``detail`` kalkar.
 FUND_DETAIL_STALE_HOURS = 240
+#: Evrenin en büyük N'inden düşen fonun ayrıntısı artık YENİLENMEZ; koşu anında bu yaştan eskiyse ``detail`` kalkar.
+#: Sağlık sınırına eşit OLAMAZ: silme yalnız fon koşusunda yapılır, ayrıntı ise iki koşu arasında da yaşlanır. Eşitken
+#: koşuda 229 saatlik olan ayrıntı saklanıyor, sonraki koşuya dek 240'ı aşıp kapıyı düşürüyordu (25 Aralık 2026). Pay = fon
+#: listesinin kendi sınırı: iki koşu arası bundan uzunsa zaten liste tazeliği alarm verir.
+FUND_DETAIL_KEEP_HOURS = FUND_DETAIL_STALE_HOURS - FUND_ROW_STALE_HOURS
 #: universe.json DOSYASININ tarama zamanı için eşik (satır eşiğinden bağımsız): günlük koşu 5 gün hiç yazmadıysa alarm.
 FILE_STALE_HOURS = 120
 

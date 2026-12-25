@@ -10,6 +10,7 @@ JSON formatı:
   "tickers": [
     {"label": "BIST100", "value": "10.450", "change": "+1,2%", "up": true},
     {"label": "USD/TRY", "value": "32,85", "change": "+0,3%", "up": true},
+    {"label": "THYAO", "value": "336,25 TL", "change": "-%1,10", "up": false, "price_date": "2026-12-25"},
     ...
   ]
 }
@@ -98,6 +99,7 @@ def update_ticker_data() -> bool:
                         "value": move.price_str,
                         "change": move.change_str,
                         "up": move.change_pct >= 0,
+                        "price_date": move.price_date,  # fiyatın işlem günü; ``updatedAt`` yalnız çekiliş zamanıdır
                     })
     except Exception as exc:
         log.warning("Ticker JSON — watchlist alınamadı: %s", exc)

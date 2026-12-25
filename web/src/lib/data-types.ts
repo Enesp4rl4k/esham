@@ -11,6 +11,8 @@ export interface TickerItem {
   value: string;
   change: string;
   up: boolean;
+  /** Fiyatın işlem günü (TSİ, YYYY-MM-DD); yalnız hisselerde, kaynak vermediyse null, eski dosyada yok */
+  price_date?: string | null;
 }
 
 export interface MarketTicker {

@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass, field
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from ..formatting import tr_number, tr_pct
+from ..formatting import is_number, price_day, tr_number, tr_pct
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +46,7 @@ class StockMove:
     price: float      # Güncel fiyat (TRY)
     change_pct: float # Günlük değişim yüzdesi
     volume: str = ""  # Hacim (formatlanmış)
+    price_date: str | None = None  # Fiyatın işlem günü (TSİ, YYYY-MM-DD); kaynak vermediyse None
 
     @property
     def change_str(self) -> str:
@@ -56,15 +57,31 @@ class StockMove:
         return f"{tr_number(self.price)} TL"
 
 
+def _dated_price(meta: object) -> tuple[float, str] | None:
+    """Yahoo meta'sından AYNI yanıttaki (fiyat, işlem günü) çifti; biri eksikse None (tarih başka fiyata yakıştırılmaz)."""
+    if not isinstance(meta, dict):
+        return None
+    price, day = meta.get("regularMarketPrice"), price_day(meta.get("regularMarketTime"))
+    return (float(price), day) if is_number(price) and price > 0 and day else None
+
+
 def _fetch_one(symbol: str, ticker: str) -> StockMove | None:
     """Tek bir hisse için Yahoo Finance'dan veri çeker."""
     try:
         import yfinance as yf
-        data = yf.Ticker(symbol).fast_info
+        tkr = yf.Ticker(symbol)
+        data = tkr.fast_info
         price = float(getattr(data, "last_price", 0) or 0)
         prev_close = float(getattr(data, "previous_close", 0) or 0)
         if not price or not prev_close:
             return None
+        # fast_info işlem gününü vermez; yukarıdaki çağrıların önbellekteki meta'sı fiyatı ve zamanını birlikte taşır
+        price_date: str | None = None
+        try:
+            if dated := _dated_price(tkr.history_metadata):
+                price, price_date = dated
+        except Exception as exc:
+            log.debug("İşlem günü alınamadı [%s]: %s", ticker, exc)
         change_pct = (price - prev_close) / prev_close * 100
 
         # Hacim
@@ -88,6 +105,7 @@ def _fetch_one(symbol: str, ticker: str) -> StockMove | None:
             price=price,
             change_pct=change_pct,
             volume=volume_str,
+            price_date=price_date,
         )
     except Exception as exc:
         log.debug("Hisse verisi çekilemedi [%s]: %s", ticker, exc)

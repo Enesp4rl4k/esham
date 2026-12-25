@@ -244,7 +244,7 @@ export default async function TickerPage({
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
   // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
   // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
-  const priceStamp = headerPriceStamp(livePrice !== null ? { price: livePrice, fetchedAt: tickerData?.updatedAt } : null, sd);
+  const priceStamp = headerPriceStamp(livePrice !== null ? { price: livePrice, fetchedAt: tickerData?.updatedAt, priceDate: liveQuote?.price_date } : null, sd);
   const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   const spark = sparkline(normPrices);
 
