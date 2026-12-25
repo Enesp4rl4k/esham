@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T00:33:31+03:00",
+  "generated_at": "2026-12-26T00:42:20+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2026-12-25T20:47:40+00:00",
       "fetched_at": "2026-12-25T20:47:40+00:00",
       "status": "fresh",
-      "detail": "0.8 saat önce (sınır 74 saat)"
+      "detail": "0.9 saat önce (sınır 74 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2026-12-25T23:30:54+03:00",
       "fetched_at": "2026-12-25T23:30:54+03:00",
       "status": "fresh",
-      "detail": "1.0 saat önce (sınır 74 saat)"
+      "detail": "1.2 saat önce (sınır 74 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,7 +29,7 @@
       "as_of": "2026-12-24T23:36:43+03:00",
       "fetched_at": "2026-12-24T23:36:43+03:00",
       "status": "fresh",
-      "detail": "24.9 saat önce (sınır 74 saat)"
+      "detail": "25.1 saat önce (sınır 74 saat)"
     },
     {
       "id": "stocks",
@@ -39,14 +39,14 @@
       "as_of": "2026-12-25T20:55:44+00:00",
       "fetched_at": "2026-12-25T20:55:44+00:00",
       "status": "fresh",
-      "detail": "0.6 saat önce (sınır 120 saat)"
+      "detail": "0.8 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
       "label": "KAP finansal kapsamı",
       "source": "KAP finansal rapor bildirimleri (IFRS/XBRL)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": "2026-12-26T00:33:31+03:00",
+      "as_of": "2026-12-26T00:42:20+03:00",
       "fetched_at": null,
       "status": "fresh",
       "detail": "281/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"
@@ -59,27 +59,27 @@
       "as_of": "2026-12-25T21:28:06+00:00",
       "fetched_at": "2026-12-25T21:28:06+00:00",
       "status": "fresh",
-      "detail": "0.1 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 169 saat önce (sınır 240 saat)"
+      "detail": "0.2 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 169 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
       "label": "Kâr payı takvimi",
       "source": "KAP kâr payı dağıtım bildirimleri",
       "source_url": "https://www.kap.org.tr/tr/bildirim-sorgu",
-      "as_of": "2026-12-24",
-      "fetched_at": "2026-12-24T21:45:01+00:00",
+      "as_of": "2026-12-25",
+      "fetched_at": "2026-12-25T21:40:31+00:00",
       "status": "fresh",
-      "detail": "23.8 saat önce (sınır 100 saat); 626 hisseden 106'inde bildirim, 99 işlendi, 0 bekliyor"
+      "detail": "0.0 saat önce (sınır 100 saat); 626 hisseden 104'inde bildirim, 97 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
       "label": "Pay geri alımları",
       "source": "KAP pay geri alım bildirimleri",
       "source_url": "https://www.kap.org.tr/tr/bildirim-sorgu",
-      "as_of": "2026-12-24",
-      "fetched_at": "2026-12-24T21:45:11+00:00",
+      "as_of": "2026-12-25",
+      "fetched_at": "2026-12-25T21:40:39+00:00",
       "status": "fresh",
-      "detail": "23.8 saat önce (sınır 100 saat); 626 hisseden 116'inde bildirim, 596 işlendi, 207 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "0.0 saat önce (sınır 100 saat); 626 hisseden 113'inde bildirim, 629 işlendi, 163 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-10-23",
       "fetched_at": "2026-12-25T19:03:19+00:00",
       "status": "fresh",
-      "detail": "2.5 saat önce (sınır 100 saat); 5 gösterge"
+      "detail": "2.7 saat önce (sınır 100 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
