@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-24T23:36:43+03:00",
+  "updatedAt": "2026-12-25T14:58:21+03:00",
   "tickers": [
     {
       "label": "XU100",
-      "value": "11.094,44",
-      "change": "+%1,32",
-      "up": true
+      "value": "11.073,96",
+      "change": "-%0,18",
+      "up": false
     },
     {
       "label": "S&P 500",
@@ -27,8 +27,8 @@
     },
     {
       "label": "ŞANGHAY",
-      "value": "3.583,72",
-      "change": "-%1,12",
+      "value": "3.557,74",
+      "change": "-%0,58",
       "up": false
     },
     {
@@ -39,134 +39,122 @@
     },
     {
       "label": "EUR/USD",
-      "value": "1,071",
-      "change": "+%0,25",
+      "value": "1,072",
+      "change": "+%0,15",
       "up": true
     },
     {
       "label": "USD/TRY",
       "value": "₺51,61",
-      "change": "+%0,36",
+      "change": "%0,00",
       "up": true
     },
     {
       "label": "ALTIN",
       "value": "$3.647",
-      "change": "+%0,78",
+      "change": "%0,00",
       "up": true
     },
     {
       "label": "VIX",
       "value": "14,82",
-      "change": "-%5,48",
-      "up": false
+      "change": "%0,00",
+      "up": true
     },
     {
       "label": "BRENT",
       "value": "$88,22",
-      "change": "-%0,26",
-      "up": false
-    },
-    {
-      "label": "TRBHUB",
-      "value": "8.028,89",
-      "change": "-0,72%",
-      "up": false
-    },
-    {
-      "label": "TRBBGD",
-      "value": "8.354,92",
-      "change": "-0,80%",
-      "up": false
+      "change": "%0,00",
+      "up": true
     },
     {
       "label": "THYAO",
-      "value": "340,25 TL",
-      "change": "+%0,29",
+      "value": "337,25 TL",
+      "change": "-%0,81",
+      "up": false
+    },
+    {
+      "label": "SAHOL",
+      "value": "74,70 TL",
+      "change": "+%0,13",
       "up": true
     },
     {
       "label": "BIMAS",
-      "value": "394,75 TL",
-      "change": "+%1,15",
+      "value": "392,75 TL",
+      "change": "-%0,32",
+      "up": false
+    },
+    {
+      "label": "AKBNK",
+      "value": "59,00 TL",
+      "change": "+%0,34",
       "up": true
     },
     {
       "label": "GARAN",
-      "value": "140,70 TL",
-      "change": "+%0,79",
-      "up": true
-    },
-    {
-      "label": "KCHOL",
-      "value": "180,80 TL",
-      "change": "+%0,33",
-      "up": true
+      "value": "140,20 TL",
+      "change": "-%0,21",
+      "up": false
     },
     {
       "label": "EREGL",
-      "value": "31,62 TL",
-      "change": "+%3,00",
-      "up": true
+      "value": "31,20 TL",
+      "change": "-%1,39",
+      "up": false
     },
     {
       "label": "ASELS",
-      "value": "365,25 TL",
-      "change": "+%1,81",
-      "up": true
+      "value": "364,25 TL",
+      "change": "-%0,41",
+      "up": false
     },
     {
-      "label": "SAHOL",
-      "value": "74,80 TL",
-      "change": "+%0,94",
-      "up": true
-    },
-    {
-      "label": "AKBNK",
-      "value": "58,90 TL",
-      "change": "+%1,82",
-      "up": true
+      "label": "KCHOL",
+      "value": "180,00 TL",
+      "change": "-%0,33",
+      "up": false
     },
     {
       "label": "SISE",
-      "value": "30,90 TL",
+      "value": "31,04 TL",
       "change": "+%0,52",
       "up": true
     },
     {
       "label": "YKBNK",
-      "value": "32,86 TL",
-      "change": "+%3,14",
+      "value": "32,94 TL",
+      "change": "+%0,12",
       "up": true
-    },
-    {
-      "label": "PGSUS",
-      "value": "165,20 TL",
-      "change": "-%1,73",
-      "up": false
     },
     {
       "label": "TUPRS",
-      "value": "348,25 TL",
-      "change": "%0,00",
-      "up": true
-    },
-    {
-      "label": "TCELL",
-      "value": "81,40 TL",
-      "change": "+%0,87",
-      "up": true
+      "value": "345,00 TL",
+      "change": "-%0,79",
+      "up": false
     },
     {
       "label": "FROTO",
-      "value": "61,00 TL",
-      "change": "+%0,41",
-      "up": true
+      "value": "60,75 TL",
+      "change": "-%0,08",
+      "up": false
+    },
+    {
+      "label": "PGSUS",
+      "value": "164,00 TL",
+      "change": "-%0,61",
+      "up": false
+    },
+    {
+      "label": "TCELL",
+      "value": "80,40 TL",
+      "change": "-%1,29",
+      "up": false
     },
     {
       "label": "TOASO",
-      "value": "290,75 TL",
-      "change": "-%0,60",
+      "value": "288,50 TL",
+      "change": "-%0,94",
       "up": false
     }
   ]

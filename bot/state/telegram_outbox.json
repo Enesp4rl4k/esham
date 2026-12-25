@@ -3125,6 +3125,29 @@
       "deployed_at": 1798144921.2404773,
       "deployed_sha": "8612884ee44a0b129a0a8e62c01c2874dfe221c2",
       "claimed_at": 1798144921.243095
+    },
+    {
+      "key": "rapor:bist-kuresel-piyasalar-gunun-raporu-2026-12-25",
+      "status": "pending",
+      "kind": "post",
+      "slug": "bist-kuresel-piyasalar-gunun-raporu-2026-12-25",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Günün raporu (BIST verisi: 25 Aralık, 14:43)\n\nBIST XU100 son işlem 11.073,62 (25.12.2026 14:43 TSİ), önceki kapanışa göre -%0,19. Günün bülteni hazır.\n\nKüresel piyasalar, önceki kapanışa göre: S&P 500 7.430,93 (+%0,71) | NASDAQ 25.187,15 (+%0,63) | DAX 26.305,62 (+%1,41)\n\nSektör endeksleri, önceki kapanışa göre — yükselenler: Bankacılık (+%0,66); düşenler: Sınai (-%0,45).\n\nDetaylı bülten web sitesinde.\nhttps://esham.pages.dev/rapor/bist-kuresel-piyasalar-gunun-raporu-2026-12-25\nPDF Bülten: https://esham.pages.dev/reports/bist-kuresel-piyasalar-gunun-raporu-2026-12-25.pdf\n#BIST100 #Borsa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_bist-kuresel-piyasalar-gunun-raporu-2026-12-25.png",
+      "image_card": "web/public/cards/bist-kuresel-piyasalar-gunun-raporu-2026-12-25.png",
+      "created_at": 1798199901.2418416,
+      "created_run": "51781328201-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
