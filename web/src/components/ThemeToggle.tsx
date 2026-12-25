@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
 const KEY = "esham-theme";
 
+/** Geçerli tema <html data-theme>'dedir; değişikliği oradan izlenir. */
+const subscribe = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+};
+const readTheme = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
 /** Sistem tercihine uyar; kullanıcı seçimi localStorage'da tutulur. İlk boyama layout'taki satır içi betikle yapılır. */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme | null>(null);
-
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  }, []);
+  const theme = useSyncExternalStore<Theme | null>(subscribe, readTheme, () => null);
 
   const flip = () => {
     const next: Theme = theme === "light" ? "dark" : "light";
@@ -20,7 +24,6 @@ export function ThemeToggle() {
     try {
       localStorage.setItem(KEY, next);
     } catch {}
-    setTheme(next);
   };
 
   return (

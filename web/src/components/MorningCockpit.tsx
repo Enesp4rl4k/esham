@@ -1,7 +1,7 @@
 "use client";
 
 import { reportSourcesText } from "@/lib/source-labels";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
@@ -19,6 +19,7 @@ import {
 import type { Report } from "@/lib/content";
 import { formatDate } from "@/lib/content-utils";
 import { longDay } from "@/lib/data-date";
+import { useClientValue, useIsClient } from "@/lib/use-client-value";
 import type { CalendarEvent, EconomicCalendar, MarketTicker } from "@/lib/data-types";
 import type { ViopBasisData } from "@/components/ViopBasisCard";
 
@@ -30,6 +31,21 @@ interface MorningCockpitProps {
   reports?: Report[];
 }
 
+/** Türkiye saati (UTC+3), ondalık saat olarak. */
+function trTimeValue(now: Date): number {
+  const trHours = (now.getUTCHours() + 3) % 24;
+  return trHours + now.getUTCMinutes() / 60;
+}
+
+/** Seans Fazı Tespiti */
+function phaseLabel(timeVal: number): string {
+  if (timeVal >= 8.5 && timeVal < 9.92) return "Seans Öncesi & Açılış Müzayedesi (08:30 - 09:55)";
+  if (timeVal >= 9.92 && timeVal < 18.0) return "Sürekli Müzayede Seansı Aktif (10:00 - 18:00)";
+  if (timeVal >= 18.0 && timeVal < 18.15) return "Kapanış Müzayedesi Seansı (18:00 - 18:10)";
+  if (timeVal >= 19.0 && timeVal < 23.0) return "VİOP Akşam Seansı (19:00 - 23:00)";
+  return "Piyasalar Kapalı (Yeni Seans 08:30)";
+}
+
 export function MorningCockpit({
   viopData,
   tickerData,
@@ -37,48 +53,17 @@ export function MorningCockpit({
   calendarData,
   reports = [],
 }: MorningCockpitProps) {
+  const isClient = useIsClient();
+  const sessionPhase = useClientValue(() => phaseLabel(trTimeValue(new Date())), "Seans Kontrol Ediliyor");
   // Varsayılan: Sabah seansı açık, 12:30'dan sonra otomatik kapalı
-  const [isOpen, setIsOpen] = useState(true);
-  const [isClient, setIsClient] = useState(false);
-  const [sessionPhase, setSessionPhase] = useState("Seans Kontrol Ediliyor");
-
-  useEffect(() => {
-    setIsClient(true);
+  const initialOpen = useClientValue(() => {
     const now = new Date();
-    // Türkiye saati UTC+3
-    const utcHours = now.getUTCHours();
-    const trHours = (utcHours + 3) % 24;
-    const trMinutes = now.getUTCMinutes();
-    const timeVal = trHours + trMinutes / 60;
-
-    // Seans Fazı Tespiti
-    if (timeVal >= 8.5 && timeVal < 9.92) {
-      setSessionPhase("Seans Öncesi & Açılış Müzayedesi (08:30 - 09:55)");
-    } else if (timeVal >= 9.92 && timeVal < 18.0) {
-      setSessionPhase("Sürekli Müzayede Seansı Aktif (10:00 - 18:00)");
-    } else if (timeVal >= 18.0 && timeVal < 18.15) {
-      setSessionPhase("Kapanış Müzayedesi Seansı (18:00 - 18:10)");
-    } else if (timeVal >= 19.0 && timeVal < 23.0) {
-      setSessionPhase("VİOP Akşam Seansı (19:00 - 23:00)");
-    } else {
-      setSessionPhase("Piyasalar Kapalı (Yeni Seans 08:30)");
-    }
-
     // Kullanıcının bugünkü manuel tercihi var mı?
-    const todayKey = `esham_cockpit_${now.toISOString().split("T")[0]}`;
-    const savedState = sessionStorage.getItem(todayKey);
-
-    if (savedState !== null) {
-      setIsOpen(savedState === "open");
-    } else {
-      // 12:30'dan sonra otomatik kapanır, sabahları açık gelir
-      if (timeVal >= 12.5) {
-        setIsOpen(false);
-      } else {
-        setIsOpen(true);
-      }
-    }
-  }, []);
+    const savedState = sessionStorage.getItem(`esham_cockpit_${now.toISOString().split("T")[0]}`);
+    return savedState !== null ? savedState === "open" : trTimeValue(now) < 12.5;
+  }, true);
+  const [picked, setIsOpen] = useState<boolean | null>(null);
+  const isOpen = picked ?? initialOpen;
 
   const toggleOpen = () => {
     const next = !isOpen;

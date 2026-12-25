@@ -14,6 +14,7 @@ import {
   Plus,
 } from "lucide-react";
 
+import { useClientValue } from "@/lib/use-client-value";
 import { WATCHLIST_EXAMPLES, WATCHLIST_STORAGE_KEY as STORAGE_KEY, parseWatchlist, toggleWatch } from "@/lib/watchlist";
 
 interface TickerPrice {
@@ -27,20 +28,24 @@ interface WatchlistDrawerProps {
   currentTicker?: string;
 }
 
+const EMPTY_LIST: string[] = [];
+
+function readStoredWatchlist(): string[] {
+  try {
+    // Ön tanımlı hisse eklenmez: kayıt yoksa liste boştur.
+    return parseWatchlist(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return EMPTY_LIST; // Depolama kapalıysa liste boş kalır
+  }
+}
+
 export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
-  const [watchlist, setWatchlist] = useState<string[]>([]);
+  // 1. Takip listesi: kayıtlı hali LocalStorage'dan bir kez okunur, sonraki değişiklikler state'te
+  const storedList = useClientValue(readStoredWatchlist, EMPTY_LIST);
+  const [changedList, setWatchlist] = useState<string[] | null>(null);
+  const watchlist = changedList ?? storedList;
   const [isOpen, setIsOpen] = useState(false);
   const [marketPrices, setMarketPrices] = useState<Record<string, TickerPrice>>({});
-
-  // 1. LocalStorage'dan takip listesini yükle
-  useEffect(() => {
-    try {
-      // Ön tanımlı hisse eklenmez: kayıt yoksa liste boştur.
-      setWatchlist(parseWatchlist(localStorage.getItem(STORAGE_KEY)));
-    } catch {
-      // Depolama kapalıysa liste boş kalır
-    }
-  }, []);
 
   // 2. Canlı Ticker Verilerini Çek
   useEffect(() => {

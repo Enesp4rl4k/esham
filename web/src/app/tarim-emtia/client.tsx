@@ -1,7 +1,7 @@
 "use client";
 
 import { UNKNOWN_SOURCE } from "@/lib/source-labels";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Wheat,
@@ -25,6 +25,7 @@ import {
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
+import { useLocationSearch } from "@/lib/use-client-value";
 import { bulletinSummaryView, dataDateNote, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
@@ -347,17 +348,11 @@ export function TuribMarketClient({
   dataset: TuribMarketDataset;
   initialTab?: string;
 }) {
-  const [activeTab, setActiveTab] = useState<TabId>((initialTab as TabId | undefined) || "all");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab");
-      if (isTabId(tabParam)) {
-        setActiveTab(tabParam);
-      }
-    }
-  }, []);
+  // Öncelik: kullanıcının tıkladığı sekme > adresteki ?tab= > initialTab
+  const [pickedTab, setActiveTab] = useState<TabId | null>(null);
+  const search = useLocationSearch();
+  const urlTab = search === null ? null : new URLSearchParams(search).get("tab");
+  const activeTab: TabId = pickedTab ?? (isTabId(urlTab) ? urlTab : (initialTab as TabId | undefined) || "all");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedMcp, setCopiedMcp] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");

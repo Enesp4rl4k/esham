@@ -86,14 +86,17 @@ export function SearchCommandPalette({ stocks = [] }: { stocks?: PaletteStock[] 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open]);
 
+  // Açılışta seçim başa döner, kapanışta sorgu temizlenir (açık/kapalı değiştiği çizimde).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSelectedIndex(0);
+    else setQuery("");
+  }
+
   // Modal açıldığında input'a odaklan
   useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-      setSelectedIndex(0);
-    } else {
-      setQuery("");
-    }
+    if (open) setTimeout(() => inputRef.current?.focus(), 50);
   }, [open]);
 
   // Filtreleme
