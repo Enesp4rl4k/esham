@@ -116,7 +116,7 @@ test("diffLine: oran serisinde önceki yıla fark (yüzde değil)", () => {
 
 test("bandTipRows: medyana göre konum", () => {
   const t = bandTipRows("F/K", "2026-03-06", 12, 10);
-  assert.equal(t.title, "6 Mar 2026");
+  assert.equal(t.title, "6 Mar 2026 haftası");
   assert.equal(t.rows[0], "F/K: 12,0");
   assert.ok(t.rows[1].includes("medyanın %20,0 üstünde"));
   assert.ok(bandTipRows("F/K", "2026-03-06", 8, 10).rows[1].includes("%20,0 altında"));

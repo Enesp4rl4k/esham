@@ -34,8 +34,7 @@ import { slugify } from "@/lib/programmatic";
 import { headerSourceText, stockSources } from "@/lib/source-labels";
 import { stockMeta } from "@/lib/stock-meta";
 import { isKapSummary } from "@/lib/home-feed";
-import { priceStampLabel } from "@/lib/price-stamp";
-import { priceDateText } from "@/lib/data-date";
+import { headerPriceStamp } from "@/lib/data-date";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
@@ -250,7 +249,7 @@ export default async function TickerPage({
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
   // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
   // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
-  const priceStamp = livePrice !== null ? priceStampLabel(tickerData?.updatedAt) : priceDateText(sd?.priceDate, sd?.updatedAt);
+  const priceStamp = headerPriceStamp(livePrice !== null ? { price: livePrice, fetchedAt: tickerData?.updatedAt } : null, sd);
   const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   const spark = sparkline(normPrices);
 

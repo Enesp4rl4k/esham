@@ -181,7 +181,7 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
         ))}
       </div>
       <div role="group" aria-label="TEFAS'ta işlem durumu" className="flex flex-wrap items-center gap-2 mb-4">
-        <span className="text-xs text-zinc-400">TEFAS'ta:</span>
+        <span className="text-xs text-zinc-400">TEFAS&apos;ta:</span>
         {TEFAS_OPTIONS.map((o) => (
           <button
             key={o.value || "tumu"}

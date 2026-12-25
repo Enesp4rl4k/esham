@@ -130,7 +130,7 @@ export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digit
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto touch-pan-y"
         role="img"
-        aria-label={`${ticker} haftalık kapanış fiyatı, ${fmtDate(pts[0][0])} – ${fmtDate(pts[pts.length - 1][0])}: ${nf.format(first)} ₺'den ${nf.format(last)} ₺'ye, en düşük ${nf.format(lo)}, en yüksek ${nf.format(hi)}`}
+        aria-label={`${ticker} haftalık kapanış fiyatı, ${fmtDate(pts[0][0])} – ${fmtDate(pts[pts.length - 1][0])}${given ? "" : " haftaları"}: ${nf.format(first)} ₺'den ${nf.format(last)} ₺'ye, en düşük ${nf.format(lo)}, en yüksek ${nf.format(hi)}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >

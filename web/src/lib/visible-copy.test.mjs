@@ -18,7 +18,7 @@ const FORBIDDEN = [
   /Yüksek Prim Potansiyeli|Piyasada Pahalı/,
   /\bUcuz hisse(ler)?\b/i,
   /Hedef Fiyat|Hedef Değer/, // DCF çıktısı "hedef" değil, varsayıma bağlı hesaplanan değerdir
-  /Anlık fiyat/, // fiyat canlı değil: etiket verinin zaman damgasını yazar (lib/price-stamp.ts)
+  /Anlık fiyat/, // fiyat canlı değil: etiket verinin zaman damgasını yazar (lib/data-date.ts)
   /Kamuya Açık Bildirim ve Veri Özetleri|İstihbarat Platformu/, // sitenin tek vaadi: lib/site-copy.ts
 ];
 
