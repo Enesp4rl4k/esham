@@ -1,5 +1,5 @@
 import React from "react";
-import { Compass, Target, ArrowUp, ArrowDown, Activity, Layers } from "lucide-react";
+import { Compass, Target, ArrowUp, ArrowDown } from "lucide-react";
 
 interface KeyLevelsData {
   ticker: string;

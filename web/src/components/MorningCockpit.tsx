@@ -1,31 +1,44 @@
 "use client";
 
 import { reportSourcesText } from "@/lib/source-labels";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
-  TrendingDown,
-  Layers,
   FileText,
-  Calendar,
   Clock,
   ChevronDown,
   ChevronUp,
   ArrowRight,
-  ShieldAlert,
-  Zap,
 } from "lucide-react";
 import type { Report } from "@/lib/content";
 import { formatDate } from "@/lib/content-utils";
 import { longDay } from "@/lib/data-date";
+import { useClientValue, useIsClient } from "@/lib/use-client-value";
+import type { CalendarEvent, EconomicCalendar, MarketTicker } from "@/lib/data-types";
+import type { ViopBasisData } from "@/components/ViopBasisCard";
 
 interface MorningCockpitProps {
-  viopData?: any;
-  tickerData?: any;
-  quantData?: any;
-  calendarData?: any;
+  viopData?: ViopBasisData | null;
+  tickerData?: MarketTicker | null;
+  quantData?: unknown;
+  calendarData?: EconomicCalendar | null;
   reports?: Report[];
+}
+
+/** Türkiye saati (UTC+3), ondalık saat olarak. */
+function trTimeValue(now: Date): number {
+  const trHours = (now.getUTCHours() + 3) % 24;
+  return trHours + now.getUTCMinutes() / 60;
+}
+
+/** Seans Fazı Tespiti */
+function phaseLabel(timeVal: number): string {
+  if (timeVal >= 8.5 && timeVal < 9.92) return "Seans Öncesi & Açılış Müzayedesi (08:30 - 09:55)";
+  if (timeVal >= 9.92 && timeVal < 18.0) return "Sürekli Müzayede Seansı Aktif (10:00 - 18:00)";
+  if (timeVal >= 18.0 && timeVal < 18.15) return "Kapanış Müzayedesi Seansı (18:00 - 18:10)";
+  if (timeVal >= 19.0 && timeVal < 23.0) return "VİOP Akşam Seansı (19:00 - 23:00)";
+  return "Piyasalar Kapalı (Yeni Seans 08:30)";
 }
 
 export function MorningCockpit({
@@ -35,48 +48,17 @@ export function MorningCockpit({
   calendarData,
   reports = [],
 }: MorningCockpitProps) {
+  const isClient = useIsClient();
+  const sessionPhase = useClientValue(() => phaseLabel(trTimeValue(new Date())), "Seans Kontrol Ediliyor");
   // Varsayılan: Sabah seansı açık, 12:30'dan sonra otomatik kapalı
-  const [isOpen, setIsOpen] = useState(true);
-  const [isClient, setIsClient] = useState(false);
-  const [sessionPhase, setSessionPhase] = useState("Seans Kontrol Ediliyor");
-
-  useEffect(() => {
-    setIsClient(true);
+  const initialOpen = useClientValue(() => {
     const now = new Date();
-    // Türkiye saati UTC+3
-    const utcHours = now.getUTCHours();
-    const trHours = (utcHours + 3) % 24;
-    const trMinutes = now.getUTCMinutes();
-    const timeVal = trHours + trMinutes / 60;
-
-    // Seans Fazı Tespiti
-    if (timeVal >= 8.5 && timeVal < 9.92) {
-      setSessionPhase("Seans Öncesi & Açılış Müzayedesi (08:30 - 09:55)");
-    } else if (timeVal >= 9.92 && timeVal < 18.0) {
-      setSessionPhase("Sürekli Müzayede Seansı Aktif (10:00 - 18:00)");
-    } else if (timeVal >= 18.0 && timeVal < 18.15) {
-      setSessionPhase("Kapanış Müzayedesi Seansı (18:00 - 18:10)");
-    } else if (timeVal >= 19.0 && timeVal < 23.0) {
-      setSessionPhase("VİOP Akşam Seansı (19:00 - 23:00)");
-    } else {
-      setSessionPhase("Piyasalar Kapalı (Yeni Seans 08:30)");
-    }
-
     // Kullanıcının bugünkü manuel tercihi var mı?
-    const todayKey = `esham_cockpit_${now.toISOString().split("T")[0]}`;
-    const savedState = sessionStorage.getItem(todayKey);
-
-    if (savedState !== null) {
-      setIsOpen(savedState === "open");
-    } else {
-      // 12:30'dan sonra otomatik kapanır, sabahları açık gelir
-      if (timeVal >= 12.5) {
-        setIsOpen(false);
-      } else {
-        setIsOpen(true);
-      }
-    }
-  }, []);
+    const savedState = sessionStorage.getItem(`esham_cockpit_${now.toISOString().split("T")[0]}`);
+    return savedState !== null ? savedState === "open" : trTimeValue(now) < 12.5;
+  }, true);
+  const [picked, setIsOpen] = useState<boolean | null>(null);
+  const isOpen = picked ?? initialOpen;
 
   const toggleOpen = () => {
     const next = !isOpen;
@@ -89,22 +71,25 @@ export function MorningCockpit({
 
   // 1. VİOP & Açılış Beklentisi Hesabı
   // Gerçek kotasyon yoksa (viop-basis.json yok / sayısal alan eksik) hiçbir sayı ya da yön gösterilmez.
-  const hasViop =
+  const viop =
     typeof viopData?.basis_puan === "number" &&
     typeof viopData?.basis_yuzde === "number" &&
     typeof viopData?.vadeli_f_xu030 === "number" &&
-    !!(viopData?.veri_tarihi || viopData?.alinma_zamani);
-  const isViopPositive = hasViop && viopData.basis_puan >= 0;
-  const basisPuan: number = hasViop ? viopData.basis_puan : 0;
-  const basisYuzde: number = hasViop ? viopData.basis_yuzde : 0;
-  const vadeliFiyat: number = hasViop ? viopData.vadeli_f_xu030 : 0;
+    !!(viopData?.veri_tarihi || viopData?.alinma_zamani)
+      ? viopData
+      : null;
+  const hasViop = viop !== null;
+  const basisPuan: number = viop?.basis_puan ?? 0;
+  const basisYuzde: number = viop?.basis_yuzde ?? 0;
+  const vadeliFiyat: number = viop?.vadeli_f_xu030 ?? 0;
+  const isViopPositive = hasViop && basisPuan >= 0;
   const trTime = (iso: string) => new Date(iso).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
   // Alınma zamanı veri tarihi diye sunulmaz.
-  const viopDateLine: string = !hasViop
+  const viopDateLine: string = !viop
     ? "Veri tarihi: yok"
-    : viopData.veri_tarihi
-      ? `Veri tarihi: ${trTime(viopData.veri_tarihi)}`
-      : `Veri tarihi bilinmiyor · alınma: ${trTime(viopData.alinma_zamani)}`;
+    : viop.veri_tarihi
+      ? `Veri tarihi: ${trTime(viop.veri_tarihi)}`
+      : `Veri tarihi bilinmiyor · alınma: ${trTime(viop.alinma_zamani ?? "")}`;
   const fmt = (v: number, d = 1) => v.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
   const openingSentiment = !hasViop
@@ -137,7 +122,7 @@ export function MorningCockpit({
   const calDate: string | null = typeof calendarData?.updated_at === "string" ? calendarData.updated_at.slice(0, 10) : null;
   const todayTr = isClient ? new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) : calDate;
   const calStale = calDate === null || calDate !== todayTr;
-  const calendarEvents: { time: string; country: string; event: string }[] = calStale ? [] : calendarData?.events?.slice(0, 4) || [];
+  const calendarEvents: CalendarEvent[] = calStale ? [] : calendarData?.events?.slice(0, 4) || [];
 
   return (
     <section className="mb-10 w-full">
@@ -328,7 +313,7 @@ export function MorningCockpit({
                   </p>
                 )}
                 <div className="space-y-2 font-mono text-xs">
-                  {calendarEvents.map((evt: any, idx: number) => (
+                  {calendarEvents.map((evt, idx) => (
                     <div
                       key={idx}
                       className="flex items-start gap-2.5 p-1.5 rounded bg-zinc-950/70 border border-zinc-800/60"

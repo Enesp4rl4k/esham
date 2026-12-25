@@ -1,12 +1,8 @@
 import React from "react";
 import {
   Globe,
-  ShieldCheck,
   TrendingDown,
   TrendingUp,
-  Activity,
-  Layers,
-  Banknote,
   Info,
 } from "lucide-react";
 

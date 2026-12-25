@@ -6,11 +6,8 @@ import { promises as fs } from "fs";
 import path from "path";
 import {
   ArrowUpRight,
-  Wheat,
-  Beef,
   TrendingUp,
   TrendingDown,
-  Warehouse,
   ArrowRight,
   Database,
 } from "lucide-react";
@@ -34,6 +31,8 @@ import { distinctSummary } from "@/lib/neutral";
 import { selectHomeFeed } from "@/lib/home-feed";
 import { slimReport } from "@/lib/report-slim";
 import { DataDate } from "@/components/DataDate";
+import { buildTime } from "@/lib/build-time";
+import type { TuribMarketDataset } from "@/app/tarim-emtia/client";
 
 // Ana sayfa kendi adresini bildirir; kök düzende kanonik tanımlı değildir (her sayfa kendi adresini yazar).
 export const metadata: Metadata = {
@@ -51,7 +50,7 @@ const catColors: Record<CategorySlug, string> = {
   teknoloji: "text-pink-400   border-pink-400/30   bg-pink-400/8",
 };
 
-async function loadTuribSnapshot() {
+async function loadTuribSnapshot(): Promise<TuribMarketDataset | null> {
   try {
     const filePath = path.join(process.cwd(), "public", "data", "turib-market.json");
     const raw = await fs.readFile(filePath, "utf-8");
@@ -137,11 +136,11 @@ export default async function Home() {
     loadQuantValuation(),
   ]);
 
-  const trbHub = turibData?.indices?.find((i: any) => i.code === "TRBHUB");
-  const bugdaySpot = turibData?.spotCommodities?.find((p: any) =>
+  const trbHub = turibData?.indices?.find((i) => i.code === "TRBHUB");
+  const bugdaySpot = turibData?.spotCommodities?.find((p) =>
     p.name.includes("BUĞDAY")
   );
-  const builtAt = Date.now();
+  const builtAt = buildTime();
   const NO_DATA = "Veri yok";
 
   const latestNode = more.length > 0 && (

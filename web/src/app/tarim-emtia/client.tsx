@@ -1,8 +1,7 @@
 "use client";
 
 import { UNKNOWN_SOURCE } from "@/lib/source-labels";
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import {
   Wheat,
   Scale,
@@ -10,7 +9,6 @@ import {
   Truck,
   TrendingUp,
   TrendingDown,
-  Minus,
   Download,
   Copy,
   Check,
@@ -18,13 +16,12 @@ import {
   ExternalLink,
   ShieldCheck,
   Search,
-  Sparkles,
   Layers,
-  ArrowRight,
   Database,
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
+import { useLocationSearch } from "@/lib/use-client-value";
 import { bulletinSummaryView, dataDateNote, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
@@ -326,6 +323,20 @@ function SectionStamps({ sections }: { sections?: Record<string, SectionMeta> })
   );
 }
 
+const TABS = [
+  { id: "all", label: "Tüm Terminal", icon: Layers },
+  { id: "petrolTanker", label: "Petrol & Tanker Navlun", icon: Fuel },
+  { id: "indices", label: "TÜRİB Endeks & Spot", icon: Wheat },
+  { id: "tmoStorage", label: "TMO & Depolama Backtest", icon: Warehouse },
+  { id: "arbitrage", label: "Bölgesel Arbitraj", icon: Truck },
+  { id: "agriBist", label: "Agri-BIST Hisseleri", icon: Scale },
+  { id: "api", label: "Açık Veri & MCP API", icon: Terminal },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+const isTabId = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
+
 export function TuribMarketClient({
   dataset,
   initialTab,
@@ -333,24 +344,11 @@ export function TuribMarketClient({
   dataset: TuribMarketDataset;
   initialTab?: string;
 }) {
-  const [activeTab, setActiveTab] = useState<
-    "all" | "petrolTanker" | "indices" | "tmoStorage" | "arbitrage" | "agriBist" | "api"
-  >((initialTab as any) || "all");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab");
-      if (
-        tabParam &&
-        ["all", "petrolTanker", "indices", "tmoStorage", "arbitrage", "agriBist", "api"].includes(
-          tabParam
-        )
-      ) {
-        setActiveTab(tabParam as any);
-      }
-    }
-  }, []);
+  // Öncelik: kullanıcının tıkladığı sekme > adresteki ?tab= > initialTab
+  const [pickedTab, setActiveTab] = useState<TabId | null>(null);
+  const search = useLocationSearch();
+  const urlTab = search === null ? null : new URLSearchParams(search).get("tab");
+  const activeTab: TabId = pickedTab ?? (isTabId(urlTab) ? urlTab : (initialTab as TabId | undefined) || "all");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedMcp, setCopiedMcp] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -514,21 +512,13 @@ export function TuribMarketClient({
 
       {/* ── Navigation Tabs ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-        {[
-          { id: "all", label: "Tüm Terminal", icon: Layers },
-          { id: "petrolTanker", label: "Petrol & Tanker Navlun", icon: Fuel },
-          { id: "indices", label: "TÜRİB Endeks & Spot", icon: Wheat },
-          { id: "tmoStorage", label: "TMO & Depolama Backtest", icon: Warehouse },
-          { id: "arbitrage", label: "Bölgesel Arbitraj", icon: Truck },
-          { id: "agriBist", label: "Agri-BIST Hisseleri", icon: Scale },
-          { id: "api", label: "Açık Veri & MCP API", icon: Terminal },
-        ].map((tab) => {
+        {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs md:text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
               style={{
                 background: isActive ? "var(--accent)" : "transparent",

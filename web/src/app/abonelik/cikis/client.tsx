@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle, Loader2, ArrowLeft } from "lucide-react";
 import { BOT_API_URL } from "@/lib/config";
+import { useLocationSearch } from "@/lib/use-client-value";
 
 type Status = "loading" | "ok" | "error" | "unconfigured";
 
 /** `?email=...&token=...` — statik export olduğu için searchParams yerine
  *  `window.location` okunur (Suspense/prerender sınırı olmadan çalışır). */
-function readParams(): { email: string; token: string } {
-  const qs = new URLSearchParams(window.location.search);
+function readParams(search: string): { email: string; token: string } {
+  const qs = new URLSearchParams(search);
   return {
     email: qs.get("email") ?? "",
     token: qs.get("token") ?? "",
@@ -18,20 +19,21 @@ function readParams(): { email: string; token: string } {
 }
 
 export function UnsubscribeClient() {
-  const [status, setStatus] = useState<Status>("loading");
-  const [message, setMessage] = useState("");
+  const search = useLocationSearch(); // sunucuda null → "İşleniyor…"
+  const [result, setResult] = useState<{ status: Status; message: string }>({ status: "loading", message: "" });
+
+  let view = result;
+  if (search !== null) {
+    const { email, token } = readParams(search);
+    if (!BOT_API_URL) view = { status: "unconfigured", message: "" };
+    else if (!email || !token) view = { status: "error", message: "Eksik bağlantı: e-posta veya çıkış anahtarı bulunamadı." };
+  }
+  const { status, message } = view;
 
   useEffect(() => {
-    if (!BOT_API_URL) {
-      setStatus("unconfigured");
-      return;
-    }
-    const { email, token } = readParams();
-    if (!email || !token) {
-      setStatus("error");
-      setMessage("Eksik bağlantı: e-posta veya çıkış anahtarı bulunamadı.");
-      return;
-    }
+    if (!BOT_API_URL || search === null) return;
+    const { email, token } = readParams(search);
+    if (!email || !token) return;
     fetch(
       `${BOT_API_URL}/unsubscribe?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`,
     )
@@ -41,18 +43,15 @@ export function UnsubscribeClient() {
           message?: string;
         };
         if (res.ok && data.ok !== false) {
-          setStatus("ok");
-          setMessage(data.message ?? "Aboneliğiniz sonlandırıldı.");
+          setResult({ status: "ok", message: data.message ?? "Aboneliğiniz sonlandırıldı." });
         } else {
-          setStatus("error");
-          setMessage(data.message ?? "Çıkış yapılamadı.");
+          setResult({ status: "error", message: data.message ?? "Çıkış yapılamadı." });
         }
       })
       .catch(() => {
-        setStatus("error");
-        setMessage("Bağlantı hatası — birkaç dakika sonra tekrar deneyin.");
+        setResult({ status: "error", message: "Bağlantı hatası — birkaç dakika sonra tekrar deneyin." });
       });
-  }, []);
+  }, [search]);
 
   const icon =
     status === "ok" ? (
