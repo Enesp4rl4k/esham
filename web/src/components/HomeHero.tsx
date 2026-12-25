@@ -4,6 +4,7 @@ import { HeroSearch } from "./HeroSearch";
 import { statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
 import { SCANS, isStale, runScan } from "@/lib/programmatic";
 import { PROMISE_H1, stocksPhrase } from "@/lib/site-copy";
+import { buildTime } from "@/lib/build-time";
 import { DataDate } from "./DataDate";
 import { dayRange, fetchedText, longDay, priceDateText, priceKind } from "@/lib/data-date";
 
@@ -57,7 +58,7 @@ function PreviewCard({ s, median, builtAt }: Readonly<{ s: UniverseStock; median
 /** Ana sayfa ilk ekranı: vaat + arama + gerçek hisse önizlemesi + hazır taramalar. */
 export function HomeHero({ u }: { u: Universe | null }) {
   const preview = u?.stocks.find((s) => s.ticker === "BIMAS" && !s.suspect) ?? u?.stocks.find((s) => !s.suspect && s.pe !== null);
-  const builtAt = Date.now();
+  const builtAt = buildTime();
   const scans = u ? SCANS.slice(0, 4).map((sc) => ({ ...sc, n: runScan(u, sc).length })) : [];
   return (
     <section className="border-b" style={{ borderColor: "var(--border)" }}>

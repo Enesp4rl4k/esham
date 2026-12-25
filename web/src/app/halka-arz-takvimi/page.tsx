@@ -6,6 +6,7 @@ import { getAllReports, formatDate, type Report } from "@/lib/content";
 import { NOTE_GENERIC } from "@/lib/neutral";
 import { ipoCalendarNote } from "@/lib/feed-notes";
 import { loadIpoScan } from "@/lib/kap-events";
+import { buildTime } from "@/lib/build-time";
 
 export const metadata: Metadata = {
   title: "Halka Arz Takvimi",
@@ -169,7 +170,7 @@ export default function HalkaArzTakvimiPage() {
   // Takvim "güncel" gibi durmasın: en yeni kayıt 30 günden eskiyse bunu açıkça söyle (kayıtlar yine de listelenir).
   // Not, KAP taramasının çalışıp çalışmadığını da yazar: "yeni halka arz yok" ile "tarama çalışmadı" ayrı cümlelerdir.
   const newestIso = sorted.length > 0 ? (sorted[0].ipo?.disclosureDate ?? sorted[0].publishedAt) : null;
-  const note = ipoCalendarNote(loadIpoScan(), newestIso, Date.now());
+  const note = ipoCalendarNote(loadIpoScan(), newestIso, buildTime());
   const stale = note !== null;
   const cards = recent.filter(hasIpoData);
   const bare = recent.filter((r) => !hasIpoData(r));

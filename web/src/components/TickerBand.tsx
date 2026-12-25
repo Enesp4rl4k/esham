@@ -11,6 +11,7 @@ import path from "path";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/lib/content";
 import { DataDate } from "@/components/DataDate";
+import { buildTime } from "@/lib/build-time";
 import type { MarketTicker } from "@/lib/data-types";
 import type { TuribMarketDataset } from "@/app/tarim-emtia/client";
 
@@ -51,7 +52,7 @@ export async function TickerBand() {
     ]);
     const source: string = status?.sections?.find((s) => s.id === "market_ticker")?.source || "bilinmiyor";
     const turibRows = new Map((turib?.indices ?? []).map((i) => [i.code, i]));
-    const builtAt = Date.now();
+    const builtAt = buildTime();
 
     return (
       <div
