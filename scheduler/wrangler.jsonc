@@ -1,0 +1,18 @@
+{
+  "name": "esham-scheduler",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Dışarıdan adres yok: Worker yalnızca cron ile çalışır.
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    // Tek cron bütün dilimleri kapsar (ücretsiz planda hesap başına 5 sınırı var); hangi dilim olduğuna src/slots.js karar verir.
+    // Gün adıyla yazılır: Cloudflare'de 1 = Pazar, GitHub'da 1 = Pazartesi.
+    "crons": ["*/5 5-16 * * MON-FRI"]
+  },
+  "vars": {
+    // "0" dışındaki her değer kuru çalışmadır (yalnız kayıt, GitHub'a istek yok).
+    "DRY_RUN": "1"
+  },
+  "observability": { "enabled": true }
+}

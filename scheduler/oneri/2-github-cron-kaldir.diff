@@ -1,0 +1,31 @@
+diff --git a/.github/workflows/esham-schedule.yml b/.github/workflows/esham-schedule.yml
+index 2a80f27..385adde 100644
+--- a/.github/workflows/esham-schedule.yml
++++ b/.github/workflows/esham-schedule.yml
+@@ -18,25 +18,7 @@ name: Esham Yayın Döngüsü
+ #   Pzt 06:00 UTC = 09:00 TR  haftalık sektör
+ #   Her 15 dk (hafta içi seans): KAP/haber taraması (tek tur)
+ on:
+-  schedule:
+-    - cron: "30 5 * * 1-5"    # günlük bülten          08:30 TR
+-    - cron: "45 5 * * 1-5"    # küresel makro raporu    08:45 TR
+-    - cron: "30 6 * * 1-5"    # VİOP açılış             09:30 TR
+-    - cron: "20 7 * * 1-5"    # BIST açılış (ilk seans verisi, ~15 dk gecikmeli kaynak) 10:20 TR
+-    - cron: "15 8 * * 1-5"    # TÜRİB piyasa verisi     11:15 TR
+-    - cron: "0 10 * * 1-5"    # öğle ısı haritası       13:00 TR
+-    - cron: "45 11 * * 1-5"   # VİOP gün içi margin call 14:45 TR
+-    - cron: "30 13 * * 1-5"   # TÜRİB kapanış bülteni   16:30 TR
+-    - cron: "15 15 * * 1-5"   # kapanış                 18:15 TR
+-    - cron: "30 15 * * 1-4"   # akşam ısı haritası      18:30 TR (Pzt-Per)
+-    - cron: "45 15 * * 1-5"   # hisse oranları (stocks)   18:45 TR (kapanış sonrası)
+-    - cron: "30 16 * * 1-5"   # TEFAS fonları (funds)       19:30 TR
+-    - cron: "50 16 * * 1-5"   # KAP kâr payı + geri alım (kap-events) 19:50 TR
+-    - cron: "50 12 * * 1-5"   # makro göstergeler (macro)   15:50 TR
+-    - cron: "0 6 * * 1"       # haftalık sektör          09:00 TR (Pazartesi)
+-    - cron: "15 6 * * 1"      # haftalık peer kıyas      09:15 TR (Pazartesi)
+-    - cron: "30 15 * * 5"     # haftalık özet            18:30 TR (Cuma)
+-    - cron: "5,20,35,50 6-15 * * 1-5"  # haber/KAP+makro tarama (seans içi)
++  # Zamanlama Cloudflare Worker'da (scheduler/src/slots.js); saatler `slot` girdisiyle gelir.
+   workflow_dispatch:
+     inputs:
+       command:

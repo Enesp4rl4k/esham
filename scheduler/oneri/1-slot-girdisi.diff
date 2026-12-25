@@ -1,0 +1,143 @@
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+index 31a0a33..46ec415 100644
+--- a/.github/workflows/deploy.yml
++++ b/.github/workflows/deploy.yml
+@@ -18,6 +18,7 @@ on:
+ concurrency:
+   group: esham-publish
+   cancel-in-progress: false
++  queue: max
+ 
+ permissions:
+   contents: read
+diff --git a/.github/workflows/esham-schedule.yml b/.github/workflows/esham-schedule.yml
+index e50bd5a..2a80f27 100644
+--- a/.github/workflows/esham-schedule.yml
++++ b/.github/workflows/esham-schedule.yml
+@@ -60,6 +60,14 @@ on:
+           - weekly-summary
+           - news-stream
+           - publish-turib
++      slot:
++        description: "Zamanlayıcı doldurur: dilimin cron metni (ör. 30 5 * * 1-5). Doluysa command yerine dilimin komutu koşar"
++        type: string
++        default: ""
++      scheduled_at:
++        description: "Zamanlayıcı doldurur: planlanan an (UTC, ISO); gecikme ölçümü için"
++        type: string
++        default: ""
+       dry_run:
+         description: "Twitter/Telegram'a GERÇEK gönderi YAPMA (test modu)"
+         type: boolean
+@@ -78,7 +86,19 @@ jobs:
+     concurrency:
+       group: esham-publish
+       cancel-in-progress: false
++      queue: max   # bekleyen koşu yenisi gelince iptal edilmesin (varsayılan: en çok 1 bekleyen)
++    env:
++      # Dilim: GitHub cron'undan ya da dış zamanlayıcının `slot` girdisinden (aynı metin)
++      SLOT: ${{ github.event.schedule || github.event.inputs.slot }}
+     steps:
++      - name: Tetikleme gecikmesi
++        if: github.event.inputs.scheduled_at != ''
++        env:
++          SCHEDULED_AT: ${{ github.event.inputs.scheduled_at }}
++        run: |
++          planned=$(date -u -d "$SCHEDULED_AT" +%s) || exit 0   # ölçüm yayını durdurmaz
++          echo "::notice title=Tetikleme gecikmesi::dilim=$SLOT planlanan=$SCHEDULED_AT gecikme=$(( $(date -u +%s) - planned )) sn"
++
+       # Kuyrukta bekleyen koşu, tetiklendiği andaki (bayat) commit'ten DEĞİL dalın güncel ucundan başlar: önceki
+       # koşunun içerik/claim/sonuç commit'leri görülür (aksi hâlde aynı KAP bildirimi yeniden işlenirdi).
+       - uses: actions/checkout@v4
+@@ -106,7 +126,7 @@ jobs:
+       # kaydı yalnızca iş BAŞARILI bitince yapar: zaman aşımı/hata olunca o koşuda indirilen raporların hepsi kaybolur
+       # ve ertesi gün aynı hisseler baştan indirilirdi. Bu yüzden geri yükleme ve kaydetme ayrı, kaydetme `always()`.
+       - name: KAP önbelleği (geri yükle)
+-        if: github.event.schedule == '45 15 * * 1-5' || github.event.schedule == '50 16 * * 1-5' || github.event.inputs.command == 'stocks' || github.event.inputs.command == 'kap-events'
++        if: env.SLOT == '45 15 * * 1-5' || env.SLOT == '50 16 * * 1-5' || github.event.inputs.command == 'stocks' || github.event.inputs.command == 'kap-events'
+         uses: actions/cache/restore@v4
+         with:
+           path: bot/cache/kap
+@@ -150,7 +170,7 @@ jobs:
+           ESHAM_EMAIL_FROM: ${{ secrets.ESHAM_EMAIL_FROM }}
+           ESHAM_UNSUBSCRIBE_SECRET: ${{ secrets.ESHAM_UNSUBSCRIBE_SECRET }}
+         run: |
+-          case "${{ github.event.schedule }}" in
++          case "$SLOT" in
+             "30 5 * * 1-5")              CMD="morning-report" ;;
+             "45 5 * * 1-5")              CMD="global-report" ;;
+             "30 6 * * 1-5")              CMD="viop --publish" ;;
+@@ -173,6 +193,8 @@ jobs:
+               ;;
+             "30 15 * * 5")               CMD="weekly-summary" ;;
+             "5,20,35,50 6-15 * * 1-5")  CMD="news-stream --once --max-publish 5" ;;
++            ?*)
++              echo "::error title=Bilinmeyen dilim::$SLOT"; exit 1 ;;
+             *)
+               _RAW="${{ github.event.inputs.command || 'morning-report' }}"
+               if [ "$_RAW" = "news-stream" ]; then
+@@ -194,14 +216,14 @@ jobs:
+           python -m esham.main $CMD
+           # E-posta bülteni sabah raporuyla AYNI koşuda: ayrı cron'u geciken koşular kuyruğunda iptal ediliyordu
+           # (16-22 Aralık 2026: 5 günün 4'ünde hiç çalışmadı). Bülten hatası raporun yayınını durdurmaz, görünür uyarı verir.
+-          if [ "${{ github.event.schedule }}" = "30 5 * * 1-5" ]; then
++          if [ "$SLOT" = "30 5 * * 1-5" ]; then
+             if ! python -m esham.main newsletter; then
+               echo "::warning title=E-posta bülteni gönderilemedi::newsletter komutu hata verdi; sabah raporu yayını sürüyor"
+             fi
+           fi
+ 
+       - name: KAP önbelleği (kaydet)
+-        if: always() && (github.event.schedule == '45 15 * * 1-5' || github.event.schedule == '50 16 * * 1-5' || github.event.inputs.command == 'stocks' || github.event.inputs.command == 'kap-events')
++        if: always() && (env.SLOT == '45 15 * * 1-5' || env.SLOT == '50 16 * * 1-5' || github.event.inputs.command == 'stocks' || github.event.inputs.command == 'kap-events')
+         uses: actions/cache/save@v4
+         with:
+           path: bot/cache/kap
+@@ -259,7 +281,7 @@ jobs:
+           fi
+           # Push reddedilirse master çekilip yeniden oynatılır (3 deneme); çakışma çözülemezse iş KIRMIZI olur ve
+           # Telegram adımı ÇALIŞMAZ. Hiçbir şey push edilmediği için sonraki koşu bildirimi baştan işler.
+-          python -m esham.main commit-push --message "content: otomatik yayın (${{ github.event.schedule || github.event.inputs.command }}) [skip ci]" \
++          python -m esham.main commit-push --message "content: otomatik yayın (${SLOT:-${{ github.event.inputs.command }}}) [skip ci]" \
+             web/content/reports web/public/cards web/public/data web/public/reports \
+             bot/state/esham_state.json bot/state/telegram_outbox.json | tee /tmp/commit.out
+           if grep -q "result=pushed" /tmp/commit.out; then
+@@ -360,6 +382,6 @@ jobs:
+ 
+       # Makro/fon koşusu veri üretemediyse ya da dosya beklenen sıklıktan eskiyse koşu aynı gün KIRMIZI olur.
+       - name: Makro/fon tazelik kapısı
+-        if: always() && (github.event.schedule == '50 12 * * 1-5' || github.event.schedule == '30 16 * * 1-5' || github.event.inputs.command == 'macro' || github.event.inputs.command == 'funds')
++        if: always() && (env.SLOT == '50 12 * * 1-5' || env.SLOT == '30 16 * * 1-5' || github.event.inputs.command == 'macro' || github.event.inputs.command == 'funds')
+         working-directory: bot
+         run: python -m esham.jobs.health --offline
+diff --git a/.github/workflows/scheduler-tests.yml b/.github/workflows/scheduler-tests.yml
+new file mode 100644
+index 0000000..440244c
+--- /dev/null
++++ b/.github/workflows/scheduler-tests.yml
+@@ -0,0 +1,25 @@
++name: Scheduler Tests
++
++# Dilim tablosu iş akışıyla birebir mi + Worker birim testleri (bağımlılık ve ağ yok).
++on:
++  pull_request:
++    paths:
++      - "scheduler/**"
++      - ".github/workflows/esham-schedule.yml"
++      - ".github/workflows/scheduler-tests.yml"
++  workflow_dispatch: {}
++
++permissions:
++  contents: read
++
++jobs:
++  test:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: "22"
++      - working-directory: scheduler
++        run: npm test
