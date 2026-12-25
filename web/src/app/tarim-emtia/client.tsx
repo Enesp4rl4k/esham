@@ -881,7 +881,7 @@ export function TuribMarketClient({
                     LİDAŞ Depolama Stratejisi Backtest Simülatörü
                   </h3>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    Hasat dönemi spot satış vs. 3, 6 ve 9 ay LİDAŞ'ta saklama. Alternatif faiz (model varsayımı): %
+                    Hasat dönemi spot satış vs. 3, 6 ve 9 ay LİDAŞ&apos;ta saklama. Alternatif faiz (model varsayımı): %
                     {dataset.storageBacktest.annualInterestPct}
                   </p>
                 </div>
@@ -959,7 +959,7 @@ export function TuribMarketClient({
                 </h2>
               </div>
               <p className="text-xs md:text-sm" style={{ color: "var(--text-secondary)" }}>
-                Üretim havzası depoları ile tüketim merkezi LİDAŞ'lar arasındaki nakliye maliyeti düşülmüş net arbitraj spread'leri.
+                Üretim havzası depoları ile tüketim merkezi LİDAŞ&apos;lar arasındaki nakliye maliyeti düşülmüş net arbitraj spread&apos;leri.
               </p>
             </div>
           </div>

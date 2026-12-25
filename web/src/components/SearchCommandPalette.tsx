@@ -194,7 +194,7 @@ export function SearchCommandPalette({ stocks = [] }: { stocks?: PaletteStock[] 
                 <div className="py-12 text-center text-xs text-zinc-400">
                   <p>Aramanızla eşleşen hisse veya modül bulunamadı.</p>
                   <p className="mt-1 text-xs text-zinc-400">
-                    Örnek: "THYAO", "ASELS", "Tarım", "VİOP", "Halka Arz"
+                    Örnek: &quot;THYAO&quot;, &quot;ASELS&quot;, &quot;Tarım&quot;, &quot;VİOP&quot;, &quot;Halka Arz&quot;
                   </p>
                 </div>
               ) : (
