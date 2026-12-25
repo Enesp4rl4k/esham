@@ -3173,6 +3173,83 @@
       "deployed_at": 1798208100.477111,
       "deployed_sha": "9170fca49e4ef3e171f05d1530dffae54d53c18b",
       "claimed_at": 1798208100.4802072
+    },
+    {
+      "key": "rapor:bakan-bolat-ab-ile-ticaret-ortakligimizin-korunmasi-icin-gereken-her-seyi-yapmaya-devam-edecegiz-2026-12-25",
+      "status": "pending",
+      "kind": "event",
+      "slug": "bakan-bolat-ab-ile-ticaret-ortakligimizin-korunmasi-icin-gereken-her-seyi-yapmaya-devam-edecegiz-2026-12-25",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Bakan Bolat: AB ile ticaret ortaklığımızın korunması için gereken her şeyi yapmaya devam edeceğiz\n\nhttps://esham.pages.dev/rapor/bakan-bolat-ab-ile-ticaret-ortakligimizin-korunmasi-icin-gereken-her-seyi-yapmaya-devam-edecegiz-2026-12-25\n#Gündem #Ekonomi #Türkiye\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Bakan Bolat: AB ile ticaret ortaklığımızın korunması için gereken her şeyi yapmaya devam edeceğiz"
+      ],
+      "image": "rapor_bakan-bolat-ab-ile-ticaret-ortakligimizin-korunmasi-icin-gereken-her-seyi-yapmaya-devam-edecegiz-2026-12-25.png",
+      "image_card": "web/public/cards/bakan-bolat-ab-ile-ticaret-ortakligimizin-korunmasi-icin-gereken-her-seyi-yapmaya-devam-edecegiz-2026-12-25.png",
+      "created_at": 1798226740.7581258,
+      "created_run": "51836058847-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1717460",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "efor-yatirim-sanayi-ticaret-a-s-icecek-kategorisinde-stratejik-satin-alma-gorusmeleri-hakkinda-1717460-2026-12-25",
+      "kap_index": "1717460",
+      "source_key": "EFOR YATIRIM SANAYİ TİCARET A.Ş.:EFOR YATIRIM SANAYİ TİCARET A.Ş.: İçecek Kategorisinde Stratejik Satın Alma Görüşmeleri Hakkında:2026-12-25",
+      "text": "EFOR YATIRIM SANAYİ TİCARET A.Ş.: İçecek Kategorisinde Stratejik Satın Alma Görüşmeleri Hakkında\n\nhttps://esham.pages.dev/rapor/efor-yatirim-sanayi-ticaret-a-s-icecek-kategorisinde-stratejik-satin-alma-gorusmeleri-hakkinda-1717460-2026-12-25\n#EFOR #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "EFOR YATIRIM SANAYİ TİCARET A.Ş.: İçecek Kategorisinde Stratejik Satın Alma Görüşmeleri Hakkında",
+        "EFOR YATIRIM SANAYİ TİCARET A.Ş.: İçecek Kategorisinde Stratejik Satın Alma Görüşmeleri Hakkında"
+      ],
+      "image": "kap_1717460.png",
+      "image_card": "web/public/cards/efor-yatirim-sanayi-ticaret-a-s-icecek-kategorisinde-stratejik-satin-alma-gorusmeleri-hakkinda-1717460-2026-12-25.png",
+      "created_at": 1798226743.038614,
+      "created_run": "51836058847-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1717452",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "sdt-uzay-ve-savunma-teknolojileri-a-s-cey-savunma-ve-simulasyon-sistemleri-sanayi-ve-ticaret-anonim-sirketi-nin-tasfiyesi-hakkinda-1717452-2026-12-25",
+      "kap_index": "1717452",
+      "source_key": "SDT UZAY VE SAVUNMA TEKNOLOJİLERİ A.Ş.:SDT UZAY VE SAVUNMA TEKNOLOJİLERİ A.Ş.: Cey Savunma ve Simülasyon Sistemleri Sanayi ve Ticaret Anonim Şirketi'nin Tasfiyesi Hakkında:2026-12-25",
+      "text": "SDT UZAY VE SAVUNMA TEKNOLOJİLERİ A.Ş.: Cey Savunma ve Simülasyon Sistemleri…\n\nhttps://esham.pages.dev/rapor/sdt-uzay-ve-savunma-teknolojileri-a-s-cey-savunma-ve-simulasyon-sistemleri-sanayi-ve-ticaret-anonim-sirketi-nin-tasfiyesi-hakkinda-1717452-2026-12-25\n#SDTTR #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "SDT UZAY VE SAVUNMA TEKNOLOJİLERİ A.Ş.: Cey Savunma ve Simülasyon Sistemleri Sanayi ve Ticaret Anonim Şirketi'nin Tasfiyesi Hakkında",
+        "SDT UZAY VE SAVUNMA TEKNOLOJİLERİ A.Ş.: Cey Savunma ve Simülasyon Sistemleri…"
+      ],
+      "image": "kap_1717452.png",
+      "image_card": "web/public/cards/sdt-uzay-ve-savunma-teknolojileri-a-s-cey-savunma-ve-simulasyon-sistemleri-sanayi-ve-ticaret-anonim-sirketi-nin-tasfiyesi-hakkinda-1717452-2026-12-25.png",
+      "created_at": 1798226747.8245146,
+      "created_run": "51836058847-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
