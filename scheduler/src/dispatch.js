@@ -59,7 +59,7 @@ async function dispatchSlot(slot, scheduledAt, token, { fetch, sleep, log }) {
       reason = `ağ hatası: ${safeText(err?.message ?? err, token)}`;
       waitMs = backoffMs;
     }
-    if (backoffMs === undefined || waitMs === null) throw new Error(reason);
+    if (attempt >= RETRY_DELAYS_MS.length || waitMs === null) throw new Error(reason);
     log.warn({ event: 'retry', slot: slot.cron, attempt: attempt + 1, waitMs, reason });
     await sleep(waitMs);
   }
