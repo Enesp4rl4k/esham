@@ -11,7 +11,7 @@
   * AYRINTI: portföy büyüklüğüne göre ilk ``DETAIL_TOP_N`` fon için fon başına 2 istek (fiyat serisi + bilgi).
     En eskiden başlayarak, koşu başına istek/süre bütçesiyle döner; kademeli (atomik) yazılır; engelde durur ve
     o ana kadarki ilerleme korunur; üst üste başarısız fon ``FAIL_BACKOFF_DAYS`` boyunca sıraya girmez.
-    İlk N'den düşen fonun ayrıntısı ``FUND_DETAIL_STALE_HOURS`` dolana dek kalır, sonra ``detail`` kalkar.
+    İlk N'den düşen fonun ayrıntısı yenilenmez; ``FUND_DETAIL_KEEP_HOURS`` dolana dek kalır, sonra ``detail`` kalkar.
 
 Emeklilik fonları (EMK) kapsam dışıdır. BYF'ler (borsa yatırım fonları) için TEFAS büyüklük çağrısı satır
 döndürmez → BYF satırlarında ``aum`` boştur ve ayrıntı sayfası yoktur. Portföy dağılımı yoktur (bkz. sources/tefas.py).
@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
-from ..freshness import FUND_DETAIL_STALE_HOURS
+from ..freshness import FUND_DETAIL_KEEP_HOURS
 from ..sources import tefas as T
 from . import fund_series
 
@@ -221,11 +221,11 @@ def order_for_detail(
 def apply_detail(row: dict[str, Any], detail: dict[str, Any] | None, now: datetime, top: set[str]) -> dict[str, Any]:
     """Liste satırına en son ayrıntı dosyasının alanlarını işler (dönen alanlar kendi ``detail_at``'larıyla).
 
-    Ayrıntı geçerli: ilk N'de VEYA ``FUND_DETAIL_STALE_HOURS`` içinde. ``real_1y`` güncel 1Y getiri ve ayrıntıdaki
+    Ayrıntı geçerli: ilk N'de VEYA ``FUND_DETAIL_KEEP_HOURS`` içinde. ``real_1y`` güncel 1Y getiri ve ayrıntıdaki
     TÜFE ile yeniden hesaplanır (liste getirisi taze, TÜFE ayrıntıdan)."""
     out = dict(row)
     at = _parse_ts((detail or {}).get("updated_at")) if detail else None
-    valid = detail is not None and at is not None and (row["code"] in top or now - at <= timedelta(hours=FUND_DETAIL_STALE_HOURS))
+    valid = detail is not None and at is not None and (row["code"] in top or now - at <= timedelta(hours=FUND_DETAIL_KEEP_HOURS))
     if not valid or detail is None:
         out.update({k: None for k in DETAIL_FIELDS}, detail=False, detail_at=None)
         return out

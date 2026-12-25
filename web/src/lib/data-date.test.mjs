@@ -57,6 +57,20 @@ test("bant fiyatı hisse dosyasınınkinden farklıysa onun işlem günü ödün
   assert.match(read("../components/HomeHero.tsx"), /priceKind\(s\.price_date, s\.updated_at\)/);
 });
 
+test("bant fiyatı kendi işlem gününü taşıyorsa o yazılır; yoksa ya da bozuksa uydurulmaz", () => {
+  const stock = { price: 340.25, priceDate: "2026-12-24", updatedAt: "2026-12-24T20:56:00+00:00" };
+  const at = "2026-12-25T17:55:36+03:00";
+  const live = { price: 336.25, fetchedAt: at, priceDate: "2026-12-25" };
+  assert.equal(headerPriceStamp(live, stock), "Fiyat: 25 Aralık 2026 (gün içi) · veri alındı 25 Aralık 2026 17:55");
+  assert.equal(headerPriceStamp(live, null), "Fiyat: 25 Aralık 2026 (gün içi) · veri alındı 25 Aralık 2026 17:55");
+  // Fiyat iki dosyada aynı olsa da bandın günü esastır
+  assert.equal(headerPriceStamp({ ...live, price: 340.25 }, stock), "Fiyat: 25 Aralık 2026 (gün içi) · veri alındı 25 Aralık 2026 17:55");
+  for (const priceDate of [null, undefined, "bozuk"]) {
+    assert.equal(headerPriceStamp({ ...live, priceDate }, stock), "Fiyat tarihi bilinmiyor · veri alındı: 25 Aralık 2026 17:55");
+  }
+  assert.match(read("../app/hisse/[ticker]/page.tsx"), /priceDate: liveQuote\?\.price_date/);
+});
+
 test("haftalık serinin tarihi 'haftası' diye yazılır (başlık grafiği, çarpan bandı, grafik ucu)", () => {
   assert.equal(weekOf("2026-12-21"), "21 Ara 2026 haftası");
   assert.equal(weekOf(null), "—");

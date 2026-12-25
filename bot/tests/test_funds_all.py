@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from esham.freshness import FUND_DETAIL_STALE_HOURS, oldest_fund_detail
+from esham.freshness import FUND_DETAIL_KEEP_HOURS, FUND_DETAIL_STALE_HOURS, FUND_ROW_STALE_HOURS, oldest_fund_detail
 from esham.jobs import publish_funds as P
 from esham.jobs.health import evaluate
 from esham.sources import tefas as T
@@ -199,7 +199,7 @@ def test_demoted_fund_keeps_detail_until_stale_then_loses_it(tmp_path):
     run(tmp_path, FakeTefas(), top_n=2, limit=0, now=day)
     r = rows_by_code(tmp_path)
     assert r["F003"]["detail"] and r["F003"]["price"] is not None and (tmp_path / "funds" / "F003.json").exists()
-    late = NOW + timedelta(hours=FUND_DETAIL_STALE_HOURS + 1)
+    late = NOW + timedelta(hours=FUND_DETAIL_KEEP_HOURS + 1)
     run(tmp_path, FakeTefas(), top_n=2, limit=0, now=late)
     r = rows_by_code(tmp_path)
     assert not r["F003"]["detail"] and r["F003"]["price"] is None and r["F003"]["vol"] is None
@@ -247,6 +247,24 @@ def test_rotation_simulation_list_always_fresh_detail_within_limit(tmp_path, top
             assert checks["Fon ayrıntı dosyaları (dönen) tazeliği"].ok, (day, worst_detail)
     assert 0 < worst_detail <= FUND_DETAIL_STALE_HOURS
     assert all(r["updated_at"] == universe(tmp_path)["updated_at"] for r in universe(tmp_path)["funds"])  # liste satırları her koşuda taze
+
+
+def test_fund_dropped_from_top_n_never_trips_the_gate_between_two_runs(tmp_path):
+    """25 Aralık 2026 olayı: ilk N'den düşen fonun ayrıntısı yenilenmez; koşuda 229,6 saatlikken saklanırsa sonraki koşuya
+    (hafta sonu) dek 240 saati aşar. Koşu, sonraki koşuya kadar sınırı aşabilecek ayrıntıyı bırakmamalı."""
+    run(tmp_path, FakeTefas(), top_n=3, limit=3)
+    friday = NOW + timedelta(hours=229.6)
+    run(tmp_path, FakeTefas(), top_n=2, limit=2, now=friday)  # F003 ilk N'den düştü, F001/F002 yenilendi
+    assert _gate_ok(tmp_path, friday + timedelta(hours=70))  # Pazartesi makro koşusu, fon koşusundan önce
+    # Genel güvence: koşular arası boşluk liste sınırını aşmadıkça saklanan ayrıntı sağlık sınırını aşamaz
+    assert FUND_DETAIL_KEEP_HOURS + FUND_ROW_STALE_HOURS <= FUND_DETAIL_STALE_HOURS == 240
+
+
+def _gate_ok(tmp_path, at):
+    u = universe(tmp_path)
+    checks = {c.name: c for c in evaluate(at, at, at, at, 200, True, offline=True, funds_updated=datetime.fromisoformat(u["updated_at"]),
+                                          check_funds=True, fund_detail_oldest=oldest_fund_detail(u["funds"]))}
+    return checks["Fon ayrıntı dosyaları (dönen) tazeliği"].ok
 
 
 def test_health_flags_a_stuck_rotation_even_when_list_is_fresh():

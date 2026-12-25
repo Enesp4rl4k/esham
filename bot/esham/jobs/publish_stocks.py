@@ -23,7 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
-from ..freshness import STOCK_ROW_STALE_HOURS, TR_TZ
+from ..formatting import price_day
+from ..freshness import STOCK_ROW_STALE_HOURS
 from .. import ratios as R
 from ..kap_merge import choose_source, merge_statements
 from ..sources.financials import SourceBlocked, dividend_ttm, fetch_financials, fx_to_try, is_rate_limited
@@ -77,13 +78,6 @@ def _load_kap(ticker: str) -> dict[str, Any] | None:
     except (OSError, ValueError) as exc:
         log.warning("KAP dosyası okunamadı %s: %s", ticker, exc)
         return None
-
-
-def price_day(epoch: Any) -> str | None:
-    """Son işlem anı (epoch saniye) → Europe/Istanbul takvim günü; kaynak vermediyse None (tarih uydurulmaz)."""
-    if isinstance(epoch, bool) or not isinstance(epoch, (int, float)) or epoch <= 0:
-        return None
-    return datetime.fromtimestamp(epoch, TR_TZ).date().isoformat()
 
 
 def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:

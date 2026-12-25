@@ -151,6 +151,13 @@ def to_tr(value: datetime) -> datetime:
     return value.astimezone(TR_TZ)
 
 
+def price_day(epoch: object) -> str | None:
+    """Son işlem anı (epoch saniye) → Europe/Istanbul takvim günü; kaynak vermediyse None (tarih uydurulmaz)."""
+    if isinstance(epoch, bool) or not isinstance(epoch, (int, float)) or epoch <= 0:
+        return None
+    return datetime.fromtimestamp(epoch, TR_TZ).date().isoformat()
+
+
 def from_epoch(ts: object) -> datetime | None:
     """Unix zaman damgası (sn) -> Türkiye saatli datetime; geçersizse None."""
     try:

@@ -66,12 +66,14 @@ export function priceDateText(priceDate: string | null | undefined, fetchedAt?: 
 
 /**
  * Hisse başlığındaki fiyatın etiketi. ``live``: fiyat bandındaki değer (ekranda o gösterilir).
- * İşlem günü hisse dosyasındaki fiyata aittir; bant farklı bir değer gösteriyorsa ona yakıştırılmaz.
+ * Bandın kendi işlem günü varsa o yazılır. Yoksa hisse dosyasındaki gün yalnız fiyat aynıysa kullanılır; farklı bir
+ * değere yakıştırılmaz.
  */
 export function headerPriceStamp(
-  live: { price: number; fetchedAt: string | null | undefined } | null,
+  live: { price: number; fetchedAt: string | null | undefined; priceDate?: string | null } | null,
   stock: { price: number | null; priceDate: string | null; updatedAt: string } | null,
 ): string {
+  if (live && trDay(live.priceDate)) return priceDateText(live.priceDate, live.fetchedAt);
   if (live && !(stock?.priceDate && stock.price === live.price)) return priceDateText(null, live.fetchedAt);
   return priceDateText(stock?.priceDate, stock?.updatedAt);
 }
