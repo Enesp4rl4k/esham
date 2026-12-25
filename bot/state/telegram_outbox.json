@@ -3047,7 +3047,7 @@
     },
     {
       "key": "rapor:noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25",
       "kap_index": "",
@@ -3061,18 +3061,19 @@
       "image_card": "web/public/cards/noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25.png",
       "created_at": 1798205720.5697916,
       "created_run": "51791468116-1",
-      "claim_run": "",
+      "claim_run": "51791468116-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798206029.8079677,
+      "deployed_sha": "7781c188877e891c72a65b1ea879121381d49d8b",
+      "claimed_at": 1798206029.8118205
     },
     {
       "key": "rapor:dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25",
       "kap_index": "",
@@ -3086,18 +3087,19 @@
       "image_card": "web/public/cards/dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25.png",
       "created_at": 1798205722.356806,
       "created_run": "51791468116-1",
-      "claim_run": "",
+      "claim_run": "51791468116-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798206029.8079693,
+      "deployed_sha": "7781c188877e891c72a65b1ea879121381d49d8b",
+      "claimed_at": 1798206029.8118205
     },
     {
       "key": "rapor:bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25",
       "kap_index": "",
@@ -3111,18 +3113,19 @@
       "image_card": "web/public/cards/bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25.png",
       "created_at": 1798205725.3386145,
       "created_run": "51791468116-1",
-      "claim_run": "",
+      "claim_run": "51791468116-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798206029.8079698,
+      "deployed_sha": "7781c188877e891c72a65b1ea879121381d49d8b",
+      "claimed_at": 1798206029.8118205
     },
     {
       "key": "kap:1717326",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "emlak-konut-gayrimenkul-yatirim-ortakligi-a-s-van-edremit-eminpasa-ihalesi-2-oturum-tarihi-1717326-2026-12-25",
       "kap_index": "1717326",
@@ -3137,14 +3140,15 @@
       "image_card": "web/public/cards/emlak-konut-gayrimenkul-yatirim-ortakligi-a-s-van-edremit-eminpasa-ihalesi-2-oturum-tarihi-1717326-2026-12-25.png",
       "created_at": 1798205729.6162138,
       "created_run": "51791468116-1",
-      "claim_run": "",
+      "claim_run": "51791468116-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798206029.80797,
+      "deployed_sha": "7781c188877e891c72a65b1ea879121381d49d8b",
+      "claimed_at": 1798206029.8118205
     }
   ]
 }
