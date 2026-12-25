@@ -11,7 +11,6 @@ import {
   TrendingDown,
   X,
   ExternalLink,
-  Plus,
 } from "lucide-react";
 
 import { useClientValue } from "@/lib/use-client-value";

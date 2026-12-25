@@ -5,12 +5,7 @@ import { useRouter } from "next/navigation";
 import { fold } from "@/lib/fold";
 import {
   Search,
-  Command,
   TrendingUp,
-  FileText,
-  PieChart,
-  ShieldCheck,
-  Wheat,
   Activity,
   Layers,
   ArrowRight,

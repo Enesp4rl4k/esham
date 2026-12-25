@@ -1,25 +1,18 @@
 import { SITE_URL } from "@/lib/config";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { promises as fs } from "fs";
 import path from "path";
 import {
   ArrowLeft,
   Building2,
-  FileText,
   Activity,
-  Layers,
   ArrowUpRight,
-  ShieldAlert,
 } from "lucide-react";
 import {
-  getAllReports,
   getReportsByTicker,
   getAllTickers,
-  formatDate,
-  type Report,
 } from "@/lib/content";
 import { ReportCard } from "@/components/ReportCard";
 import { FundamentalMetricsCard } from "@/components/FundamentalMetricsCard";

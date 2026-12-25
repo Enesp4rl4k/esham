@@ -6,11 +6,8 @@ import { promises as fs } from "fs";
 import path from "path";
 import {
   ArrowUpRight,
-  Wheat,
-  Beef,
   TrendingUp,
   TrendingDown,
-  Warehouse,
   ArrowRight,
   Database,
 } from "lucide-react";

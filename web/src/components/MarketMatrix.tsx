@@ -3,11 +3,8 @@ import {
   TrendingUp,
   TrendingDown,
   Activity,
-  Layers,
   Globe2,
   Wheat,
-  Coins,
-  ArrowRight,
   type LucideIcon,
 } from "lucide-react";
 import type { MarketTicker } from "@/lib/data-types";

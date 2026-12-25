@@ -2,7 +2,6 @@
 
 import { UNKNOWN_SOURCE } from "@/lib/source-labels";
 import { useState } from "react";
-import Link from "next/link";
 import {
   Wheat,
   Scale,
@@ -10,7 +9,6 @@ import {
   Truck,
   TrendingUp,
   TrendingDown,
-  Minus,
   Download,
   Copy,
   Check,
@@ -18,9 +16,7 @@ import {
   ExternalLink,
   ShieldCheck,
   Search,
-  Sparkles,
   Layers,
-  ArrowRight,
   Database,
   Fuel,
 } from "lucide-react";

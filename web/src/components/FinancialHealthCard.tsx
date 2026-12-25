@@ -3,14 +3,9 @@
 import React, { useState } from "react";
 import {
   ShieldCheck,
-  ShieldAlert,
-  Activity,
   CheckCircle2,
   XCircle,
-  HelpCircle,
   Info,
-  Layers,
-  ArrowRight,
   TrendingUp,
 } from "lucide-react";
 

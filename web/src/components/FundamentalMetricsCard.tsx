@@ -1,5 +1,5 @@
 import React from "react";
-import { Building2, PieChart, ShieldCheck, Award } from "lucide-react";
+import { PieChart, Award } from "lucide-react";
 
 export interface FundamentalData {
   ticker: string;

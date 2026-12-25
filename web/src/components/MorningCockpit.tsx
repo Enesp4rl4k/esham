@@ -5,16 +5,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
-  TrendingDown,
-  Layers,
   FileText,
-  Calendar,
   Clock,
   ChevronDown,
   ChevronUp,
   ArrowRight,
-  ShieldAlert,
-  Zap,
 } from "lucide-react";
 import type { Report } from "@/lib/content";
 import { formatDate } from "@/lib/content-utils";
