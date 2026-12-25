@@ -19,12 +19,14 @@ import {
 import type { Report } from "@/lib/content";
 import { formatDate } from "@/lib/content-utils";
 import { longDay } from "@/lib/data-date";
+import type { CalendarEvent, EconomicCalendar, MarketTicker } from "@/lib/data-types";
+import type { ViopBasisData } from "@/components/ViopBasisCard";
 
 interface MorningCockpitProps {
-  viopData?: any;
-  tickerData?: any;
-  quantData?: any;
-  calendarData?: any;
+  viopData?: ViopBasisData | null;
+  tickerData?: MarketTicker | null;
+  quantData?: unknown;
+  calendarData?: EconomicCalendar | null;
   reports?: Report[];
 }
 
@@ -89,22 +91,25 @@ export function MorningCockpit({
 
   // 1. VİOP & Açılış Beklentisi Hesabı
   // Gerçek kotasyon yoksa (viop-basis.json yok / sayısal alan eksik) hiçbir sayı ya da yön gösterilmez.
-  const hasViop =
+  const viop =
     typeof viopData?.basis_puan === "number" &&
     typeof viopData?.basis_yuzde === "number" &&
     typeof viopData?.vadeli_f_xu030 === "number" &&
-    !!(viopData?.veri_tarihi || viopData?.alinma_zamani);
-  const isViopPositive = hasViop && viopData.basis_puan >= 0;
-  const basisPuan: number = hasViop ? viopData.basis_puan : 0;
-  const basisYuzde: number = hasViop ? viopData.basis_yuzde : 0;
-  const vadeliFiyat: number = hasViop ? viopData.vadeli_f_xu030 : 0;
+    !!(viopData?.veri_tarihi || viopData?.alinma_zamani)
+      ? viopData
+      : null;
+  const hasViop = viop !== null;
+  const basisPuan: number = viop?.basis_puan ?? 0;
+  const basisYuzde: number = viop?.basis_yuzde ?? 0;
+  const vadeliFiyat: number = viop?.vadeli_f_xu030 ?? 0;
+  const isViopPositive = hasViop && basisPuan >= 0;
   const trTime = (iso: string) => new Date(iso).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
   // Alınma zamanı veri tarihi diye sunulmaz.
-  const viopDateLine: string = !hasViop
+  const viopDateLine: string = !viop
     ? "Veri tarihi: yok"
-    : viopData.veri_tarihi
-      ? `Veri tarihi: ${trTime(viopData.veri_tarihi)}`
-      : `Veri tarihi bilinmiyor · alınma: ${trTime(viopData.alinma_zamani)}`;
+    : viop.veri_tarihi
+      ? `Veri tarihi: ${trTime(viop.veri_tarihi)}`
+      : `Veri tarihi bilinmiyor · alınma: ${trTime(viop.alinma_zamani ?? "")}`;
   const fmt = (v: number, d = 1) => v.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
   const openingSentiment = !hasViop
@@ -137,7 +142,7 @@ export function MorningCockpit({
   const calDate: string | null = typeof calendarData?.updated_at === "string" ? calendarData.updated_at.slice(0, 10) : null;
   const todayTr = isClient ? new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) : calDate;
   const calStale = calDate === null || calDate !== todayTr;
-  const calendarEvents: { time: string; country: string; event: string }[] = calStale ? [] : calendarData?.events?.slice(0, 4) || [];
+  const calendarEvents: CalendarEvent[] = calStale ? [] : calendarData?.events?.slice(0, 4) || [];
 
   return (
     <section className="mb-10 w-full">
@@ -328,7 +333,7 @@ export function MorningCockpit({
                   </p>
                 )}
                 <div className="space-y-2 font-mono text-xs">
-                  {calendarEvents.map((evt: any, idx: number) => (
+                  {calendarEvents.map((evt, idx) => (
                     <div
                       key={idx}
                       className="flex items-start gap-2.5 p-1.5 rounded bg-zinc-950/70 border border-zinc-800/60"

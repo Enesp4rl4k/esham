@@ -8,7 +8,10 @@ import {
   Wheat,
   Coins,
   ArrowRight,
+  type LucideIcon,
 } from "lucide-react";
+import type { MarketTicker } from "@/lib/data-types";
+import type { TuribMarketDataset } from "@/app/tarim-emtia/client";
 
 type MatrixItem = {
   label: string;
@@ -22,14 +25,14 @@ type MatrixItem = {
 const NO_DATA = "Veri yok";
 
 type MarketMatrixProps = {
-  tickerData?: any;
-  turibData?: any;
+  tickerData?: MarketTicker | null;
+  turibData?: Partial<TuribMarketDataset> | null;
 };
 
 export function MarketMatrix({ tickerData, turibData }: MarketMatrixProps) {
   const getTicker = (key: string) => {
     return tickerData?.tickers?.find(
-      (t: any) => t.label.toUpperCase() === key.toUpperCase()
+      (t) => t.label.toUpperCase() === key.toUpperCase()
     );
   };
 
@@ -43,8 +46,8 @@ export function MarketMatrix({ tickerData, turibData }: MarketMatrixProps) {
   const abd10y = getTicker("ABD 10Y");
 
   // TÜRİB verileri
-  const trbHub = turibData?.indices?.find((i: any) => i.code === "TRBHUB");
-  const bugdaySpot = turibData?.spotCommodities?.find((p: any) =>
+  const trbHub = turibData?.indices?.find((i) => i.code === "TRBHUB");
+  const bugdaySpot = turibData?.spotCommodities?.find((p) =>
     p.name.includes("BUĞDAY")
   );
 
@@ -58,7 +61,7 @@ export function MarketMatrix({ tickerData, turibData }: MarketMatrixProps) {
 
   const sections: {
     title: string;
-    icon: any;
+    icon: LucideIcon;
     items: MatrixItem[];
   }[] = [
     {

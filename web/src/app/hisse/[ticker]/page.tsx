@@ -40,6 +40,7 @@ import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
 import { loadBuybacks, loadDividends } from "@/lib/kap-events";
 import { StockPeerComparisonCard } from "@/components/StockPeerComparisonCard";
+import type { MarketTicker, QuantData } from "@/lib/data-types";
 import { RatiosCard, type StockRatiosData } from "@/components/RatiosCard";
 import { getStockName, loadUniverse } from "@/lib/stocks";
 import { SectorPeersCard } from "@/components/SectorPeersCard";
@@ -104,7 +105,7 @@ export async function generateMetadata({
   };
 }
 
-async function loadMarketTickerData() {
+async function loadMarketTickerData(): Promise<MarketTicker | null> {
   try {
     const filePath = path.join(process.cwd(), "public", "data", "market-ticker.json");
     const raw = await fs.readFile(filePath, "utf-8");
@@ -114,7 +115,7 @@ async function loadMarketTickerData() {
   }
 }
 
-async function loadQuantValuationData() {
+async function loadQuantValuationData(): Promise<QuantData | null> {
   try {
     const filePath = path.join(process.cwd(), "public", "data", "bist-quant-valuation.json");
     const raw = await fs.readFile(filePath, "utf-8");
@@ -222,12 +223,13 @@ export default async function TickerPage({
   ]);
   const dividendsDoc = loadDividends();
   const buybacksDoc = loadBuybacks();
-  const companyQuant = quantData ? quantData[cleanTicker] : null;
+  const quantRow = quantData?.[cleanTicker];
+  const companyQuant = typeof quantRow === "object" ? quantRow : null;
   const fundamentalData = companyQuant?.fundamental;
   const financialHealthData = companyQuant?.financial_health;
 
   const liveQuote = tickerData?.tickers?.find(
-    (t: any) => t.label.toUpperCase() === cleanTicker
+    (t) => t.label.toUpperCase() === cleanTicker
   );
 
   const companyName = COMPANY_NAMES[cleanTicker] || getStockName(cleanTicker) || `${cleanTicker} Pay Piyasası`;

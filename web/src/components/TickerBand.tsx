@@ -11,30 +11,20 @@ import path from "path";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/lib/content";
 import { DataDate } from "@/components/DataDate";
+import type { MarketTicker } from "@/lib/data-types";
+import type { TuribMarketDataset } from "@/app/tarim-emtia/client";
 
-interface TickerItem {
-  label: string;
-  value: string;
-  change: string;
-  up: boolean;
-}
-
-interface TickerData {
-  updatedAt: string;
-  tickers: TickerItem[];
-}
-
-async function loadTickerData(): Promise<TickerData | null> {
+async function loadTickerData(): Promise<MarketTicker | null> {
   try {
     const filePath = path.join(process.cwd(), "public", "data", "market-ticker.json");
     const raw = await fs.readFile(filePath, "utf-8");
-    return JSON.parse(raw) as TickerData;
+    return JSON.parse(raw) as MarketTicker;
   } catch {
     return null;
   }
 }
 
-async function loadJson(name: string): Promise<any> {
+async function loadJson<T>(name: string): Promise<T | null> {
   try {
     return JSON.parse(await fs.readFile(path.join(process.cwd(), "public", "data", name), "utf-8"));
   } catch {
@@ -55,9 +45,12 @@ export async function TickerBand() {
   if (data && data.tickers.length > 0) {
     const items = data.tickers;
     // Kaynak adı bot'un durum dosyasından; bant dosyasında rakam başına veri tarihi yalnız TÜRİB kodlarında bilinir.
-    const [status, turib] = await Promise.all([loadJson("data-status.json"), loadJson("turib-market.json")]);
-    const source: string = status?.sections?.find((s: any) => s.id === "market_ticker")?.source || "bilinmiyor";
-    const turibRows = new Map<string, any>((turib?.indices ?? []).map((i: any) => [i.code, i]));
+    const [status, turib] = await Promise.all([
+      loadJson<{ sections?: { id: string; source?: string }[] }>("data-status.json"),
+      loadJson<Partial<TuribMarketDataset>>("turib-market.json"),
+    ]);
+    const source: string = status?.sections?.find((s) => s.id === "market_ticker")?.source || "bilinmiyor";
+    const turibRows = new Map((turib?.indices ?? []).map((i) => [i.code, i]));
     const builtAt = Date.now();
 
     return (
@@ -79,6 +72,7 @@ export async function TickerBand() {
               </span>
               {items.map((item) => {
                 const color = changeColor(item.up, item.change);
+                const turibRow = turibRows.get(item.label);
                 return (
                   <span
                     key={`${i}-${item.label}`}
@@ -107,9 +101,9 @@ export async function TickerBand() {
                       )}
                       {item.change}
                     </span>
-                    {turibRows.has(item.label) && (
+                    {turibRow && (
                       <span style={{ color: "var(--text-muted)" }}>
-                        <DataDate asOf={turibRows.get(item.label).asOf} carried={turibRows.get(item.label).stale === true} builtAt={builtAt} />
+                        <DataDate asOf={turibRow.asOf} carried={turibRow.stale === true} builtAt={builtAt} />
                       </span>
                     )}
                     <span

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import type { QuantData } from "@/lib/data-types";
 import { Scale, ArrowUpRight, TrendingUp, TrendingDown, Layers, CheckCircle2 } from "lucide-react";
 
 interface PeerMetricItem {
@@ -23,7 +24,7 @@ interface PeerMetricItem {
 interface StockPeerComparisonCardProps {
   currentTicker: string;
   currentSector: string;
-  quantData: Record<string, any>;
+  quantData: QuantData;
 }
 
 export function StockPeerComparisonCard({
