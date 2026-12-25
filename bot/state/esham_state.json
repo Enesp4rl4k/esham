@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.2036,
+  "margin_prev_pct": 0.2267,
   "seen_market_events": {
     "news:https://www.sabah.com.tr/ekonomi/akkuyu-ngsde-tarihi-adim-fiziksel-baslatmaya-geciliyor-7728685": 1798141145.5568235,
     "news:https://www.hurriyet.com.tr/ekonomi/kobi/e-vergi-levhasi-nedir-ve-nasil-sorgulanir-41810343": 1798141145.5568235,
@@ -7065,7 +7065,7 @@
   "daily_post_counts": {
     "2026-12-23": 15,
     "2026-12-24": 9,
-    "2026-12-25": 8
+    "2026-12-25": 9
   },
   "run_publications": [
     {
