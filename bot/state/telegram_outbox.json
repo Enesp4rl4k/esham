@@ -3044,6 +3044,107 @@
       "deployed_at": null,
       "deployed_sha": "",
       "claimed_at": 1798201732.1476052
+    },
+    {
+      "key": "rapor:noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25",
+      "status": "pending",
+      "kind": "event",
+      "slug": "noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Noel Baba mitingi devam ederken Bitcoin 2 hafta içinde ilk kez 50 bin doları gördü\n\nhttps://esham.pages.dev/rapor/noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25\n#Kripto #DijitalVarlıklar\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Noel Baba mitingi devam ederken Bitcoin 2 hafta içinde ilk kez 50 bin doları gördü"
+      ],
+      "image": "rapor_noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25.png",
+      "image_card": "web/public/cards/noel-baba-mitingi-devam-ederken-bitcoin-2-hafta-icinde-ilk-kez-50-bin-dolari-gordu-2026-12-25.png",
+      "created_at": 1798205720.5697916,
+      "created_run": "51791468116-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25",
+      "status": "pending",
+      "kind": "event",
+      "slug": "dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25",
+      "kap_index": "",
+      "source_key": "",
+      "text": "DAX önceki kapanışa göre +%1,41 (26.305,62).\n\nhttps://esham.pages.dev/rapor/dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25\n#Makro #DAX #Küresel\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "DAX önceki kapanışa göre +%1,41 (26.305,62)."
+      ],
+      "image": "rapor_dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25.png",
+      "image_card": "web/public/cards/dax-onceki-kapanisa-gore-1-41-26-305-62-2026-12-25.png",
+      "created_at": 1798205722.356806,
+      "created_run": "51791468116-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "rapor:bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25",
+      "status": "pending",
+      "kind": "event",
+      "slug": "bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Bakan Kacır: Türkiye Yüzyılı'nı bilimde, teknolojide ve sanayide tam bağımsızlığın yüzyılı yapacağız\n\nhttps://esham.pages.dev/rapor/bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25\n#Gündem #Ekonomi #Türkiye\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "Bakan Kacır: Türkiye Yüzyılı'nı bilimde, teknolojide ve sanayide tam bağımsızlığın yüzyılı yapacağız"
+      ],
+      "image": "rapor_bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25.png",
+      "image_card": "web/public/cards/bakan-kacir-turkiye-yuzyili-ni-bilimde-teknolojide-ve-sanayide-tam-bagimsizligin-yuzyili-yapacagiz-2026-12-25.png",
+      "created_at": 1798205725.3386145,
+      "created_run": "51791468116-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
+    },
+    {
+      "key": "kap:1717326",
+      "status": "pending",
+      "kind": "kap",
+      "slug": "emlak-konut-gayrimenkul-yatirim-ortakligi-a-s-van-edremit-eminpasa-ihalesi-2-oturum-tarihi-1717326-2026-12-25",
+      "kap_index": "1717326",
+      "source_key": "EMLAK KONUT GAYRİMENKUL YATIRIM ORTAKLIĞI A.Ş.:EMLAK KONUT GAYRİMENKUL YATIRIM ORTAKLIĞI A.Ş.: Van Edremit Eminpaşa İhalesi 2. Oturum Tarihi:2026-12-25",
+      "text": "EMLAK KONUT GAYRİMENKUL YATIRIM ORTAKLIĞI A.Ş.: Van Edremit Eminpaşa İhalesi 2. Oturum Tarihi\n\nhttps://esham.pages.dev/rapor/emlak-konut-gayrimenkul-yatirim-ortakligi-a-s-van-edremit-eminpasa-ihalesi-2-oturum-tarihi-1717326-2026-12-25\n#EKGYO #KAP #BIST\n\nBu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık bir KAP bildiriminin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [
+        "EMLAK KONUT GAYRİMENKUL YATIRIM ORTAKLIĞI A.Ş.: Van Edremit Eminpaşa İhalesi 2. Oturum Tarihi",
+        "EMLAK KONUT GAYRİMENKUL YATIRIM ORTAKLIĞI A.Ş.: Van Edremit Eminpaşa İhalesi 2. Oturum Tarihi"
+      ],
+      "image": "kap_1717326.png",
+      "image_card": "web/public/cards/emlak-konut-gayrimenkul-yatirim-ortakligi-a-s-van-edremit-eminpasa-ihalesi-2-oturum-tarihi-1717326-2026-12-25.png",
+      "created_at": 1798205729.6162138,
+      "created_run": "51791468116-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
