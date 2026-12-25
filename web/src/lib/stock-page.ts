@@ -62,6 +62,9 @@ export const monYear = (d: string) => (isoOk(d) ? `${MONTHS[Number(d.slice(5, 7)
 export const qlabel = (d: string) => (isoOk(d) ? `${d.slice(0, 4)}/${Number(d.slice(5, 7))}` : "—");
 export const dmy = (d: string | null | undefined) => (isoOk(d) ? `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "—");
 
+/** Haftalık serinin tarihi hafta-başıdır; tek bir işlem günü gibi yazılmaz. */
+export const weekOf = (d: string | null | undefined) => (isoOk(d) ? `${dmy(d)} haftası` : "—");
+
 // ------------------------------------------------------------------ ham veri tipleri (tümü savunmacı)
 export interface GrowthPoint { date: string; value: Num; growth_pct: Num }
 export interface StockData {
@@ -312,7 +315,7 @@ export function bandTipRows(name: string, date: string, value: number, median: n
     ? (Math.abs((value / median - 1) * 100) < 0.05 ? "medyanla aynı düzeyde" : `medyanın %${num(Math.abs((value / median - 1) * 100), 1, 1)} ${value > median ? "üstünde" : "altında"}`)
     : "—";
   return {
-    title: dmy(date),
+    title: weekOf(date),
     rows: [`${name}: ${ratio(value)}`, `Medyana göre: ${pos} (medyan ${ratio(median)})`],
     note: "hesaplanan: değer ÷ medyan − 1",
   };

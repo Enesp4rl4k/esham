@@ -38,11 +38,40 @@ export function dayRange(isos: (string | null | undefined)[]): string {
   return a === b ? longDay(a) : `${longDay(a)} – ${longDay(b)}`;
 }
 
-/** Hisse fiyatının etiketi: yalnız kaynağın verdiği son işlem günü yazılır; yoksa uydurulmaz. */
+const TR_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** Kapanış 18:00, seans sonu 18:10; kaynak gecikmeli olduğundan bu saatten önce alınan fiyat kapanış sayılmaz. */
+const CLOSE_KNOWN_AT = "18:30";
+
+/** Çekiliş anı: "24 Aralık 2026 23:36" (TSİ); saat yoksa yalnız gün; okunamazsa null. */
+export function fetchedText(iso: string | null | undefined): string | null {
+  const day = trDay(iso);
+  if (!iso || !day) return null;
+  return iso.length > 10 ? `${longDay(day)} ${TR_CLOCK.format(new Date(iso))}` : longDay(day);
+}
+
+/** İşlem gününün fiyatı ne: çekiliş kapanıştan sonraysa "kapanışı", seans içindeyse "(gün içi)", bilinemiyorsa nötr. */
+export function priceKind(priceDay: string, fetchedAt: string | null | undefined): string {
+  const got = trDay(fetchedAt);
+  if (!fetchedAt || !got || fetchedAt.length <= 10) return "(son işlem günü)";
+  return got > priceDay || TR_CLOCK.format(new Date(fetchedAt)) >= CLOSE_KNOWN_AT ? "kapanışı" : "(gün içi)";
+}
+
+/** Hisse fiyatının etiketi: işlem günü yalnız kaynak verdiyse yazılır; çekiliş zamanı kendi adıyla yazılır. */
 export function priceDateText(priceDate: string | null | undefined, fetchedAt?: string | null): string {
   const day = trDay(priceDate);
-  if (day) return `Fiyat: ${longDay(day)} (son işlem günü)`;
-  const got = trDay(fetchedAt);
-  // Alınma günü fiyatın tarihi DEĞİLDİR; yalnız öyle adlandırılarak yazılır.
-  return got ? `Fiyat tarihi bilinmiyor · veri alındı: ${longDay(got)}` : "Fiyat tarihi bilinmiyor";
+  const got = fetchedText(fetchedAt);
+  if (day) return `Fiyat: ${longDay(day)} ${priceKind(day, fetchedAt)}${got ? ` · veri alındı ${got}` : ""}`;
+  return got ? `Fiyat tarihi bilinmiyor · veri alındı: ${got}` : "Fiyat tarihi bilinmiyor";
+}
+
+/**
+ * Hisse başlığındaki fiyatın etiketi. ``live``: fiyat bandındaki değer (ekranda o gösterilir).
+ * İşlem günü hisse dosyasındaki fiyata aittir; bant farklı bir değer gösteriyorsa ona yakıştırılmaz.
+ */
+export function headerPriceStamp(
+  live: { price: number; fetchedAt: string | null | undefined } | null,
+  stock: { price: number | null; priceDate: string | null; updatedAt: string } | null,
+): string {
+  if (live && !(stock?.priceDate && stock.price === live.price)) return priceDateText(null, live.fetchedAt);
+  return priceDateText(stock?.priceDate, stock?.updatedAt);
 }

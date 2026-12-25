@@ -5,7 +5,7 @@ import { statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
 import { SCANS, isStale, runScan } from "@/lib/programmatic";
 import { PROMISE_H1, stocksPhrase } from "@/lib/site-copy";
 import { DataDate } from "./DataDate";
-import { dayRange, longDay, priceDateText } from "@/lib/data-date";
+import { dayRange, fetchedText, longDay, priceDateText, priceKind } from "@/lib/data-date";
 
 const POPULAR = ["THYAO", "ASELS", "BIMAS", "GARAN", "EREGL", "TUPRS"];
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -48,7 +48,7 @@ function PreviewCard({ s, median, builtAt }: Readonly<{ s: UniverseStock; median
         ))}
       </dl>
       <p className="mt-3 text-xs" style={{ color: "var(--text-muted)" }}>
-        {statusSource("stocks")} · {s.price_date ? <>Fiyat: <DataDate asOf={s.price_date} builtAt={builtAt} /></> : priceDateText(null, s.updated_at)} · bilanço dönemi {s.as_of ? longDay(s.as_of) : "bilinmiyor"}
+        {statusSource("stocks")} · {s.price_date ? <>Fiyat: <DataDate asOf={s.price_date} builtAt={builtAt} /> {priceKind(s.price_date, s.updated_at)} · veri alındı {fetchedText(s.updated_at) ?? "zamanı bilinmiyor"}</> : priceDateText(null, s.updated_at)} · bilanço dönemi {s.as_of ? longDay(s.as_of) : "bilinmiyor"}
       </p>
     </Link>
   );

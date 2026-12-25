@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MARKET_DATA_MAX_AGE_DAYS, dataDateLabel, dayRange, priceDateText, trDay } from "./data-date.ts";
+import { MARKET_DATA_MAX_AGE_DAYS, dataDateLabel, dayRange, priceDateText, priceKind, headerPriceStamp, trDay } from "./data-date.ts";
+import { bandTipRows, weekOf } from "./stock-page.ts";
 
 const NOW = Date.parse("2026-12-25T02:00:00+03:00");
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf-8");
@@ -26,17 +27,46 @@ test("gün Europe/Istanbul'a göre belirlenir", () => {
   assert.equal(dayRange([]), "bilinmiyor");
 });
 
-test("fiyat etiketi son işlem gününü yazar: hafta içi, hafta sonu çekilişi, tatil sonrası", () => {
-  assert.equal(priceDateText("2026-12-24", "2026-12-24T20:56:00+00:00"), "Fiyat: 24 Aralık 2026 (son işlem günü)");
+test("fiyat etiketi işlem gününü ve çekiliş zamanını ayrı ayrı yazar", () => {
+  // Kapanıştan sonra çekildi (TSİ 23:56)
+  assert.equal(priceDateText("2026-12-24", "2026-12-24T20:56:00+00:00"), "Fiyat: 24 Aralık 2026 kapanışı · veri alındı 24 Aralık 2026 23:56");
   // Pazar çekilen cuma fiyatı cuma tarihini taşır
-  assert.equal(priceDateText("2026-12-25", "2026-12-27T10:00:00+00:00"), "Fiyat: 25 Aralık 2026 (son işlem günü)");
-  // Yılbaşı tatili sonrası sabah: son işlem 31 Aralık
-  assert.equal(priceDateText("2026-12-31", "2027-01-02T06:00:00+00:00"), "Fiyat: 31 Aralık 2026 (son işlem günü)");
+  assert.equal(priceDateText("2026-12-25", "2026-12-27T10:00:00+00:00"), "Fiyat: 25 Aralık 2026 kapanışı · veri alındı 27 Aralık 2026 13:00");
 });
 
-test("son işlem günü yoksa uydurulmaz; alınma günü ayrı adla yazılır", () => {
-  assert.equal(priceDateText(null, "2026-12-24T20:56:00+00:00"), "Fiyat tarihi bilinmiyor · veri alındı: 24 Aralık 2026");
+test("seans içinde alınan fiyata 'kapanış' denmez; çekiliş zamanı yoksa da denmez", () => {
+  assert.equal(priceDateText("2026-12-24", "2026-12-24T09:00:00+00:00"), "Fiyat: 24 Aralık 2026 (gün içi) · veri alındı 24 Aralık 2026 12:00");
+  assert.equal(priceKind("2026-12-24", "2026-12-24T18:29:00+03:00"), "(gün içi)");
+  assert.equal(priceKind("2026-12-24", "2026-12-24T18:30:00+03:00"), "kapanışı");
+  assert.equal(priceDateText("2026-12-24"), "Fiyat: 24 Aralık 2026 (son işlem günü)");
+});
+
+test("son işlem günü yoksa uydurulmaz; çekiliş zamanı kendi adıyla yazılır", () => {
+  assert.equal(priceDateText(null, "2026-12-24T23:36:43+03:00"), "Fiyat tarihi bilinmiyor · veri alındı: 24 Aralık 2026 23:36");
   assert.equal(priceDateText(undefined), "Fiyat tarihi bilinmiyor");
+});
+
+test("bant fiyatı hisse dosyasınınkinden farklıysa onun işlem günü ödünç alınmaz", () => {
+  const stock = { price: 340.25, priceDate: "2026-12-24", updatedAt: "2026-12-24T20:56:00+00:00" };
+  const at = "2026-12-24T23:36:43+03:00";
+  assert.equal(headerPriceStamp({ price: 340.25, fetchedAt: at }, stock), "Fiyat: 24 Aralık 2026 kapanışı · veri alındı 24 Aralık 2026 23:56");
+  assert.equal(headerPriceStamp({ price: 341, fetchedAt: at }, stock), "Fiyat tarihi bilinmiyor · veri alındı: 24 Aralık 2026 23:36");
+  assert.equal(headerPriceStamp(null, stock), "Fiyat: 24 Aralık 2026 kapanışı · veri alındı 24 Aralık 2026 23:56");
+  assert.equal(headerPriceStamp(null, null), "Fiyat tarihi bilinmiyor");
+  assert.match(read("../app/hisse/[ticker]/page.tsx"), /headerPriceStamp\(/);
+  assert.match(read("../components/HomeHero.tsx"), /priceKind\(s\.price_date, s\.updated_at\)/);
+});
+
+test("haftalık serinin tarihi 'haftası' diye yazılır (başlık grafiği, çarpan bandı, grafik ucu)", () => {
+  assert.equal(weekOf("2026-12-21"), "21 Ara 2026 haftası");
+  assert.equal(weekOf(null), "—");
+  assert.equal(bandTipRows("F/K", "2026-12-21", 3, 3).title, "21 Ara 2026 haftası");
+  const spark = read("../components/stock/Sparkline.tsx");
+  assert.doesNotMatch(spark, /dmy\(points/);
+  const band = read("../components/stock/BandChart.tsx");
+  assert.doesNotMatch(band, /"Bugünkü"|\$\{dmy\(last\.date\)\}:/);
+  assert.match(band, /"Son hafta", ratio\(last\.value\) \?\? "", weekOf\(last\.date\)/);
+  assert.match(read("../components/PriceChart.tsx"), /given \? "" : " haftaları"/);
 });
 
 test("hisse sayfası fiyat tarihini haftalık serinin hafta-başı tarihinden almaz", () => {

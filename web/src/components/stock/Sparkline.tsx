@@ -1,4 +1,4 @@
-import { dmy, num, type Spark } from "@/lib/stock-page";
+import { num, weekOf, type Spark } from "@/lib/stock-page";
 import { SrTable } from "./ui";
 
 const SW = 360, SH = 70;
@@ -22,7 +22,7 @@ export function Sparkline({ spark }: { spark: Spark }) {
       <SrTable
         caption="Haftalık kapanış özeti"
         head={["Gösterge", "Fiyat (TL)", "Hafta (başlangıç tarihi)"]}
-        rows={[["En düşük", num(minV, 2, 2) ?? "", dmy(points[minIdx][0])], ["En yüksek", num(maxV, 2, 2) ?? "", dmy(points[maxIdx][0])], ["Son", num(points[li][1], 2, 2) ?? "", dmy(points[li][0])]]}
+        rows={[["En düşük", num(minV, 2, 2) ?? "", weekOf(points[minIdx][0])], ["En yüksek", num(maxV, 2, 2) ?? "", weekOf(points[maxIdx][0])], ["Son", num(points[li][1], 2, 2) ?? "", weekOf(points[li][0])]]}
       />
     </>
   );

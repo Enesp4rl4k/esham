@@ -1,10 +1,10 @@
-import { dmy, num, ratio, splitSegments, type BandSeries } from "@/lib/stock-page";
+import { dmy, num, ratio, splitSegments, weekOf, type BandSeries } from "@/lib/stock-page";
 import { ChartOverlay, type ScanData } from "./ChartOverlay";
 import { SrTable } from "./ui";
 
 const W = 360, H = 190, L = 40, R = 92, T = 14, B = 26;
 /**
- * Çarpanın kendi geçmişi: haftalık çizgi + en düşük / medyan / en yüksek yatay çizgileri + bugünkü nokta.
+ * Çarpanın kendi geçmişi: haftalık çizgi + en düşük / medyan / en yüksek yatay çizgileri + son haftanın noktası.
  * Etiketler çizginin sağında; ekran okuyucu için özet tablo eklenir.
  */
 export function BandChart({ s }: { s: BandSeries }) {
@@ -39,7 +39,7 @@ export function BandChart({ s }: { s: BandSeries }) {
           </g>
         ))}
         {segs.filter((sg) => sg.length > 1).map((sg, i) => <polyline key={i} points={sg.map((p) => `${X(p.date).toFixed(1)},${Y(p.value).toFixed(1)}`).join(" ")} className="ln c1" />)}
-        <circle cx={X(last.date).toFixed(1)} cy={Y(last.value).toFixed(1)} r={4} className="m c1"><title>{`${dmy(last.date)}: ${ratio(last.value)}`}</title></circle>
+        <circle cx={X(last.date).toFixed(1)} cy={Y(last.value).toFixed(1)} r={4} className="m c1"><title>{`${weekOf(last.date)}: ${ratio(last.value)}`}</title></circle>
         {years.map((y) => {
           const x = X(`${y}-01-01`);
           return x > L && x < W - R ? <text key={y} x={x.toFixed(1)} y={H - 8} textAnchor="middle" className="t" fontSize={10.5}>{y}</text> : null;
@@ -53,7 +53,7 @@ export function BandChart({ s }: { s: BandSeries }) {
         head={["Gösterge", "Değer", "Tarih"]}
         rows={[
           ["En düşük", ratio(min) ?? "", ""], ["Medyan", ratio(median) ?? "", ""], ["En yüksek", ratio(max) ?? "", ""],
-          ["Bugünkü", ratio(last.value) ?? "", dmy(last.date)], ["Hafta sayısı", num(pts.length, 0) ?? "", `${dmy(pts[0].date)} – ${dmy(last.date)}`],
+          ["Son hafta", ratio(last.value) ?? "", weekOf(last.date)], ["Hafta sayısı", num(pts.length, 0) ?? "", `${dmy(pts[0].date)} – ${dmy(last.date)}`],
         ]}
       />
     </>
