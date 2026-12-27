@@ -38,10 +38,15 @@ export function statementSentence(c: SourceCode | null): string {
   return `${UNKNOWN_SOURCE}.`;
 }
 
-/** Başlık altı satırı: "Finansal tablolar: X" (yıllık farklıysa ayrıca yazılır). */
+/** Finansal tabloların kaynağı: "X" (yıllık farklıysa ayrıca yazılır). */
+export function statementsSourceText(s: StockSources): string {
+  const name = sourceName(s.statements);
+  return s.annual === s.statements ? name : `${name} (yıllık tablolar: ${sourceName(s.annual)})`;
+}
+
+/** Başlık altı satırı: "Finansal tablolar: X". */
 export function headerSourceText(s: StockSources): string {
-  const head = `Finansal tablolar: ${sourceName(s.statements)}`;
-  return s.annual === s.statements ? head : `${head} (yıllık tablolar: ${sourceName(s.annual)})`;
+  return `Finansal tablolar: ${statementsSourceText(s)}`;
 }
 
 /** Sayfa altı kaynak satırı: her rakam grubu kendi kaynağıyla. */

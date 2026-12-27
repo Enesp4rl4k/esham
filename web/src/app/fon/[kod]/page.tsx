@@ -11,6 +11,8 @@ import { FundAumSection, FundFlowSection, FundInvestorsSection } from "@/compone
 import { PriceChart, type ChartRange } from "@/components/PriceChart";
 import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
+import { ReportError } from "@/components/ReportError";
+import { reportDate } from "@/lib/report-error";
 
 type Params = { kod: string };
 
@@ -107,6 +109,14 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
     ["Yönetim ücreti (yıllık)", fmtPct(f.fee)],
     ["TEFAS risk değeri", riskLabel(f.risk)],
   ];
+  const dataDate = reportDate(f.as_of);
+  const reportFigures = [
+    ...stats.map(([label, value]) => ({ label, value })),
+    { label: "Getiri (dönem tablosu)" },
+    { label: "Risk ölçüsü" },
+    { label: "Portföy dağılımı" },
+    { label: "Başka bir rakam" },
+  ].map((x) => ({ ...x, source: "TEFAS", date: dataDate }));
 
   return (
     <div className="container mx-auto px-6 py-10 max-w-5xl">
@@ -276,6 +286,8 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
       )}
 
       <FundDisclaimer updatedAt={f.updated_at} />
+
+      <ReportError code={code} url={`${SITE_URL}/fon/${code}`} figures={reportFigures} page={{ source: "TEFAS", date: dataDate }} />
     </div>
   );
 }
