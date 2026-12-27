@@ -1,7 +1,7 @@
 """Sentetik/sessizce düşen piyasa verisi yok: VİOP vadeli, TÜRİB taşıma, açılış VİOP satırı (ağ yok)."""
 import inspect
 import json
-from datetime import date
+from datetime import date, datetime
 import logging
 from types import SimpleNamespace
 
@@ -9,6 +9,7 @@ import pytest
 import requests
 
 from esham import pipeline
+from esham.formatting import TR_TZ
 from esham.publishing import turib_data
 from esham.sources import viop
 from esham.sources.viop import ViopSource
@@ -60,7 +61,7 @@ def _fake_source(quote):
         def margin_snapshot(self):
             return SimpleNamespace(
                 required_margin_total_tl=1.0, margin_call_total_tl=0.1, margined_account_count=1,
-                margin_call_to_required_pct=10.0,
+                margin_call_to_required_pct=10.0, data_date="26.11.2026", as_of="26.11.2026",
                 margin_call_pretty=lambda: "0,1", required_pretty=lambda: "1",
             )
     return _Src
@@ -79,6 +80,7 @@ def test_viop_report_skips_futures_row_when_missing(monkeypatch):
     monkeypatch.setattr(pipeline, "ContentStore", _Store)
     monkeypatch.setattr(pipeline, "_render_card", lambda *_a, **_k: None)
     monkeypatch.setattr(pipeline, "_cleanup", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "_now", lambda: datetime(2026, 11, 27, 9, 30, tzinfo=TR_TZ))
     import esham.state as state
     monkeypatch.setattr(state, "get_state", lambda: SimpleNamespace(
         get_margin_prev_pct=lambda: None, set_margin_prev_pct=lambda *_: None))

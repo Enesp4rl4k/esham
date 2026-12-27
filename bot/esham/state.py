@@ -130,8 +130,15 @@ class StateStore:
     def get_margin_prev_pct(self) -> float | None:
         return self._data.get("margin_prev_pct")
 
-    def set_margin_prev_pct(self, pct: float) -> None:
-        self.set("margin_prev_pct", pct)
+    def get_margin_prev_date(self) -> str | None:
+        """Kayıtlı oranın kaynaktaki veri tarihi (YYYY-MM-DD); tarihsiz eski kayıtta None (bilinmiyor)."""
+        return self._data.get("margin_prev_date")
+
+    def set_margin_prev_pct(self, pct: float, data_date: str | None = None) -> None:
+        """Oranı veri tarihiyle BİRLİKTE yazar; tarih verilmezse eski tarih yeni orana yapışmasın diye silinir."""
+        self._data["margin_prev_pct"] = pct
+        self._data["margin_prev_date"] = data_date
+        self._save()
 
     # ---- günlük sosyal paylaşım sayacı (kota koruması) --------------------------
 

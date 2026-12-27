@@ -16,7 +16,10 @@ class _State:
     def get_margin_prev_pct(self):
         return self.prev
 
-    def set_margin_prev_pct(self, pct):
+    def get_margin_prev_date(self):
+        return "2026-11-26"
+
+    def set_margin_prev_pct(self, pct, data_date=None):
         self.writes.append(pct)
 
 

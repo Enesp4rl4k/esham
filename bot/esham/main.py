@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import datetime
 
 from .analysis import analyze_company_report, analyze_ipo_document
 from .config import configure_logging, get_logger
+from .formatting import TR_TZ
 from .jobs.publish_fear_greed import run_fear_greed_report
 from .jobs.publish_heatmap import run_heatmap
 from .news_stream import NewsStream
@@ -37,7 +39,7 @@ from .scheduler import build_default_scheduler
 from .publishing.ipo_pdf import IpoPdfGenerator
 from .risk.margin import MarginMonitor, default_parameters, load_parameters_file, load_positions_file
 from .sources.peer import available_groups
-from .sources.viop import ViopSource, assess_margin_stress
+from .sources.viop import ViopSource, assess_margin_stress, comparable_prior, margin_block_reason
 from .state import get_state
 
 log = get_logger(__name__)
@@ -227,7 +229,10 @@ def _cmd_viop(args: argparse.Namespace) -> None:
         # Resmi veri yok: uydurma sayı yok, kayıtlı önceki oran değişmez.
         print("  teminat verisi alınamadı")
     else:
-        prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
+        prior = args.prior_pct
+        if prior is None:
+            state = get_state()
+            prior = comparable_prior(snap, state.get_margin_prev_pct(), state.get_margin_prev_date())
         stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
         print(f"  Veri tarihi: {snap.data_date or 'bilinmiyor'}")
         print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
@@ -235,6 +240,8 @@ def _cmd_viop(args: argparse.Namespace) -> None:
         print(f"  Gereken teminat: {snap.required_pretty()}")
         print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
         print(f"  Stres: [{stress.level}] {stress.note}")
+        if blocked := margin_block_reason(snap, datetime.now(TR_TZ)):
+            print(f"  UYARI: güncel sayılmaz, yayınlanmaz ({blocked})")
         if snap.is_sample:
             print("  (örnek veri — Takasbank URL tanımlı değil)")
 
@@ -252,14 +259,14 @@ def _cmd_viop(args: argparse.Namespace) -> None:
             print(f"  {alert}")
 
     if args.publish:
-        prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
+        # Kayıtlı önceki oranı run_viop_report veri tarihiyle birlikte kendisi okur; buradan yalnız elle verilen geçer.
         slug = run_viop_report(
-            prior_pct=prior, publish=True, publish_social=not args.no_social
+            prior_pct=args.prior_pct, publish=True, publish_social=not args.no_social
         )
         if slug:
             print(f"\n  Web raporu yayınlandı: /rapor/{slug}")
         else:
-            print("\n  VİOP raporu yayınlanmadı (resmi veri eksik).")
+            print("\n  VİOP raporu yayınlanmadı (resmi veri eksik/eski ya da rapor bugün zaten yayınlandı).")
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
