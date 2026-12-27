@@ -64,16 +64,27 @@ export function priceDateText(priceDate: string | null | undefined, fetchedAt?: 
   return got ? `Fiyat tarihi bilinmiyor · veri alındı: ${got}` : "Fiyat tarihi bilinmiyor";
 }
 
+type LivePrice = { price: number; fetchedAt: string | null | undefined; priceDate?: string | null } | null;
+type StockPrice = { price: number | null; priceDate: string | null; updatedAt: string } | null;
+
 /**
- * Hisse başlığındaki fiyatın etiketi. ``live``: fiyat bandındaki değer (ekranda o gösterilir).
- * Bandın kendi işlem günü varsa o yazılır. Yoksa hisse dosyasındaki gün yalnız fiyat aynıysa kullanılır; farklı bir
+ * Hisse başlığında gösterilen fiyatın işlem günü ve çekiliş zamanı. ``live``: fiyat bandındaki değer (ekranda o gösterilir).
+ * Bandın kendi işlem günü varsa o alınır. Yoksa hisse dosyasındaki gün yalnız fiyat aynıysa kullanılır; farklı bir
  * değere yakıştırılmaz.
  */
-export function headerPriceStamp(
-  live: { price: number; fetchedAt: string | null | undefined; priceDate?: string | null } | null,
-  stock: { price: number | null; priceDate: string | null; updatedAt: string } | null,
-): string {
-  if (live && trDay(live.priceDate)) return priceDateText(live.priceDate, live.fetchedAt);
-  if (live && !(stock?.priceDate && stock.price === live.price)) return priceDateText(null, live.fetchedAt);
-  return priceDateText(stock?.priceDate, stock?.updatedAt);
+function headerPriceDates(live: LivePrice, stock: StockPrice): { priceDate?: string | null; fetchedAt?: string | null } {
+  if (live && trDay(live.priceDate)) return live;
+  if (live && !(stock?.priceDate && stock.price === live.price)) return { priceDate: null, fetchedAt: live.fetchedAt };
+  return { priceDate: stock?.priceDate, fetchedAt: stock?.updatedAt };
+}
+
+/** Hisse başlığındaki fiyatın etiketi. */
+export function headerPriceStamp(live: LivePrice, stock: StockPrice): string {
+  const d = headerPriceDates(live, stock);
+  return priceDateText(d.priceDate, d.fetchedAt);
+}
+
+/** Aynı fiyatın yalnız işlem günü (YYYY-MM-DD); bilinmiyorsa null (çekiliş zamanı yerine geçmez). */
+export function headerPriceDay(live: LivePrice, stock: StockPrice): string | null {
+  return trDay(headerPriceDates(live, stock).priceDate);
 }

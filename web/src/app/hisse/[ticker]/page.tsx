@@ -24,10 +24,12 @@ import { NavCalculator } from "@/components/NavCalculator";
 import { SectorComparison } from "@/components/SectorComparison";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { slugify } from "@/lib/programmatic";
-import { headerSourceText, stockSources } from "@/lib/source-labels";
+import { headerSourceText, sourceName, statementsSourceText, stockSources } from "@/lib/source-labels";
 import { stockMeta } from "@/lib/stock-meta";
 import { isKapSummary } from "@/lib/home-feed";
-import { headerPriceStamp } from "@/lib/data-date";
+import { headerPriceDay, headerPriceStamp } from "@/lib/data-date";
+import { ReportError } from "@/components/ReportError";
+import { stockReport } from "@/lib/report-error";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
@@ -244,7 +246,8 @@ export default async function TickerPage({
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
   // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
   // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
-  const priceStamp = headerPriceStamp(livePrice !== null ? { price: livePrice, fetchedAt: tickerData?.updatedAt, priceDate: liveQuote?.price_date } : null, sd);
+  const bandQuote = livePrice !== null ? { price: livePrice, fetchedAt: tickerData?.updatedAt, priceDate: liveQuote?.price_date } : null;
+  const priceStamp = headerPriceStamp(bandQuote, sd);
   const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   const spark = sparkline(normPrices);
 
@@ -267,6 +270,20 @@ export default async function TickerPage({
         }))
       : [];
   const navHoldingMcap = stockRow?.market_cap ?? null;
+
+  // "Bu rakamda hata mı var?": yalnız sayfada gösterilen değerler, sayfadaki kaynak adı ve işlem günüyle (çekiliş zamanı verilmez).
+  const shownPrice = livePrice ?? headerPrice;
+  const sources = stockSources(stockRatios);
+  const report = stockReport({
+    price: shownPrice !== null ? `${shownPrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺` : null,
+    priceDay: headerPriceDay(bandQuote, sd),
+    marketCap: sd && sd.ratios.market_cap != null ? `${money(sd.ratios.market_cap)} TL` : null,
+    marketCapDay: sd?.priceDate ?? null,
+    range52: range52 ? `${range52.lo.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} – ${range52.hi.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺` : null,
+    range52Week: normPrices.at(-1)?.[0] ?? null,
+    priceSource: sourceName(sources.price),
+    tables: stockRatios ? { source: statementsSourceText(sources), period: stockRatios.as_of } : null,
+  });
 
   const tabs: TabDef[] = [
     {
@@ -546,6 +563,8 @@ export default async function TickerPage({
       <div className="mt-10">
         <Newsletter />
       </div>
+
+      <ReportError code={cleanTicker} url={`${SITE_URL}/hisse/${cleanTicker}`} figures={report.figures} page={report.page} />
     </div>
   );
 }
