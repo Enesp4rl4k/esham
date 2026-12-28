@@ -633,6 +633,25 @@ test("esas: yıllık esaslı hissede hiçbir hesap TTM etiketi basmaz, yıllık 
   assert.doesNotMatch(JSON.stringify([c, m, capitalReturns(d), cashQuality(d), debt(d)]), /TTM/);
 });
 
+test("esas: dağıtım oranı botun yayınladığı değer ve döneminden okunur; yayınlanan boş değer yeniden hesaplanmaz", () => {
+  const flow = { net_income: T, revenue: T, dividends_paid: Y };
+  const mk = (payout_ratio, annual_ratios) => dividends(basisStock({ basis: "TTM", period: "2026-09-30", flow_periods: flow, annual_ratios, ratios: { payout_ratio } }), null);
+  assert.deepEqual([mk(7.57, { payout_ratio: Y.period }).payoutRatio, mk(7.57, { payout_ratio: Y.period }).payoutTag], [7.57, "Yıllık · 2025"]);
+  assert.equal(mk(20, {}).payoutTag, "TTM");
+  const empty = dividends(basisStock({ basis: "TTM", period: "2026-09-30", flow_periods: { ...flow, dividends_paid: T }, annual_ratios: {}, ratios: { payout_ratio: null } }), null);
+  assert.equal(empty.payoutRatio, null);
+});
+
+test("esas: hisse geneli TTM iken mali yıldan gelen faiz karşılama ve nakit döngüsü yılıyla etiketlenir", () => {
+  const extra = { basis: "TTM", period: "2026-09-30", flow_periods: { net_income: T, revenue: T, interest_expense: Y }, ratios: { interest_coverage: 5.7, dso_days: 20, dio_days: 30, dpo_days: 10, cash_cycle_days: 40 } };
+  const mixed = basisStock({ ...extra, annual_ratios: { interest_coverage: Y.period, cash_cycle_days: Y.period } });
+  assert.ok(debt(mixed).tiles.some((t) => t.k === "Faiz karşılama (Yıllık · 2025)" && t.v === "5,7×"));
+  assert.equal(workingCapital(mixed).cycleTag, "Yıllık · 2025");
+  const ttm = basisStock({ ...extra, annual_ratios: {} });
+  assert.ok(debt(ttm).tiles.some((t) => t.k === "Faiz karşılama"));
+  assert.equal(workingCapital(ttm).cycleTag, null);
+});
+
 test("esas: farklı dönemlere dayanan kalemler oranlanmaz (dağıtım oranı, DuPont, nakit/kâr)", () => {
   const d = basisStock({ basis: "TTM", period: "2026-09-30", flow_periods: { net_income: T, revenue: T, cfo: Y, capex: Y, dividends_paid: Y }, annual_ratios: { fcf: Y.period } });
   assert.equal(dividends(d, null).payoutRatio, null);

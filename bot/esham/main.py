@@ -368,6 +368,17 @@ def _cmd_stocks(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def _cmd_stocks_recompute(args: argparse.Namespace) -> None:
+    from .jobs.publish_stocks import recompute_committed
+
+    r = recompute_committed(dry_run=args.dry_run)
+    head = "Deneme (hiçbir dosya yazılmadı): değişecek" if args.dry_run else "Yeniden hesaplandı: değişen"
+    print(f"{head} hisse dosyası {r['changed']} / {r['rows']}; universe.json {'değişir' if r['universe_changed'] else 'aynı'}; "
+          f"şüpheli {r['suspect']} (yeni {r['newly_suspect']}); eski işaretli {r['stale']}.")
+    if r["untouched"]:
+        print(f"Dokunulmayan (tablo dizisi/dosyası yok ya da evrende değil) {len(r['untouched'])}: {', '.join(r['untouched'])}")
+
+
 def _cmd_funds(args: argparse.Namespace) -> None:
     from .jobs.publish_funds import run_funds
 
@@ -611,6 +622,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Süre bütçesi (sn): bitince yeni hisseye başlanmaz, kalanlar eski satırlarıyla korunur "
                          "(--tickers yoksa varsayılan 420; 0 = sınırsız)")
     st.set_defaults(func=_cmd_stocks)
+
+    sr = sub.add_parser("stocks-recompute", help="AĞSIZ: kayıtlı hisse dosyalarındaki tablolardan TTM/oran/dönem alanlarını yeniden hesapla")
+    sr.add_argument("--dry-run", action="store_true", help="Hiçbir dosya yazma; yalnızca kaç dosyanın değişeceğini göster")
+    sr.set_defaults(func=_cmd_stocks_recompute)
 
     fd = sub.add_parser("funds", help="TEFAS fonları (web/public/data/funds + universe-funds.json) üret")
     fd.add_argument("--limit", type=int, default=200, help="Koşu başına en çok kaç fonun AYRINTISI yenilenir (en eskiden; fon başına 2 istek). "

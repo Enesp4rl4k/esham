@@ -8,7 +8,8 @@ Kurallar
 - Payda 0/None/negatif anlamsızsa oran ``None`` döner (UI "—" gösterir), asla 0 değil.
 - Akım kalemleri (gelir tablosu/nakit akışı) TTM = birbirini izleyen son 4 çeyreğin toplamı. TTM kurulamayan kalem yalnızca
   en son raporlanmış olması gereken mali yıldan alınır (``annual_cutoff``); daha eskisi None. Her akım kaleminin dayandığı
-  dönem ``_periods``'ta kayıtlıdır; girdileri farklı dönemlere dayanan oran None döner.
+  dönem ``_periods``'ta kayıtlıdır; girdileri farklı dönemlere dayanan oran, girdilerinin TAMAMI aynı mali yılın satırında
+  varsa o yıldan hesaplanır (yıllık etiketli), yoksa None döner (``fiscal_year_row``).
   Stok kalemleri (bilanço) son dönem sonu değeridir.
 - Finansal şirketlerde (banka/sigorta) FAVÖK, FD, stok vb. anlamsızdır;
   yalnızca ``FINANCIAL_RATIO_KEYS`` hesaplanır.
@@ -31,7 +32,7 @@ STOCK_KEYS = (
 )
 FINANCIAL_RATIO_KEYS = (
     "pe", "pb", "roe", "roa", "net_margin", "equity_to_assets",
-    "dividend_yield", "market_cap",
+    "dividend_yield", "market_cap", "payout_ratio",
 )
 
 
@@ -117,7 +118,8 @@ def latest(periods: list[Period], key: str) -> float | None:
 def build_ttm_snapshot(quarters: list[Period], annual: list[Period], today: date | None = None) -> dict[str, Any]:
     """TTM akım kalemleri + son bilanço. TTM kurulamayan kalem son raporlanmış mali yıla düşer; daha eskiye düşmez.
 
-    ``_periods``: kalem → {"basis": "TTM" | "yillik", "period": dönem sonu}; değeri olmayan kalem yoktur."""
+    ``_periods``: kalem → {"basis": "TTM" | "yillik", "period": dönem sonu}; değeri olmayan kalem yoktur.
+    ``_fiscal_years``: kullanılabilir (``annual_cutoff``) yıllık satırlar; karışık dönemli oranın aynı yıldan kurulması için."""
     snap: dict[str, Any] = {}
     periods: dict[str, dict[str, str]] = {}
     cutoff = annual_cutoff(annual, today or date.today())
@@ -141,6 +143,7 @@ def build_ttm_snapshot(quarters: list[Period], annual: list[Period], today: date
         snap["_ebitda_approx"] = 1.0
         periods["ebitda"] = periods["ebit"]
     snap["_periods"] = periods
+    snap["_fiscal_years"] = recent
     snap["_basis"], snap["_period"] = headline_basis(periods)
     return snap
 
@@ -165,6 +168,7 @@ RATIO_FLOWS: dict[str, tuple[str, ...]] = {
     "gross_margin": ("gross_profit", "revenue"), "ebit_margin": ("ebit", "revenue"), "ebitda_margin": ("ebitda", "revenue"),
     "roic": ("ebit",), "interest_coverage": ("ebit", "interest_expense"), "fcf": ("cfo", "capex"), "fcf_yield": ("cfo", "capex"),
     "asset_turnover": ("revenue",), "dso_days": ("revenue",),
+    "payout_ratio": ("dividends_paid", "net_income"),
 }
 
 
@@ -174,20 +178,45 @@ def ratio_flows(snap: dict[str, Any]) -> dict[str, tuple[str, ...]]:
     return {**RATIO_FLOWS, "dio_days": cogs, "dpo_days": cogs, "cash_cycle_days": ("revenue", *cogs)}
 
 
-def drop_mixed_periods(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, float | None]:
-    """Girdileri farklı 12 aylık dönemlere dayanan oranı None yapar (dönem kaydı olmayan snap'te dokunmaz)."""
+def mixed_ratios(snap: dict[str, Any]) -> set[str]:
+    """Girdileri farklı 12 aylık dönemlere dayanan oranlar (dönem kaydı olmayan snap'te boş)."""
     periods = snap.get("_periods") or {}
-    flows = ratio_flows(snap)
-    return {k: None if len({periods[f]["period"] for f in flows.get(k, ()) if f in periods}) > 1 else v for k, v in ratios.items()}
+    return {k for k, flows in ratio_flows(snap).items() if len({periods[f]["period"] for f in flows if f in periods}) > 1}
+
+
+def fiscal_snapshot(snap: dict[str, Any], row: Period) -> dict[str, Any]:
+    """Akım kalemlerinin HEPSİ ``row`` mali yılından, bilanço kalemleri snap'ten (yıllık F/K ve ROE ile aynı kural: son bilanço/fiyat)."""
+    out = {**{k: snap.get(k) for k in STOCK_KEYS}, **{k: _num(row.get(k)) for k in FLOW_KEYS}}
+    if out["ebitda"] is None and snap.get("_ebitda_approx"):
+        out["ebitda"] = out["ebit"]  # snap'teki FAVÖK yaklaşımıyla aynı; kalite bayrağı zaten yazılıyor
+    return out
+
+
+def fiscal_year_row(snap: dict[str, Any], key: str) -> Period | None:
+    """``key`` oranının bütün akım girdilerini içeren en yeni kullanılabilir mali yıl satırı; yoksa None (girdiler yıllar arasında karıştırılmaz)."""
+    for row in reversed(snap.get("_fiscal_years") or []):
+        fy = fiscal_snapshot(snap, row)
+        if all(fy.get(f) is not None for f in ratio_flows(fy)[key]):
+            return row
+    return None
 
 
 def annual_ratios(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, str]:
-    """Değeri olan ve yıllık tabloya dayanan oranlar → mali yıl sonu. Burada olmayan akım oranı gerçek TTM'dir."""
+    """Değeri olan ve yıllık tabloya dayanan oranlar → mali yıl sonu. Burada olmayan akım oranı gerçek TTM'dir.
+    Karışık dönemli oranın değeri varsa ``fiscal_year_row``'dan hesaplanmıştır."""
     periods = snap.get("_periods") or {}
+    mixed = mixed_ratios(snap)
     out: dict[str, str] = {}
     for k, flows in ratio_flows(snap).items():
+        if ratios.get(k) is None:
+            continue
+        if k in mixed:
+            row = fiscal_year_row(snap, k)
+            if row is not None:
+                out[k] = row["date"]
+            continue
         used = [periods[f] for f in flows if f in periods]
-        if ratios.get(k) is not None and any(p["basis"] == "yillik" for p in used):
+        if any(p["basis"] == "yillik" for p in used):
             out[k] = used[0]["period"]
     return out
 
@@ -200,8 +229,27 @@ def compute_ratios(
     dividend_per_share_ttm: float | None = None,
     financial: bool = False,
 ) -> dict[str, float | None]:
-    """TTM anlık görüntüsünden oran seti. Tutarlar TL, oranlar x veya %."""
-    s = snap
+    """TTM anlık görüntüsünden oran seti. Tutarlar TL, oranlar x veya %.
+
+    Girdileri farklı dönemlere dayanan oran TTM kalemlerinden HESAPLANMAZ: bütün girdileri aynı mali yılda varsa o yıldan
+    kurulur (``annual_ratios``'ta yılıyla yer alır), yoksa None."""
+    kw: dict[str, Any] = {"price": price, "market_cap": market_cap, "dividend_per_share_ttm": dividend_per_share_ttm, "financial": financial}
+    out = _raw_ratios(snap, **kw)
+    for k in mixed_ratios(snap) & out.keys():
+        row = fiscal_year_row(snap, k)
+        out[k] = None if row is None else _raw_ratios(fiscal_snapshot(snap, row), **kw)[k]
+    return out
+
+
+def _raw_ratios(
+    s: dict[str, Any],
+    *,
+    price: float | None,
+    market_cap: float | None,
+    dividend_per_share_ttm: float | None,
+    financial: bool,
+) -> dict[str, float | None]:
+    """Verilen kalemlerden oran seti; dönem uyumunu denetlemez (bkz. ``compute_ratios``)."""
     mcap = _num(market_cap)
     if mcap is None and price and s.get("shares"):
         mcap = price * s["shares"]  # type: ignore[operator]
@@ -220,9 +268,10 @@ def compute_ratios(
         "net_margin": pct(s.get("net_income"), s.get("revenue")),
         "equity_to_assets": pct(s.get("equity"), s.get("total_assets")),
         "dividend_yield": pct(dividend_per_share_ttm, price) if price else None,
+        "payout_ratio": _payout(s),
     }
     if financial:
-        return drop_mixed_periods(s, {k: out.get(k) for k in FINANCIAL_RATIO_KEYS})
+        return {k: out.get(k) for k in FINANCIAL_RATIO_KEYS}
 
     ebitda = s.get("ebitda")
     out.update({
@@ -255,12 +304,18 @@ def compute_ratios(
         out["cash_cycle_days"] = out["dso_days"] + out["dio_days"] - out["dpo_days"]  # type: ignore[operator]
     else:
         out["cash_cycle_days"] = None
-    return drop_mixed_periods(s, out)
+    return out
 
 
 def _days(balance: float | None, flow: float | None) -> float | None:
     r = div(balance, flow, positive_denominator=True)
     return None if r is None else r * 365
+
+
+def _payout(s: dict[str, Any]) -> float | None:
+    """|Ödenen temettü| ÷ net kâr (%). Zararda tanımsız; temettü kalemi boşsa None (boş ≠ 0)."""
+    paid, ni = s.get("dividends_paid"), s.get("net_income")
+    return None if paid is None or ni is None or ni <= 0 else pct(abs(paid), ni)
 
 
 def _fcf(s: dict[str, float | None]) -> float | None:

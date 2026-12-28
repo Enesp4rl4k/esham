@@ -608,8 +608,9 @@ export function debt(d: StockData): DebtSection {
     { k: "Net borç", v: nd !== null ? ndText(nd) : "veri yok", cap: "ratios.net_debt (toplam borç − nakit)", tip: nd !== null ? (full(nd, cur) as string) : "" },
   ];
   const ic = R.interest_coverage ?? null, de = R.debt_to_equity ?? null, cr = R.current_ratio ?? null, qr = R.quick_ratio ?? null;
+  const icTag = ic !== null ? ratioTag(d, "interest_coverage") : null; // hisse geneli TTM iken oran mali yıldan gelebilir
   tiles.push(
-    { k: "Faiz karşılama", v: ic !== null ? `${ratio(ic)}×` : "veri yok", cap: ic !== null ? "FAVÖK/faiz yerine FVÖK ÷ faiz gideri" : "FVÖK veya faiz gideri yok", tip: "" },
+    { k: icTag !== null && icTag !== stockTag(d) ? withTag("Faiz karşılama", icTag) : "Faiz karşılama", v: ic !== null ? `${ratio(ic)}×` : "veri yok", cap: ic !== null ? "FAVÖK/faiz yerine FVÖK ÷ faiz gideri" : "FVÖK veya faiz gideri yok", tip: "" },
     { k: "Borç / özkaynak", v: de !== null ? (ratio(de) as string) : "veri yok", cap: "toplam borç ÷ özkaynak", tip: "" },
     { k: "Cari oran", v: cr !== null ? (ratio(cr) as string) : "veri yok", cap: "dönen varlıklar ÷ kısa vadeli yükümlülük", tip: "" },
     { k: "Likidite oranı", v: qr !== null ? (ratio(qr) as string) : "veri yok", cap: "(dönen varlık − stok) ÷ kısa vadeli yük.", tip: "" },
@@ -669,7 +670,7 @@ export function cashQuality(d: StockData): CashQuality {
 
 // ------------------------------------------------------------------ 10. işletme sermayesi
 export interface WorkingCapitalRow { code: string; name: string; days: Num; cls: "c1" | "c2" | "c3"; formula: string; frac: number }
-export interface WorkingCapital { rows: WorkingCapitalRow[]; cycle: Num; missingCount: number; tag: string | null }
+export interface WorkingCapital { rows: WorkingCapitalRow[]; cycle: Num; /** Döngünün esası satırlarınkinden farklıysa "Yıllık · 2025" */ cycleTag: string | null; missingCount: number; tag: string | null }
 export function workingCapital(d: StockData): WorkingCapital {
   const R = d.ratios;
   const defs: [string, string, Num, "c1" | "c2" | "c3", string][] = [
@@ -685,6 +686,7 @@ export function workingCapital(d: StockData): WorkingCapital {
   return {
     rows: defs.map(([code, name, days, cls, formula]) => ({ code, name: nameOf(code, name), days, cls, formula, frac: days !== null ? days / mx : 0 })),
     cycle,
+    cycleTag: cycle !== null && ratioTag(d, "cash_cycle_days") !== tag ? ratioTag(d, "cash_cycle_days") : null,
     missingCount: defs.filter((x) => x[2] === null).length,
     tag,
   };
@@ -715,12 +717,14 @@ export function dividends(d: StockData, doc: DividendDoc | null | undefined): Di
     const abs = absDiv[i];
     return { label: String(a.date).slice(0, 4), v: abs, lines: dpc.lines[i], valueText: abs !== null ? (full(abs, cur) as string) : undefined, tip: `Ödenen temettü ${String(a.date).slice(0, 4)} (nakit akış tablosu): ${abs !== null ? full(abs, cur) : "veri yok"}` };
   });
-  const dpd = d.ttm.dividends_paid ?? null, ni = d.ttm.net_income ?? null;
+  // Oran ve dönemi botta hesaplanır (`payout_ratio`); alanı olmayan eski dosyada TTM kalemlerinden, dönemler aynıysa.
+  const published = "payout_ratio" in d.ratios;
+  const dpd = d.ttm.dividends_paid ?? null, ni = d.ttm.net_income ?? null, mixed = mixedPeriods(d, "dividends_paid", "net_income");
   return {
     hasKap,
     bars: hasKap && hasValues(items) ? items : null,
-    payoutTag: mixedPeriods(d, "dividends_paid", "net_income") ? stockTag(d) : flowTag(d, "dividends_paid", "net_income"),
-    payoutRatio: dpd !== null && ni !== null && ni > 0 && !mixedPeriods(d, "dividends_paid", "net_income") ? (Math.abs(dpd) / ni) * 100 : null,
+    payoutTag: published ? ratioTag(d, "payout_ratio") : mixed ? stockTag(d) : flowTag(d, "dividends_paid", "net_income"),
+    payoutRatio: published ? d.ratios.payout_ratio : dpd !== null && ni !== null && ni > 0 && !mixed ? (Math.abs(dpd) / ni) * 100 : null,
     latest: mine[mine.length - 1] ?? null,
     noDividend: nd[nd.length - 1] ?? null,
   };
