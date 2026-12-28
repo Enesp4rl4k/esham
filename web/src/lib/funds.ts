@@ -155,7 +155,7 @@ const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFra
 export const fmtPct = (v: number | null | undefined): string =>
   v === null || v === undefined ? "—" : `${v < 0 ? "−" : ""}%${nf.format(Math.abs(v))}`;
 export const fmtSigned = (v: number | null | undefined): string =>
-  v === null || v === undefined ? "—" : `${v >= 0 ? "▲" : "▼"} %${nf.format(Math.abs(v))}`;
+  v === null || v === undefined ? "—" : `${v > 0 ? "▲ " : v < 0 ? "▼ " : ""}%${nf.format(Math.abs(v))}`; // 0 ne artış ne düşüş: ok yok
 export function fmtMoney(v: number | null | undefined): string {
   if (v === null || v === undefined) return "—";
   if (v >= 1e9) return `${nf.format(v / 1e9)} Mr ₺`;

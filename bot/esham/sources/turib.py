@@ -58,7 +58,7 @@ class TuribIndexValue:
     change_pct: float
     high: float
     low: float
-    volume: float
+    volume: float               # İşlem hacmi (kg)
     date: str
 
 

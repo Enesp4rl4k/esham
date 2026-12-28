@@ -296,3 +296,24 @@ def test_budget_shortfall_is_a_visible_workflow_warning(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "::warning title=Fon ayrıntı yenilemesi eksik kaldı::" in out
     assert len(P.last_report.refreshed) == 0
+
+
+def test_no_data_zeros_reach_neither_rows_nor_ranks_nor_medians(tmp_path):
+    """TEFAS veri yokken 0 döndürür (büyüklük de 0): satırda None, sırada ve medyanda yok; gerçek 0 kalır."""
+    zero = {k: 0 for k in ("getiri6a", "getiriyb", "getiri1y")}
+
+    class Zeros(FakeTefas):
+        def post(self, method, body, retries=3):
+            rows = super().post(method, body, retries)
+            if method == "fonGetiriBazliBilgiGetir" and body["fonTipi"] == "YAT":
+                rows[0] = {**rows[0], "getiri1a": None, "getiri3a": None, **zero}  # F000: büyüklüğü 0 → veri yok
+                rows[5] = {**rows[5], "getiri1a": 0, "getiri3a": 0, **zero}  # F005: büyüklüğü var → gerçek 0
+            return rows
+
+    run(tmp_path, Zeros())
+    rows = rows_by_code(tmp_path)
+    f0, f5 = rows["F000"], rows["F005"]
+    assert all(f0[k] is None for k in ("r1m", "r3m", "r6m", "ytd", "r1y", "rank", "rank_of"))
+    assert f5["r1y"] == 0 and f5["r1m"] == 0 and f5["rank"] == 12 and f5["rank_of"] == 12
+    # F001..F011, F005 = 0 (DEAD kapalı: medyana girmez); F000'ın sıfırı sayılsaydı 5.0 çıkardı
+    assert universe(tmp_path)["category_median_1y"]["Hisse Senedi"] == 6.0

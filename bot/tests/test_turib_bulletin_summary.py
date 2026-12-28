@@ -98,3 +98,22 @@ def test_snapshot_text_labels_a_partial_total(monkeypatch):
                         lambda self, name: _product("2026-01-08") if name == "MISIR" else None)
     assert "İşlem Hacmi (1/4 ürün):" in TuribSource().snapshot().summary_text
 
+
+# ------------------------------------------------------------------ endeks hacminin birimi (gerçek rakamlar, 25 Ara 2026)
+def _wheat(name: str, kg: float) -> TuribProductPrice:
+    return TuribProductPrice(name, 18.0, 18.0, 0.0, kg, kg * 18.0, 18.0, 18.0, "2026-01-08")
+
+
+def test_wheat_index_volume_is_kilograms_and_agrees_with_the_bulletin_total(run):
+    idx = TuribIndexValue("TRBBGD", "TÜRİB Buğday Endeksi", 8344.08, -0.13, 8357.28, 8344.08, 80959458.5, "2026-01-08")
+    out = run([_wheat("BUĞDAY EKMEKLİK", 79076938.5), _wheat("BUĞDAY MAKARNALIK", 1882520.0)], None, indices=[idx])
+    row = out["indices"][0]
+    assert row["volumeStr"] == "80.959,5 Ton" == out["bulletinSummary"]["totalVolumeTonStr"]
+    assert row["volumeTon"] == 80959.5 and row["volumeKg"] == 80959458.5
+
+
+def test_carried_index_from_an_old_file_is_converted_once(run):
+    old = {"code": "TRBBGD", "asOf": "2026-01-07", "volumeTon": 80959458.5, "volumeStr": "80.959.458,5 Ton"}
+    first = run([], {"date": "2026-01-07", "indices": [old]})
+    assert first["indices"][0]["volumeStr"] == "80.959,5 Ton" and first["indices"][0]["stale"] is True
+    assert run([], first)["indices"][0]["volumeStr"] == "80.959,5 Ton"  # ikinci taşımada yeniden bölünmez
