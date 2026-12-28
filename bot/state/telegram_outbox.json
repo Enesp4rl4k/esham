@@ -3103,7 +3103,7 @@
     },
     {
       "key": "rapor:ethereum-onceki-gunluk-kapanisa-utc-gore-2-43-1-539-2026-12-28",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "ethereum-onceki-gunluk-kapanisa-utc-gore-2-43-1-539-2026-12-28",
       "kap_index": "",
@@ -3117,18 +3117,19 @@
       "image_card": "web/public/cards/ethereum-onceki-gunluk-kapanisa-utc-gore-2-43-1-539-2026-12-28.png",
       "created_at": 1798473457.785334,
       "created_run": "52331020648-1",
-      "claim_run": "",
+      "claim_run": "52331020648-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798473701.5222526,
+      "deployed_sha": "24af3d6cfd47896456dddcef77fc6504f2604e1f",
+      "claimed_at": 1798473701.524669
     },
     {
       "key": "rapor:altin-comex-vadeli-onceki-kapanisa-gore-1-13-3-605-2026-12-28",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "altin-comex-vadeli-onceki-kapanisa-gore-1-13-3-605-2026-12-28",
       "kap_index": "",
@@ -3142,18 +3143,19 @@
       "image_card": "web/public/cards/altin-comex-vadeli-onceki-kapanisa-gore-1-13-3-605-2026-12-28.png",
       "created_at": 1798473459.135975,
       "created_run": "52331020648-1",
-      "claim_run": "",
+      "claim_run": "52331020648-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798473701.5222535,
+      "deployed_sha": "24af3d6cfd47896456dddcef77fc6504f2604e1f",
+      "claimed_at": 1798473701.524669
     },
     {
       "key": "rapor:borsa-gunu-dususle-tamamladi-2026-12-28",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "borsa-gunu-dususle-tamamladi-2026-12-28",
       "kap_index": "",
@@ -3167,18 +3169,19 @@
       "image_card": "web/public/cards/borsa-gunu-dususle-tamamladi-2026-12-28.png",
       "created_at": 1798473462.099242,
       "created_run": "52331020648-1",
-      "claim_run": "",
+      "claim_run": "52331020648-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798473701.522254,
+      "deployed_sha": "24af3d6cfd47896456dddcef77fc6504f2604e1f",
+      "claimed_at": 1798473701.524669
     },
     {
       "key": "rapor:trump-cumhuriyetcileri-cip-ihracat-tasarisinin-tayvan-a-saldiriyi-kacinilmaz-hale-getirecegi-konusunda-uyardi-2026-12-28",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "trump-cumhuriyetcileri-cip-ihracat-tasarisinin-tayvan-a-saldiriyi-kacinilmaz-hale-getirecegi-konusunda-uyardi-2026-12-28",
       "kap_index": "",
@@ -3192,18 +3195,19 @@
       "image_card": "web/public/cards/trump-cumhuriyetcileri-cip-ihracat-tasarisinin-tayvan-a-saldiriyi-kacinilmaz-hale-getirecegi-konusunda-uyardi-2026-12-28.png",
       "created_at": 1798473463.8054714,
       "created_run": "52331020648-1",
-      "claim_run": "",
+      "claim_run": "52331020648-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798473701.5222542,
+      "deployed_sha": "24af3d6cfd47896456dddcef77fc6504f2604e1f",
+      "claimed_at": 1798473701.524669
     },
     {
       "key": "kap:1718258",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "vbt-yazilim-a-s-yeni-is-iliskisi-hakkinda-1718258-2026-12-28",
       "kap_index": "1718258",
@@ -3218,14 +3222,15 @@
       "image_card": "web/public/cards/vbt-yazilim-a-s-yeni-is-iliskisi-hakkinda-1718258-2026-12-28.png",
       "created_at": 1798473465.566235,
       "created_run": "52331020648-1",
-      "claim_run": "",
+      "claim_run": "52331020648-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798473701.5222547,
+      "deployed_sha": "24af3d6cfd47896456dddcef77fc6504f2604e1f",
+      "claimed_at": 1798473701.524669
     }
   ]
 }
