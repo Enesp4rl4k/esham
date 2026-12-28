@@ -12,7 +12,7 @@ from typing import Any
 from ..config import get_logger
 from ..formatting import tr_number as _tr_number
 from ..sources.bist import BistSource
-from ..sources.turib import TuribSource, TuribSnapshot, TuribProductPrice
+from ..sources.turib import TuribSource, TuribSnapshot, TuribProductPrice, change_text
 
 log = get_logger(__name__)
 
@@ -60,8 +60,9 @@ class AgriCompanyImpact:
     stock_change: str
     commodity: str
     commodity_price: float
-    commodity_change: float
-    margin_pressure: str  # yalnız veri tanımı: "Girdi fiyatı yükseldi" | "Girdi fiyatı düştü" | "Girdi fiyatı yatay"
+    commodity_change: float | None  # önceki işlem fiyatı yoksa None
+    # yalnız veri tanımı: "Girdi fiyatı yükseldi" | "Girdi fiyatı düştü" | "Girdi fiyatı yatay" | "Veri yok"
+    margin_pressure: str
     commentary: str
 
 
@@ -92,7 +93,7 @@ class AgriBistAnalyzer:
 
         # TÜRİB Hububat Endeksi
         hububat_val = _tr_number(turib_snap.hububat_index.price) if turib_snap.hububat_index else "—"
-        hububat_chg = f"{'+' if turib_snap.hububat_index.change_pct >= 0 else ''}{_tr_number(turib_snap.hububat_index.change_pct)}%" if turib_snap.hububat_index else "—"
+        hububat_chg = change_text(turib_snap.hububat_index.change_pct) if turib_snap.hububat_index else "—"
 
         # TÜRİB ürün fiyat haritası
         prod_map: dict[str, TuribProductPrice] = {p.product: p for p in turib_snap.products}
@@ -120,7 +121,9 @@ class AgriBistAnalyzer:
             pressure = "Girdi fiyatı yatay"
             commentary = ""
 
-            if comm_chg > 3.0:
+            if comm_chg is None:
+                commentary = f"TÜRİB {comm_name} için önceki işlem fiyatı yok; değişim hesaplanamadı ({comm_price} TL/kg)."
+            elif comm_chg > 3.0:
                 if meta["impact_type"] == "feed_cost":
                     pressure = "Girdi fiyatı yükseldi"
                     commentary = f"TÜRİB {comm_name} fiyatı %{_tr_number(comm_chg)} arttı ({ticker} için girdi kalemi)."
@@ -133,7 +136,8 @@ class AgriBistAnalyzer:
             else:
                 commentary = f"TÜRİB {comm_name} fiyatı %{_tr_number(comm_chg)} değişti ({comm_price} TL/kg)."
             # Etiket yalnız fiyat yönünü tanımlar (marj/kâr yorumu yok).
-            pressure = ("Girdi fiyatı yükseldi" if comm_chg > 0
+            pressure = ("Veri yok" if comm_chg is None
+                        else "Girdi fiyatı yükseldi" if comm_chg > 0
                         else "Girdi fiyatı düştü" if comm_chg < 0 else "Girdi fiyatı yatay")
 
             company_impacts.append(
@@ -153,8 +157,9 @@ class AgriBistAnalyzer:
         # Makro çıkarım
         macro_takeaway = (
             (f"BIST Gıda Endeksi (XGIDA) {xgida.change} hareket ederken, " if xgida else "BIST Gıda Endeksi verisi alınamadı; ")
-            + (f"TÜRİB Hububat Endeksi {hububat_chg} seviyesinde." if turib_snap.hububat_index
-               else "TÜRİB Hububat Endeksi verisi alınamadı.")
+            + ("TÜRİB Hububat Endeksi verisi alınamadı." if not turib_snap.hububat_index
+               else f"TÜRİB Hububat Endeksi {hububat_chg} seviyesinde." if turib_snap.hububat_index.change_pct is not None
+               else "TÜRİB Hububat Endeksi değişimi bilinmiyor.")
         )
 
         return AgriBistCorrelationReport(

@@ -577,7 +577,7 @@ def agri_bist_korelasyon() -> dict[str, Any]:
                 "hisse_degisimi": c.stock_change,
                 "bagli_emtia": c.commodity,
                 "emtia_fiyati_tl_kg": c.commodity_price,
-                "emtia_gunluk_degisimi": f"%{c.commodity_change}",
+                "emtia_gunluk_degisimi": f"%{c.commodity_change}" if c.commodity_change is not None else None,
                 "marj_baskisi": c.margin_pressure,
                 "yorum": c.commentary,
             }

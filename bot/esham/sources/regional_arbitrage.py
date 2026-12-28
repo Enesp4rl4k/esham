@@ -113,7 +113,9 @@ class RegionalArbitrageScanner:
                 m_str = cols[9]
                 miktar_val = float(m_str.replace(".", "").replace(",", "."))
                 h_str = cols[10]
-                hacim_val = float(h_str.replace(".", "").replace(",", ".")) if h_str else (fiyat_val * miktar_val)
+                hacim_val = float(h_str.replace(".", "").replace(",", ".")) if h_str else 0.0
+                if hacim_val <= 0:  # hacim yazılmamış: 0 TL sayılırsa depo ortalaması sahte biçimde ucuzlar
+                    hacim_val = fiyat_val * miktar_val
                 lidas = cols[11] if len(cols) > 11 and cols[11] else "Genel LİDAŞ"
                 il = cols[12] if len(cols) > 12 and cols[12] else "Merkez"
             except (ValueError, IndexError):

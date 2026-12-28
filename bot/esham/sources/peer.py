@@ -20,6 +20,7 @@ import requests
 
 from ..config import default_headers, get_logger, sample_data_allowed, settings
 from ..formatting import tr_money, tr_number, tr_pct
+from .bars import traded_in_chart
 from .sector import SECTORS
 
 log = get_logger(__name__)
@@ -242,14 +243,16 @@ class PeerSource:
                 CHART_URL.format(symbol=symbol), timeout=settings.http_timeout
             )
             resp.raise_for_status()
-            meta = resp.json()["chart"]["result"][0]["meta"]
+            result = resp.json()["chart"]["result"][0]
+            meta = result["meta"]
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
             log.debug("Chart verisi alınamadı (%s): %s", symbol, exc)
             return None, None
         price = meta.get("regularMarketPrice")
         prev = meta.get("chartPreviousClose") or meta.get("previousClose")
         change = None
-        if price and prev:
+        # Seans olmayan günde fiyat zaten önceki kapanıştır: kendisiyle kıyaslanıp %0,00 yazılmaz.
+        if price and prev and traded_in_chart(result, meta.get("regularMarketTime")):
             change = (price - prev) / prev * 100
         return (float(price) if price is not None else None), change
 

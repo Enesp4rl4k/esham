@@ -22,6 +22,7 @@ from ..formatting import from_epoch, is_number, tr_bp, tr_datetime, tr_pct
 from ..formatting import tr_number as _tr_number
 from ..freshness import market_as_of_status
 from ..http import retry_get
+from .bars import traded_in_chart
 
 log = get_logger(__name__)
 
@@ -41,17 +42,6 @@ MACRO_TICKERS: list[tuple[str, str, str, int]] = [
     ("BZ=F",    "BRENT",    "$",   1),  # Brent ham petrol
 ]
 _DECIMALS = {label: dec for _, label, _, dec in MACRO_TICKERS}
-
-
-def _traded_in_chart(result: dict, price_ts: object) -> bool:
-    """Son fiyat, yanıttaki grafik gününde mi oluştu.
-
-    ``chartPreviousClose`` grafik gününden ÖNCEKİ kapanıştır. Tatilde o günün barı yoktur (ya da hepsi boştur) ve
-    ``regularMarketPrice`` zaten o önceki kapanıştır: fark kendisiyle kıyastan 0 çıkar, günlük değişim değildir.
-    """
-    closes = ((result.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
-    traded = [t for t, c in zip(result.get("timestamp") or [], closes) if is_number(c)]
-    return bool(traded) and (not is_number(price_ts) or price_ts >= traded[0])
 
 
 @dataclass
@@ -215,7 +205,7 @@ class GlobalMacroSource:
                 log.debug("Sembol %s için önceki kapanış yok; atlanıyor.", symbol)
                 return None
             as_of_ts = meta.get("regularMarketTime")
-            change_pct = (price - prev) / prev * 100 if _traded_in_chart(result, as_of_ts) else None
+            change_pct = (price - prev) / prev * 100 if traded_in_chart(result, as_of_ts) else None
             return MacroTicker(
                 label=label,
                 price=float(price),

@@ -19,7 +19,7 @@ from datetime import datetime
 
 from .analysis import analyze_company_report, analyze_ipo_document
 from .config import configure_logging, get_logger
-from .formatting import TR_TZ
+from .formatting import TR_TZ, tr_number, tr_pct
 from .jobs.publish_fear_greed import run_fear_greed_report
 from .jobs.publish_heatmap import run_heatmap
 from .news_stream import NewsStream
@@ -101,7 +101,7 @@ def _cmd_analyze_company(args: argparse.Namespace) -> None:
 
 
 def _cmd_turib(args: argparse.Namespace) -> None:
-    from .sources.turib import TuribSource
+    from .sources.turib import TuribSource, change_text
     src = TuribSource()
     snap = src.snapshot()
     print("\n=== TÜRİB ELÜS Tarımsal Emtia Piyasası ===")
@@ -109,13 +109,11 @@ def _cmd_turib(args: argparse.Namespace) -> None:
     if snap.indices:
         print("\n--- TÜRİB Endeksleri ---")
         for idx in snap.indices:
-            sign = "+" if idx.change_pct >= 0 else ""
-            print(f"  {idx.name} ({idx.code}): {idx.price} ({sign}{idx.change_pct}%) [Hacim: {idx.volume:,.0f}]")
+            print(f"  {idx.name} ({idx.code}): {idx.price} ({change_text(idx.change_pct)}) [Hacim: {idx.volume:,.0f}]")
     if snap.products:
         print("\n--- Emtia Fiyatları (TL/kg) ---")
         for p in snap.products:
-            sign = "+" if p.change_pct >= 0 else ""
-            print(f"  {p.product}: Ort {p.avg_price_tl_kg:.2f} TL/kg (Son: {p.price_tl_kg:.2f}, {sign}{p.change_pct}%) | Hacim: {p.volume_kg/1000.0:,.1f} Ton")
+            print(f"  {p.product}: Ort {p.avg_price_tl_kg:.2f} TL/kg (Son: {p.price_tl_kg:.2f}, {change_text(p.change_pct)}) | Hacim: {p.volume_kg/1000.0:,.1f} Ton")
 
 
 def _cmd_agri_bist(args: argparse.Namespace) -> None:
@@ -128,7 +126,7 @@ def _cmd_agri_bist(args: argparse.Namespace) -> None:
     print("\n--- Şirket Bazlı Girdi Emtia Fiyatları ---")
     for c in rep.company_impacts:
         print(f"  [{c.ticker}] {c.company_name}: Hisse {c.stock_price} ({c.stock_change})")
-        print(f"    -> Girdi: {c.commodity} ({c.commodity_price} TL/kg, %{c.commodity_change}) | Marj: {c.margin_pressure}")
+        print(f"    -> Girdi: {c.commodity} ({c.commodity_price} TL/kg, {tr_pct(c.commodity_change)}) | Marj: {c.margin_pressure}")
         print(f"    -> Not: {c.commentary}")
     print(f"\nÖzet: {rep.macro_takeaway}")
 
@@ -235,10 +233,10 @@ def _cmd_viop(args: argparse.Namespace) -> None:
             prior = comparable_prior(snap, state.get_margin_prev_pct(), state.get_margin_prev_date())
         stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
         print(f"  Veri tarihi: {snap.data_date or 'bilinmiyor'}")
-        print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
+        print(f"  Teminatlı hesap: {tr_number(snap.margined_account_count, 0)}")
         print(f"  Margin-call toplam: {snap.margin_call_pretty()}")
         print(f"  Gereken teminat: {snap.required_pretty()}")
-        print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
+        print(f"  Margin-call/Gereken: {tr_pct(snap.margin_call_to_required_pct, 3, signed=False)}")
         print(f"  Stres: [{stress.level}] {stress.note}")
         if blocked := margin_block_reason(snap, datetime.now(TR_TZ)):
             print(f"  UYARI: güncel sayılmaz, yayınlanmaz ({blocked})")
