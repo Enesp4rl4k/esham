@@ -1,31 +1,115 @@
 {
-  "updated_at": "2026-12-24T23:36:43+03:00",
+  "updated_at": "2026-12-28T17:44:49+03:00",
   "events": [
     {
-      "time": "14:30",
-      "country": "Türkiye",
-      "event": "Net Foreign Exchange Reserves",
+      "time": "16:30",
+      "country": "ABD",
+      "event": "Retail Inventories Ex Autos MoM Adv",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "18:00",
+      "time": "16:30",
       "country": "ABD",
-      "event": "4-Week Bill Auction Allotted at High",
+      "event": "Wholesale Inventories MoM Adv",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "18:00",
+      "time": "16:30",
       "country": "ABD",
-      "event": "4-Week Bill Auction Bid-to-Cover",
+      "event": "Goods Trade Balance Adv",
+      "importance": "Orta",
+      "forecast": "-147,2"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "Dallas Fed Manufacturing Index",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "18:00",
+      "time": "19:30",
       "country": "ABD",
-      "event": "4-Week Bill Auction Total Accepted",
+      "event": "3-Month Bill Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "6-Month Bill Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "6-Month Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "19:30",
+      "country": "ABD",
+      "event": "6-Month Bill Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "2-Year Note Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "2-Year Note Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "2-Year Note Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "5-Year Note Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "5-Year Note Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "5-Year Note Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }

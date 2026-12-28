@@ -1,188 +1,199 @@
 {
-  "updatedAt": "2026-12-25T23:30:54+03:00",
+  "updatedAt": "2026-12-28T17:44:49+03:00",
   "tickers": [
     {
       "label": "XU100",
-      "value": "11.073,51",
-      "change": "-%0,19",
-      "up": false
+      "value": "11.057,07",
+      "change": "-%0,15",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "S&P 500",
-      "value": "7.430,93",
-      "change": "+%0,71",
-      "up": true
+      "value": "7.381,26",
+      "change": "-%0,67",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "NASDAQ",
-      "value": "25.187,15",
-      "change": "+%0,63",
-      "up": true
+      "value": "24.894,75",
+      "change": "-%1,16",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "DAX",
-      "value": "26.305,62",
-      "change": "+%1,41",
-      "up": true
+      "value": "26.381,22",
+      "change": "+%0,29",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
       "label": "ŞANGHAY",
-      "value": "3.557,74",
-      "change": "-%0,58",
-      "up": false
+      "value": "3.553,67",
+      "change": "-%0,11",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "ABD 10Y",
-      "value": "%5,03",
-      "change": "%0,00",
-      "up": true
+      "value": "%5,02",
+      "change": "-%0,14",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "EUR/USD",
-      "value": "1,072",
-      "change": "+%0,15",
-      "up": true
+      "value": "1,068",
+      "change": "-%0,23",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "USD/TRY",
-      "value": "₺51,61",
-      "change": "%0,00",
-      "up": true
+      "value": "₺51,65",
+      "change": "+%0,08",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
       "label": "ALTIN",
-      "value": "$3.647",
-      "change": "%0,00",
-      "up": true
+      "value": "$3.600",
+      "change": "-%1,29",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "VIX",
-      "value": "14,82",
-      "change": "%0,00",
-      "up": true
+      "value": "16,88",
+      "change": "+%13,90",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
       "label": "BRENT",
-      "value": "$88,22",
-      "change": "%0,00",
-      "up": true
+      "value": "$88,42",
+      "change": "+%0,23",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
       "label": "TRBHUB",
-      "value": "8.035,45",
-      "change": "+0,08%",
-      "up": true
-    },
-    {
-      "label": "TRBBGD",
-      "value": "8.344,08",
-      "change": "-0,13%",
+      "value": "8.019,65",
+      "change": "-0,20%",
       "up": false
     },
     {
-      "label": "KCHOL",
-      "value": "179,80 TL",
-      "change": "-%0,44",
-      "up": false,
-      "price_date": "2026-12-25"
-    },
-    {
-      "label": "THYAO",
-      "value": "337,25 TL",
-      "change": "-%0,81",
-      "up": false,
-      "price_date": "2026-12-25"
-    },
-    {
-      "label": "EREGL",
-      "value": "31,22 TL",
-      "change": "-%1,33",
-      "up": false,
-      "price_date": "2026-12-25"
+      "label": "TRBBGD",
+      "value": "8.335,51",
+      "change": "-0,10%",
+      "up": false
     },
     {
       "label": "BIMAS",
-      "value": "393,00 TL",
-      "change": "-%0,25",
+      "value": "389,50 TL",
+      "change": "-%0,95",
       "up": false,
-      "price_date": "2026-12-25"
+      "price_date": "2026-12-28"
+    },
+    {
+      "label": "THYAO",
+      "value": "333,25 TL",
+      "change": "-%1,11",
+      "up": false,
+      "price_date": "2026-12-28"
+    },
+    {
+      "label": "KCHOL",
+      "value": "177,80 TL",
+      "change": "-%1,17",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "GARAN",
-      "value": "139,70 TL",
-      "change": "-%0,57",
+      "value": "138,50 TL",
+      "change": "-%1,07",
       "up": false,
-      "price_date": "2026-12-25"
+      "price_date": "2026-12-28"
     },
     {
-      "label": "SAHOL",
-      "value": "74,60 TL",
-      "change": "%0,00",
-      "up": true,
-      "price_date": "2026-12-25"
+      "label": "EREGL",
+      "value": "30,92 TL",
+      "change": "-%0,71",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "ASELS",
-      "value": "364,25 TL",
-      "change": "-%0,41",
-      "up": false,
-      "price_date": "2026-12-25"
+      "value": "365,75 TL",
+      "change": "+%0,62",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
       "label": "AKBNK",
-      "value": "59,05 TL",
-      "change": "+%0,43",
-      "up": true,
-      "price_date": "2026-12-25"
+      "value": "58,20 TL",
+      "change": "-%1,27",
+      "up": false,
+      "price_date": "2026-12-28"
+    },
+    {
+      "label": "SAHOL",
+      "value": "72,85 TL",
+      "change": "-%2,21",
+      "up": false,
+      "price_date": "2026-12-28"
     },
     {
       "label": "SISE",
-      "value": "31,34 TL",
-      "change": "+%1,49",
-      "up": true,
-      "price_date": "2026-12-25"
-    },
-    {
-      "label": "TUPRS",
-      "value": "345,25 TL",
-      "change": "-%0,72",
+      "value": "30,84 TL",
+      "change": "-%1,91",
       "up": false,
-      "price_date": "2026-12-25"
-    },
-    {
-      "label": "TCELL",
-      "value": "80,40 TL",
-      "change": "-%1,29",
-      "up": false,
-      "price_date": "2026-12-25"
+      "price_date": "2026-12-28"
     },
     {
       "label": "YKBNK",
-      "value": "33,00 TL",
-      "change": "+%0,30",
+      "value": "33,18 TL",
+      "change": "+%0,61",
       "up": true,
-      "price_date": "2026-12-25"
+      "price_date": "2026-12-28"
     },
     {
-      "label": "TOASO",
-      "value": "286,50 TL",
-      "change": "-%1,63",
-      "up": false,
-      "price_date": "2026-12-25"
+      "label": "TUPRS",
+      "value": "351,50 TL",
+      "change": "+%1,81",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
-      "label": "PGSUS",
-      "value": "164,00 TL",
-      "change": "-%0,61",
-      "up": false,
-      "price_date": "2026-12-25"
+      "label": "TCELL",
+      "value": "80,50 TL",
+      "change": "+%0,12",
+      "up": true,
+      "price_date": "2026-12-28"
     },
     {
       "label": "FROTO",
-      "value": "60,40 TL",
-      "change": "-%0,66",
+      "value": "60,05 TL",
+      "change": "-%0,74",
       "up": false,
-      "price_date": "2026-12-25"
+      "price_date": "2026-12-28"
+    },
+    {
+      "label": "TOASO",
+      "value": "287,75 TL",
+      "change": "+%0,35",
+      "up": true,
+      "price_date": "2026-12-28"
+    },
+    {
+      "label": "PGSUS",
+      "value": "162,40 TL",
+      "change": "-%0,92",
+      "up": false,
+      "price_date": "2026-12-28"
     }
   ]
 }
