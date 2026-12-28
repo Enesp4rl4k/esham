@@ -6,7 +6,9 @@ Girdi: normalize edilmiş dönem listesi (``Period``) + fiyat/piyasa değeri.
 Kurallar
 --------
 - Payda 0/None/negatif anlamsızsa oran ``None`` döner (UI "—" gösterir), asla 0 değil.
-- Akım kalemleri (gelir tablosu/nakit akışı) TTM = son 4 çeyreğin toplamı.
+- Akım kalemleri (gelir tablosu/nakit akışı) TTM = birbirini izleyen son 4 çeyreğin toplamı. TTM kurulamayan kalem yalnızca
+  en son raporlanmış olması gereken mali yıldan alınır (``annual_cutoff``); daha eskisi None. Her akım kaleminin dayandığı
+  dönem ``_periods``'ta kayıtlıdır; girdileri farklı dönemlere dayanan oran None döner.
   Stok kalemleri (bilanço) son dönem sonu değeridir.
 - Finansal şirketlerde (banka/sigorta) FAVÖK, FD, stok vb. anlamsızdır;
   yalnızca ``FINANCIAL_RATIO_KEYS`` hesaplanır.
@@ -14,6 +16,7 @@ Kurallar
 from __future__ import annotations
 
 import math
+from datetime import date, timedelta
 from typing import Any
 
 Period = dict[str, Any]  # {"date": "2025-12-31", "revenue": ..., ...}; eksik kalem = anahtar yok/None
@@ -59,10 +62,43 @@ def _r(v: float | None, nd: int = 2) -> float | None:
     return None if v is None else round(v, nd)
 
 
+#: Mali yıl raporu, dönem sonundan bu kadar gün sonra açıklanmış sayılır (web: ``stock-page.ts`` REPORT_LAG_DAYS ile aynı).
+REPORT_LAG_DAYS = 75
+
+
+def _month_index(day: Any) -> int | None:
+    try:
+        d = date.fromisoformat(str(day)[:10])
+    except ValueError:
+        return None
+    return d.year * 12 + d.month
+
+
+def consecutive_quarters(last4: list[Period]) -> bool:
+    """Tam 4 dönem ve her biri bir öncekinden 3 ay sonra mı?"""
+    months = [_month_index(p.get("date")) for p in last4]
+    return len(months) == 4 and None not in months and all(b - a == 3 for a, b in zip(months, months[1:]))  # type: ignore[operator]
+
+
+def annual_cutoff(annual: list[Period], today: date) -> str | None:
+    """Şirketin kendi mali yıl sonuna göre, ``today`` itibarıyla açıklanmış olması gereken en son mali yılın bitişi.
+
+    Yıl sonu ayı en yeni yıllık satırdan okunur (FENER/TSPOR: Mayıs). ``REPORT_LAG_DAYS`` dolmadan yeni yıl beklenmez:
+    1 Ocak'ta bir önceki yıl hâlâ geçerlidir. Bundan eski yıllık satır kullanılmaz."""
+    if not annual or _month_index(annual[-1].get("date")) is None:
+        return None
+    month = int(str(annual[-1]["date"])[5:7])
+    for year in range(today.year, today.year - 3, -1):
+        end = (date(year + month // 12, month % 12 + 1, 1)) - timedelta(days=1)  # ayın son günü
+        if end + timedelta(days=REPORT_LAG_DAYS) <= today:
+            return end.isoformat()
+    return None
+
+
 def ttm(quarters: list[Period], key: str) -> float | None:
-    """Son 4 çeyreğin toplamı; 4 çeyrekten biri eksikse None."""
+    """Son 4 ARDIŞIK çeyreğin toplamı; çeyreklerden biri eksikse ya da arada boşluk varsa None."""
     last4 = quarters[-4:]
-    if len(last4) < 4:
+    if not consecutive_quarters(last4):
         return None
     vals = [_num(q.get(key)) for q in last4]
     if any(v is None for v in vals):
@@ -78,14 +114,23 @@ def latest(periods: list[Period], key: str) -> float | None:
     return None
 
 
-def build_ttm_snapshot(quarters: list[Period], annual: list[Period]) -> dict[str, float | None]:
-    """TTM akım kalemleri + son bilanço. Çeyreklik yetersizse son yıllığa düşer."""
-    snap: dict[str, float | None] = {}
-    use_q = len(quarters) >= 4
+def build_ttm_snapshot(quarters: list[Period], annual: list[Period], today: date | None = None) -> dict[str, Any]:
+    """TTM akım kalemleri + son bilanço. TTM kurulamayan kalem son raporlanmış mali yıla düşer; daha eskiye düşmez.
+
+    ``_periods``: kalem → {"basis": "TTM" | "yillik", "period": dönem sonu}; değeri olmayan kalem yoktur."""
+    snap: dict[str, Any] = {}
+    periods: dict[str, dict[str, str]] = {}
+    cutoff = annual_cutoff(annual, today or date.today())
+    recent = [] if cutoff is None else [p for p in annual if str(p.get("date"))[:7] >= cutoff[:7]]
     for k in FLOW_KEYS:
-        snap[k] = ttm(quarters, k) if use_q else latest(annual, k)
-        if snap[k] is None and use_q:
-            snap[k] = latest(annual, k)
+        snap[k] = ttm(quarters, k)
+        if snap[k] is not None:
+            periods[k] = {"basis": "TTM", "period": quarters[-1]["date"]}
+            continue
+        row = next((p for p in reversed(recent) if _num(p.get(k)) is not None), None)
+        if row is not None:
+            snap[k] = _num(row[k])
+            periods[k] = {"basis": "yillik", "period": row["date"]}
     src = quarters if quarters else annual
     for k in STOCK_KEYS:
         snap[k] = latest(src, k)
@@ -94,12 +139,61 @@ def build_ttm_snapshot(quarters: list[Period], annual: list[Period]) -> dict[str
     if snap.get("ebitda") is None and snap.get("ebit") is not None:
         snap["ebitda"] = snap["ebit"]  # amortisman bilinmiyorsa alt sınır; UI notu için ayrı bayrak
         snap["_ebitda_approx"] = 1.0
-    snap["_basis"] = 1.0 if use_q else 0.0  # 1=TTM, 0=yıllık
+        periods["ebitda"] = periods["ebit"]
+    snap["_periods"] = periods
+    snap["_basis"], snap["_period"] = headline_basis(periods)
     return snap
 
 
+def headline_basis(periods: dict[str, dict[str, str]]) -> tuple[str | None, str | None]:
+    """Hisse düzeyi (esas, dönem). "TTM" yalnızca net kâr VE hasılat gerçek TTM ise; ikisi de aynı mali yıldansa "yillik".
+    Farklı dönemlere dayanıyorlarsa ya da yoklarsa tek bir esas söylenemez → (None, None)."""
+    ni, rev = periods.get("net_income"), periods.get("revenue")
+    have = [p for p in (ni, rev) if p]
+    if len(have) == 2 and all(p["basis"] == "TTM" for p in have):
+        return "TTM", have[0]["period"]
+    if have and any(p["basis"] == "yillik" for p in have) and len({p["period"] for p in have}) == 1:
+        return "yillik", have[0]["period"]
+    return None, None
+
+
+#: Oran → dayandığı akım kalemleri. Hem dönem uyumu denetimi hem yıllık etiketi buradan okunur; burada olmayan oran
+#: (PD/DD, cari oran, temettü verimi...) akım kalemine dayanmaz.
+RATIO_FLOWS: dict[str, tuple[str, ...]] = {
+    "pe": ("net_income",), "roe": ("net_income",), "roa": ("net_income",), "net_margin": ("net_income", "revenue"),
+    "ev_ebitda": ("ebitda",), "net_debt_ebitda": ("ebitda",), "ev_sales": ("revenue",), "p_sales": ("revenue",),
+    "gross_margin": ("gross_profit", "revenue"), "ebit_margin": ("ebit", "revenue"), "ebitda_margin": ("ebitda", "revenue"),
+    "roic": ("ebit",), "interest_coverage": ("ebit", "interest_expense"), "fcf": ("cfo", "capex"), "fcf_yield": ("cfo", "capex"),
+    "asset_turnover": ("revenue",), "dso_days": ("revenue",),
+}
+
+
+def ratio_flows(snap: dict[str, Any]) -> dict[str, tuple[str, ...]]:
+    """``RATIO_FLOWS`` + satış maliyetine dayanan süreler (maliyet yoksa hasılat − brüt kâr kullanılır)."""
+    cogs = ("cogs",) if snap.get("cogs") is not None else ("revenue", "gross_profit")
+    return {**RATIO_FLOWS, "dio_days": cogs, "dpo_days": cogs, "cash_cycle_days": ("revenue", *cogs)}
+
+
+def drop_mixed_periods(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, float | None]:
+    """Girdileri farklı 12 aylık dönemlere dayanan oranı None yapar (dönem kaydı olmayan snap'te dokunmaz)."""
+    periods = snap.get("_periods") or {}
+    flows = ratio_flows(snap)
+    return {k: None if len({periods[f]["period"] for f in flows.get(k, ()) if f in periods}) > 1 else v for k, v in ratios.items()}
+
+
+def annual_ratios(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, str]:
+    """Değeri olan ve yıllık tabloya dayanan oranlar → mali yıl sonu. Burada olmayan akım oranı gerçek TTM'dir."""
+    periods = snap.get("_periods") or {}
+    out: dict[str, str] = {}
+    for k, flows in ratio_flows(snap).items():
+        used = [periods[f] for f in flows if f in periods]
+        if ratios.get(k) is not None and any(p["basis"] == "yillik" for p in used):
+            out[k] = used[0]["period"]
+    return out
+
+
 def compute_ratios(
-    snap: dict[str, float | None],
+    snap: dict[str, Any],
     *,
     price: float | None,
     market_cap: float | None,
@@ -128,7 +222,7 @@ def compute_ratios(
         "dividend_yield": pct(dividend_per_share_ttm, price) if price else None,
     }
     if financial:
-        return {k: out.get(k) for k in FINANCIAL_RATIO_KEYS}
+        return drop_mixed_periods(s, {k: out.get(k) for k in FINANCIAL_RATIO_KEYS})
 
     ebitda = s.get("ebitda")
     out.update({
@@ -161,7 +255,7 @@ def compute_ratios(
         out["cash_cycle_days"] = out["dso_days"] + out["dio_days"] - out["dpo_days"]  # type: ignore[operator]
     else:
         out["cash_cycle_days"] = None
-    return out
+    return drop_mixed_periods(s, out)
 
 
 def _days(balance: float | None, flow: float | None) -> float | None:

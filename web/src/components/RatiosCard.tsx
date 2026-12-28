@@ -1,4 +1,5 @@
 import { sourceName, statementSentence, stockSources } from "@/lib/source-labels";
+import { flowTag, normalizeStock, ratioTag } from "@/lib/stock-page";
 import { Calculator } from "lucide-react";
 import type { QuarterPoint } from "./RatioTrendCharts";
 
@@ -6,10 +7,15 @@ export interface StockRatiosData {
   ticker: string;
   sector: string;
   financial: boolean;
+  /** En yeni tablo satırı (bilanço); akım rakamlarının dönemi `period` */
   as_of: string;
   /** Bu dosyanın botça son başarılı üretildiği an (ISO); fiyat/çarpanların tarihi */
   updated_at?: string;
-  basis: "TTM" | "yillik";
+  basis: "TTM" | "yillik" | null;
+  /** Aşağıdaki üç alan eski JSON'larda yok */
+  period?: string | null;
+  flow_periods?: Record<string, { basis: "TTM" | "yillik"; period: string }>;
+  annual_ratios?: Record<string, string>;
   currency: string;
   ratios: Record<string, number | null>;
   ttm: Record<string, number | null>;
@@ -111,8 +117,15 @@ function position(v: number | null | undefined, median: number | undefined) {
 
 export function RatiosCard({ data }: { data: StockRatiosData }) {
   const sources = stockSources(data);
-  const asOf = new Date(data.as_of).toLocaleDateString("tr-TR", { year: "numeric", month: "long" });
-  const lossMaking = data.ratios.pe === null && (data.ttm.net_income ?? 0) <= 0 && data.ttm.net_income !== null;
+  const d = normalizeStock(data);
+  const period = d.period || (d.basis === null ? d.asOf : "");
+  const heading = [
+    d.basis === "TTM" ? "Son 12 ay" : d.basis === "yillik" ? "Yıllık" : "",
+    period ? new Date(period).toLocaleDateString("tr-TR", { year: "numeric", month: "long" }) : "",
+    `tablolar ${data.currency}`,
+  ].filter(Boolean).join(" · ");
+  const flowRatio = (key: string) => !["pb", "dividend_yield", "debt_to_equity", "current_ratio", "quick_ratio"].includes(key);
+  const lossMaking = data.ratios.pe === null && (data.ttm.net_income ?? 0) <= 0 && data.ttm.net_income !== null && flowTag(d, "net_income") === "TTM";
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6 shadow-xl">
@@ -124,7 +137,7 @@ export function RatiosCard({ data }: { data: StockRatiosData }) {
           <h3 className="text-sm font-bold text-white tracking-tight">Finansal Oranlar</h3>
         </div>
         <span className="text-xs font-mono text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
-          {data.basis === "TTM" ? "Son 12 ay" : "Yıllık"} · {asOf} · tablolar {data.currency}
+          {heading}
         </span>
       </div>
 
@@ -159,10 +172,12 @@ export function RatiosCard({ data }: { data: StockRatiosData }) {
                   .filter((r) => !data.financial || r.key in data.ratios)
                   .map((r) => {
                     const v = data.ratios[r.key];
-                    const med = data.sector_median[r.key];
+                    const tag = flowRatio(r.key) && v !== null && v !== undefined ? ratioTag(d, r.key) : null;
+                    const annual = tag !== null && tag !== "TTM" ? tag : null;
+                    const med = annual ? undefined : data.sector_median[r.key]; // medyan son 12 aylık: yıllık değerle karşılaştırılmaz
                     return (
-                      <tr key={r.key} title={r.hint}>
-                        <td className="py-2 text-zinc-400">{r.label}</td>
+                      <tr key={r.key} title={annual ? r.hint.replace("son 12 ay ", "") : r.hint}>
+                        <td className="py-2 text-zinc-400">{r.label}{annual && <span className="block text-zinc-500">{annual}</span>}</td>
                         <td className="py-2 text-right font-mono font-semibold tabular-nums text-zinc-100">
                           {fmt(v, r.unit)}
                         </td>

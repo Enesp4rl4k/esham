@@ -86,3 +86,6 @@ def test_hisse_dosyasi_yillik_tablonun_kaynagini_ayri_yazar(monkeypatch):
         monkeypatch.setattr(PS, "_load_kap", lambda t, kap=kap: kap)
         s = PS.build_stock(meta)
         assert (s["data_source"], s["annual_source"]) == beklenen
+        # yayınlanan dosya her akım rakamının esasını ve dönemini taşır
+        assert s["basis"] == "TTM" and s["period"] == s["as_of"] and s["annual_ratios"] == {}
+        assert s["flow_periods"]["net_income"] == {"basis": "TTM", "period": s["as_of"]}

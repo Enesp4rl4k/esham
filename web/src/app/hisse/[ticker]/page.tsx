@@ -43,7 +43,7 @@ import { RatioTrendCharts } from "@/components/RatioTrendCharts";
 import { StockGrid } from "@/components/stock/StockSections";
 import { Sparkline } from "@/components/stock/Sparkline";
 import { Empty, Stat } from "@/components/stock/ui";
-import { currencyLabel, money, monYear, normalizePrices, normalizeStock, qlabel, sparkline } from "@/lib/stock-page";
+import { currencyLabel, flowTag, money, monYear, normalizePrices, normalizeStock, periodText, ratioTag, sparkline } from "@/lib/stock-page";
 
 type Params = { ticker: string };
 
@@ -360,12 +360,10 @@ export default async function TickerPage({
                     price={stockRatios.price ?? null}
                     shares={stockRatios.ttm.shares ?? null}
                     netDebt={stockRatios.ratios.net_debt ?? null}
-                    fcf={
-                      stockRatios.ttm.cfo !== null && stockRatios.ttm.cfo !== undefined && stockRatios.ttm.capex !== null && stockRatios.ttm.capex !== undefined
-                        ? stockRatios.ttm.cfo - Math.abs(stockRatios.ttm.capex)
-                        : null
-                    }
+                    fcf={stockRatios.ratios.fcf ?? null}
                     netIncome={stockRatios.ttm.net_income ?? null}
+                    fcfTag={sd && ratioTag(sd, "fcf")}
+                    netIncomeTag={sd && flowTag(sd, "net_income")}
                   />
                 ) : stockRatios?.financial ? (
                   <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6">
@@ -539,7 +537,7 @@ export default async function TickerPage({
             </div>
             {sd && (
               <p className="src" data-source-label>
-                {headerSourceText(stockSources(stockRatios))} · dönem {monYear(sd.asOf)} ({qlabel(sd.asOf)}) · TTM (son 12 ay){currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
+                {headerSourceText(stockSources(stockRatios))} · {periodText(sd)}{currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
               </p>
             )}
           </div>

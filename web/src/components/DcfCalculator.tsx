@@ -11,8 +11,11 @@ interface Props {
   price: number | null; // TL
   shares: number | null;
   netDebt: number | null; // tablo para biriminde
-  fcf: number | null; // son 12 ay SNA = CFO − CAPEX
+  fcf: number | null; // SNA = CFO − CAPEX
   netIncome: number | null;
+  /** Rakamların esası: "TTM" | "Yıllık · 2025" | null (bkz. lib/stock-page flowTag) */
+  fcfTag: string | null;
+  netIncomeTag: string | null;
 }
 
 const nf2 = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -46,9 +49,10 @@ function Slider({ id, label, value, min, max, step, onChange, hint }: {
 
 const r1 = (v: number) => Math.round(v * 1000) / 10; // ondalık → yüzde, kayan nokta artığı olmadan
 
-export function DcfCalculator({ ticker, currency, fxToTry, price, shares, netDebt, fcf, netIncome }: Props) {
+export function DcfCalculator({ ticker, currency, fxToTry, price, shares, netDebt, fcf, netIncome, fcfTag, netIncomeTag }: Props) {
   const def = defaultAssumptions(currency);
   const startBase = defaultBase(fcf, netIncome);
+  const allTtm = (fcf === null || fcfTag === "TTM") && (netIncome === null || netIncomeTag === "TTM");
   const [baseKey, setBaseKey] = useState<"fcf" | "net_income">(startBase ?? "fcf");
   const [wacc, setWacc] = useState(r1(def.wacc));
   const [g1, setG1] = useState(r1(def.growth1));
@@ -79,7 +83,7 @@ export function DcfCalculator({ ticker, currency, fxToTry, price, shares, netDeb
     return (
       <Unavailable
         ticker={ticker}
-        reason="Son 12 ayda hem serbest nakit akışı hem net kâr negatif. DCF, pozitif bir nakit akışı üzerine kurulduğu için bu şirkette anlamlı sonuç vermez."
+        reason={`${allTtm ? "Son 12 ayda hem serbest nakit akışı hem net kâr negatif. " : ""}DCF, pozitif bir nakit akışı üzerine kurulduğu için bu şirkette anlamlı sonuç vermez.`}
       />
     );
   }
@@ -110,18 +114,18 @@ export function DcfCalculator({ ticker, currency, fxToTry, price, shares, netDeb
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="space-y-6">
           <fieldset>
-            <legend className="text-sm font-medium text-zinc-200 mb-2">Baz nakit akışı (son 12 ay)</legend>
+            <legend className="text-sm font-medium text-zinc-200 mb-2">Baz nakit akışı{allTtm && " (son 12 ay)"}</legend>
             <div className="grid grid-cols-2 gap-2">
               {([
-                { key: "fcf", label: "Serbest nakit akışı", v: fcf, note: "İşletme nakit akışı − yatırım harcaması" },
-                { key: "net_income", label: "Net kâr", v: netIncome, note: "Ana ortaklık payı" },
+                { key: "fcf", label: "Serbest nakit akışı", v: fcf, tag: fcfTag, note: "İşletme nakit akışı − yatırım harcaması" },
+                { key: "net_income", label: "Net kâr", v: netIncome, tag: netIncomeTag, note: "Ana ortaklık payı" },
               ] as const).map((o) => (
                 <button key={o.key} type="button" disabled={o.v === null || o.v <= 0} aria-pressed={baseKey === o.key} onClick={() => setBaseKey(o.key)}
                   className={`text-left p-3 rounded-xl border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                     baseKey === o.key ? "border-amber-500/60 bg-amber-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-600"}`}>
                   <span className="block text-sm font-medium text-white">{o.label}</span>
                   <span className="block font-mono text-sm text-zinc-300 tabular-nums mt-0.5">{o.v === null ? "—" : `${o.v < 0 ? "−" : ""}${bn(Math.abs(o.v) * fx)} ₺`}</span>
-                  <span className="block text-xs text-zinc-400 mt-0.5">{o.v !== null && o.v <= 0 ? "Negatif: kullanılamaz" : o.note}</span>
+                  <span className="block text-xs text-zinc-400 mt-0.5">{o.v !== null && o.v <= 0 ? "Negatif: kullanılamaz" : o.note}{!allTtm && o.v !== null && o.tag && ` · ${o.tag === "TTM" ? "Son 12 ay" : o.tag}`}</span>
                 </button>
               ))}
             </div>
@@ -267,7 +271,7 @@ export function DcfCalculator({ ticker, currency, fxToTry, price, shares, netDeb
 
       <ul className="mt-6 space-y-1 text-xs text-zinc-400 border-t border-zinc-800/80 pt-4 leading-relaxed">
         <li>• Model <b>reel</b> terimlerle çalışır: nakit akışı bugünkü alım gücüyle, iskonto oranı enflasyondan arındırılmış. Nominal TL varsayımı gerekmez.</li>
-        <li>• Baz nakit akışı son 12 aylık bilançodan alınır; kira ödemeleri ve azınlık payları ayrıca modellenmez. Dönemsel dalgalanması yüksek şirketlerde sonuç yanıltıcı olabilir.</li>
+        <li>• {allTtm ? "Baz nakit akışı son 12 aylık bilançodan alınır; kira" : "Kira"} ödemeleri ve azınlık payları ayrıca modellenmez. Dönemsel dalgalanması yüksek şirketlerde sonuç yanıltıcı olabilir.</li>
         <li>• Basit bir eğitim modelidir; varsayımlar sizin. Yatırım tavsiyesi değildir.</li>
       </ul>
     </div>

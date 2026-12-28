@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroSearch } from "./HeroSearch";
 import { statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
-import { SCANS, isStale, runScan } from "@/lib/programmatic";
+import { SCANS, isStale, runScan, ttmOnly } from "@/lib/programmatic";
 import { PROMISE_H1, stocksPhrase } from "@/lib/site-copy";
 import { buildTime } from "@/lib/build-time";
 import { DataDate } from "./DataDate";
@@ -13,8 +13,9 @@ const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFra
 const x = (v: number | null) => (typeof v === "number" ? `${nf.format(v)}x` : "—");
 const pct = (v: number | null) => (typeof v === "number" ? `%${nf.format(v)}` : "—");
 
-function PreviewCard({ s, median, builtAt }: Readonly<{ s: UniverseStock; median?: number; builtAt: number }>) {
+function PreviewCard({ s: row, median, builtAt }: Readonly<{ s: UniverseStock; median?: number; builtAt: number }>) {
   // Yönsüz gösterim: F/K'nın sektör medyanına ORANI (ör. 0,85x). "ucuz/pahalı" etiketi veya konum çubuğu yok.
+  const s = ttmOnly(row);
   const rel = typeof s.pe === "number" && typeof median === "number" && median > 0 ? s.pe / median : null;
   return (
     <Link
@@ -57,7 +58,7 @@ function PreviewCard({ s, median, builtAt }: Readonly<{ s: UniverseStock; median
 
 /** Ana sayfa ilk ekranı: vaat + arama + gerçek hisse önizlemesi + hazır taramalar. */
 export function HomeHero({ u }: { u: Universe | null }) {
-  const preview = u?.stocks.find((s) => s.ticker === "BIMAS" && !s.suspect) ?? u?.stocks.find((s) => !s.suspect && s.pe !== null);
+  const preview = u?.stocks.find((s) => s.ticker === "BIMAS" && !s.suspect) ?? u?.stocks.find((s) => !s.suspect && ttmOnly(s).pe !== null);
   const builtAt = buildTime();
   const scans = u ? SCANS.slice(0, 4).map((sc) => ({ ...sc, n: runScan(u, sc).length })) : [];
   return (

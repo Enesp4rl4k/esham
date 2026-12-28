@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isStale, staleLabel, type UniverseStock } from "@/lib/stocks";
+import { AnnualNote } from "./AnnualNote";
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const x = (v: number | null) => (typeof v === "number" ? `${nf.format(v)}x` : "—");
@@ -30,11 +31,11 @@ export function StockTable({ rows, caption }: { rows: UniverseStock[]; caption: 
                 {isStale(s) && <span className="block text-xs text-amber-400" data-stale-row>{staleLabel(s)}</span>}
               </th>
               <td className="px-3 py-2.5 text-right">{mcap(s.market_cap)}</td>
-              <td className="px-3 py-2.5 text-right">{x(s.pe)}</td>
+              <td className="px-3 py-2.5 text-right">{x(s.pe)}<AnnualNote s={s} k="pe" /></td>
               <td className="px-3 py-2.5 text-right">{x(s.pb)}</td>
-              <td className="px-3 py-2.5 text-right">{p(s.roe)}</td>
+              <td className="px-3 py-2.5 text-right">{p(s.roe)}<AnnualNote s={s} k="roe" /></td>
               <td className="px-3 py-2.5 text-right">{p(s.dividend_yield)}</td>
-              <td className="px-3 py-2.5 text-right">{s.financial ? "—" : x(s.net_debt_ebitda)}</td>
+              <td className="px-3 py-2.5 text-right">{s.financial ? "—" : x(s.net_debt_ebitda)}{!s.financial && <AnnualNote s={s} k="net_debt_ebitda" />}</td>
             </tr>
           ))}
         </tbody>

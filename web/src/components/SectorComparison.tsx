@@ -47,7 +47,7 @@ function Row({ m }: { m: MetricPosition }) {
   const { def } = m;
   const tone = "text-zinc-100"; // renk yerine metin: yeşil/kırmızı sitede fiyat yönü demek
   const verdict = m.value === null || m.median === null || m.value === m.median ? "" : m.value < m.median ? " · medyanın altında" : " · medyanın üstünde";
-  const rankText = m.rank !== null ? `${m.of} hissede ${m.rank}.${verdict}` : m.value === null ? "Hesaplanamadı" : "Yetersiz veri";
+  const rankText = m.annual ?? (m.rank !== null ? `${m.of} hissede ${m.rank}.${verdict}` : m.value === null ? "Hesaplanamadı" : "Yetersiz veri");
 
   return (
     <li className="py-3.5 grid grid-cols-[7.5rem_1fr] sm:grid-cols-[9rem_1fr_9rem] items-center gap-x-4 gap-y-1.5">

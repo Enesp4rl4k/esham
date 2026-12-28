@@ -8,7 +8,7 @@ export function MultipleBullet({ row, sector }: { row: MultipleRow; sector: stri
   const v = row.value;
   const head = (
     <div className="mrow-h">
-      <span className="mn">{row.name}</span>
+      <span className="mn">{row.name}{row.annual && <> <small>{row.annual}</small></>}</span>
       <span className="mv">{v !== null ? ratio(v) : "veri yok"}</span>
     </div>
   );
@@ -36,7 +36,7 @@ export function MultipleBullet({ row, sector }: { row: MultipleRow; sector: stri
           <span title="hesaplanan: (şirket ÷ medyan − 1) × 100">{row.statement}</span> <Tag>hesaplanan</Tag>
         </p>
       ) : (
-        <p className="mt-note"><span className="key c1k" />şirket {ratio(v)} · <i>sektör medyanı yok</i></p>
+        <p className="mt-note"><span className="key c1k" />şirket {ratio(v)}{row.annual === null && <> · <i>sektör medyanı yok</i></>}</p>
       )}
     </div>
   );

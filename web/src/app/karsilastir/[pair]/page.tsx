@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/config";
 import { loadUniverse } from "@/lib/stocks";
+import { AnnualNote } from "@/components/AnnualNote";
 import { comparePair, comparePairs, isStale, sectorStats, slugify, staleLabel } from "@/lib/programmatic";
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
 
@@ -89,6 +90,7 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
                 {(["a", "b"] as const).map((side) => (
                   <td key={side} className={`px-4 py-3 text-right ${r.winner === side ? "font-bold text-white" : "text-zinc-300"}`}>
                     {fmt(r[side], r.metric.unit)}
+                    {r[side] !== null && <AnnualNote s={side === "a" ? a : b} k={r.metric.key} />}
                     {r.winner === side && <span className="sr-only"> (işaretli taraf)</span>}
                     {r.winner === side && <span aria-hidden className="ml-1.5 text-emerald-400">●</span>}
                   </td>
