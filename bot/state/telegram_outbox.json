@@ -3327,6 +3327,29 @@
       "deployed_at": null,
       "deployed_sha": "",
       "claimed_at": 1798490510.7592893
+    },
+    {
+      "key": "rapor:viop-piyasa-teminat-stresi-raporu-2026-12-29",
+      "status": "pending",
+      "kind": "post",
+      "slug": "viop-piyasa-teminat-stresi-raporu-2026-12-29",
+      "kap_index": "",
+      "source_key": "",
+      "text": "VİOP piyasa görünümü (veri alınma: 29 Aralık 00:41): BIST 30 (XU030) 13.983,25, önceki kapanışa göre -%0,27. Teminat stresi (28.12.2026): Sabit.\nhttps://esham.pages.dev/rapor/viop-piyasa-teminat-stresi-raporu-2026-12-29\n#VİOP #BIST100\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_viop-piyasa-teminat-stresi-raporu-2026-12-29.png",
+      "image_card": "web/public/cards/viop-piyasa-teminat-stresi-raporu-2026-12-29.png",
+      "created_at": 1798494102.0834045,
+      "created_run": "52391432880-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
