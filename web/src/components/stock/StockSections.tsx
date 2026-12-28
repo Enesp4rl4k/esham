@@ -2,7 +2,7 @@ import type { BuybackItem, DividendItem } from "@/lib/kap-events";
 import { footerSourceText, sourceName, stockSources } from "@/lib/source-labels";
 import {
   annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, financeNoun, isBank, dividends, dmy, hasValues, historicalBand,
-  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, workingCapital, yields,
+  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, withTag, workingCapital, yields,
   type BuybackDoc, type DividendDoc, type Price, type StockData,
 } from "@/lib/stock-page";
 import { priceDateText } from "@/lib/data-date";
@@ -150,8 +150,8 @@ function CapitalCard({ d }: { d: StockData }) {
   return (
     <StockCard id="sermaye" title="Sermaye getirisi" span={3}>
       <Inner>
-        <Figure caption="Şimdi (TTM)">
-          {hasValues(c.bars) ? <BarChart items={c.bars} fmt={pct2} H={190} caption="Sermaye getirisi (TTM)" /> : <Empty reason="yok" />}
+        <Figure caption={withTag("Şimdi", c.tag)}>
+          {hasValues(c.bars) ? <BarChart items={c.bars} fmt={pct2} H={190} caption={withTag("Sermaye getirisi", c.tag)} /> : <Empty reason="yok" />}
         </Figure>
         {c.roeRoaSeries.length ? (
           <figure>
@@ -165,15 +165,15 @@ function CapitalCard({ d }: { d: StockData }) {
         {c.dupont ? (
           <>
             <div className="chips">
-              <Chip label="Net marj" value={pct(c.dupont.netMargin, 2) as string} tip="hesaplanan: net kâr ÷ hasılat (TTM)" />
+              <Chip label="Net marj" value={pct(c.dupont.netMargin, 2) as string} tip={withTag("hesaplanan: net kâr ÷ hasılat", c.dupontTag)} />
               <ChipOp>×</ChipOp>
-              <Chip label="Aktif devir hızı" value={ratio(c.dupont.assetTurnover) as string} tip="hesaplanan: hasılat ÷ toplam aktif (TTM)" />
+              <Chip label="Aktif devir hızı" value={ratio(c.dupont.assetTurnover) as string} tip={withTag("hesaplanan: hasılat ÷ toplam aktif", c.dupontTag)} />
               <ChipOp>×</ChipOp>
               <Chip label="Kaldıraç" value={`${ratio(c.dupont.leverage)}×`} tip="hesaplanan: toplam aktif ÷ özkaynak" />
               <ChipOp>=</ChipOp>
               <Chip label="ROE" value={pct(c.dupont.roe, 2) as string} tip="hesaplanan: net kâr ÷ dönem sonu özkaynak" result />
             </div>
-            <Note>Net marj × aktif devir hızı × kaldıraç = net kâr ÷ dönem sonu özkaynak (TTM). Veride gösterilen ROE ({pct(roe, 2) ?? "yok"}) ile aynı formül; hasılat ve aktif TTM / dönem sonu değerleridir.</Note>
+            <Note>Net marj × aktif devir hızı × kaldıraç = {withTag("net kâr ÷ dönem sonu özkaynak", c.dupontTag)}. Veride gösterilen ROE ({pct(roe, 2) ?? "yok"}) ile aynı formül; hasılat ve aktif {c.dupontTag ? `${c.dupontTag} / ` : ""}dönem sonu değerleridir.</Note>
           </>
         ) : <Empty reason={c.dupontReason ?? "net kâr, hasılat, aktif veya özkaynak eksik"} />}
       </div>
@@ -231,7 +231,7 @@ function CashCard({ d }: { d: StockData }) {
             : <Chip key={p.label} label={p.label} value="veri yok" tip="net kâr ≤ 0 veya veri yok" na />)}
         </div>
       </div>
-      <Note>Serbest nakit akışı (SNA) yıllık: işletme nakit akışı − |yatırım harcaması| (yatırım harcamasının işareti kaynağa göre değişir, mutlak değer alınır); TTM: ratios.fcf. Net kâr ≤ 0 iken oran anlamsız olduğundan gösterilmez. 1,0×’ın üzeri: nakit akışı net kârdan büyük.</Note>
+      <Note>Serbest nakit akışı (SNA) yıllık: işletme nakit akışı − |yatırım harcaması| (yatırım harcamasının işareti kaynağa göre değişir, mutlak değer alınır){c.labels.includes("TTM") && "; TTM: ratios.fcf"}. Net kâr ≤ 0 iken oran anlamsız olduğundan gösterilmez. 1,0×’ın üzeri: nakit akışı net kârdan büyük.</Note>
     </StockCard>
   );
 }
@@ -246,7 +246,7 @@ function WorkingCapitalCard({ d }: { d: StockData }) {
       ) : (
         <div className="mrow cc"><div className="mrow-h"><span className="mn">Nakit döngüsü</span><span className="mv">veri yok</span></div><p className="mt-note">DSO, DIO ve DPO’nun üçü birden gerekli.</p></div>
       )}
-      <Note>Gün cinsinden, TTM. Kısa çubuk iyi/kötü anlamına gelmez; sektöre göre değişir.</Note>
+      <Note>Gün cinsinden{w.tag ? `, ${w.tag}` : ""}. Kısa çubuk iyi/kötü anlamına gelmez; sektöre göre değişir.</Note>
     </StockCard>
   );
 }
@@ -268,8 +268,8 @@ function DividendCard({ d, dividendsDoc, buybacksDoc }: { d: StockData; dividend
         <Empty reason="yıllık temettü ödemesi verisi yok" />
       )}
       {dv.payoutRatio !== null
-        ? <Stat inline label="Dağıtım oranı (TTM)" tag="hesaplanan" value={pct(dv.payoutRatio, 1) as string} tip="hesaplanan: |temettü ödemesi| ÷ net kâr (TTM)" />
-        : <Stat inline label="Dağıtım oranı (TTM)" value="veri yok" />}
+        ? <Stat inline label={withTag("Dağıtım oranı", dv.payoutTag)} tag="hesaplanan" value={pct(dv.payoutRatio, 1) as string} tip={withTag("hesaplanan: |temettü ödemesi| ÷ net kâr", dv.payoutTag)} />
+        : <Stat inline label={withTag("Dağıtım oranı", dv.payoutTag)} value="veri yok" />}
       {dv.hasKap && (
         <div className="kap">
           <h3>KAP temettü bildirimi</h3>
@@ -309,7 +309,7 @@ function DividendCard({ d, dividendsDoc, buybacksDoc }: { d: StockData; dividend
           <Empty reason={bb.reason} />
         )}
       </div>
-      <Note>Yıllık tutarlar nakit akış tablosundaki ödenen temettüdür (nominal {cur}). Dağıtım oranı TTM penceresindeki ödeme ÷ TTM net kâr olduğundan yıllık beyan edilen orandan farklı olabilir.</Note>
+      <Note>Yıllık tutarlar nakit akış tablosundaki ödenen temettüdür (nominal {cur}).{dv.payoutTag === "TTM" && " Dağıtım oranı TTM penceresindeki ödeme ÷ TTM net kâr olduğundan yıllık beyan edilen orandan farklı olabilir."}</Note>
     </StockCard>
   );
 }
@@ -320,7 +320,7 @@ function ChecklistCard({ d }: { d: StockData }) {
     <StockCard id="kontrol" title="Finansal sağlamlık kontrol listesi" span={2}>
       <ChecklistView data={c} />
       <Note>
-        Piotroski tipi bir sağlamlık kontrolüdür; al/sat anlamı taşımaz ve toplam puan üretilmez. “Yükseliyor/düşüyor”: TTM değer, son tam mali yıl ({c.fyYear}) değeriyle karşılaştırılır; eşitlik “sağlanmadı” sayılır (pay sayısı hariç). Girdiler finansal tablo verisidir (kaynak sayfa altında); oranlar hesaplanmıştır.
+        Piotroski tipi bir sağlamlık kontrolüdür; al/sat anlamı taşımaz ve toplam puan üretilmez. “Yükseliyor/düşüyor”: {d.basis === "TTM" ? "TTM değer" : "değer"}, son tam mali yıl ({c.fyYear}) değeriyle karşılaştırılır; eşitlik “sağlanmadı” sayılır (pay sayısı hariç). Girdiler finansal tablo verisidir (kaynak sayfa altında); oranlar hesaplanmıştır.
       </Note>
     </StockCard>
   );
@@ -359,7 +359,7 @@ export function StockGrid({
       <footer className="card span3 foot">
         <p>Tüm tutarlar nominal {currencyLabel(d)}’dir. Enflasyon muhasebesi (TMS 29) etkisi dönemler arası karşılaştırmayı bozabilir; özellikle yıllık/çeyreklik büyüme oranları buna duyarlıdır.</p>
         <p data-source-label>
-          {footerSourceText(stockSources(d))} Finansal tablo dönemi: {d.asOf ? monYear(d.asOf) : "—"} · TTM. Veri güncelleme: {d.updatedAt.slice(0, 10) || "—"}.
+          {footerSourceText(stockSources(d))} Finansal tablo dönemi: {monYear(d.period || (d.basis === null ? d.asOf : ""))}{d.basis === "TTM" ? " · TTM" : d.basis === "yillik" ? " · Yıllık" : ""}. Veri güncelleme: {d.updatedAt.slice(0, 10) || "—"}.
           {" "}{priceDateText(d.priceDate, d.updatedAt)}. “hesaplanan” etiketli her sayı, bu verilerden gösterilen formülle türetilmiştir.
         </p>
         <p><b>Yatırım tavsiyesi değildir.</b> Bu sayfa bilgilendirme amaçlıdır; hiçbir değer alım-satım önerisi içermez.</p>

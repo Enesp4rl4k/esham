@@ -59,3 +59,20 @@ test("karşılaştırma: düşük iyi/yüksek iyi kazananı ve finansal elemesi"
   const f = comparePair({ ...base, financial: true }, base);
   assert.ok(!f.some((x) => x.metric.key === "ev_ebitda"));
 });
+
+import { annualLabel, ttmOnly } from "./programmatic.ts";
+
+test("yıllık esaslı oran medyana, taramaya ve kazanan işaretine girmez; satırda etiketlenir", () => {
+  const row = (ticker, pe, extra = {}) => ({ ticker, name: ticker, sector: "S", financial: false, updated_at: new Date().toISOString(), market_cap: 1, pe, pb: 1, roe: 10, ev_ebitda: null, net_margin: null, dividend_yield: null, net_debt_ebitda: null, ...extra });
+  const y = row("Y", 2, { annual_ratios: { pe: "2025-12-31" } });
+  const rows = [row("A", 4), row("B", 6), row("C", 7), y];
+  assert.equal(annualLabel(y, "pe"), "Yıllık · 2025");
+  assert.equal(annualLabel(y, "pb"), null);
+  assert.equal(annualLabel(rows[0], "pe"), null); // eski satır: alan yok
+  assert.equal(ttmOnly(y).pe, null);
+  assert.equal(ttmOnly(rows[0]), rows[0]);
+  assert.equal(sectorStats(rows).pe, 6);
+  assert.deepEqual(runScan({ stocks: rows }, SCANS.find((s) => s.slug === "dusuk-fk")).map((s) => s.ticker), ["A", "B", "C"]);
+  const pe = comparePair(rows[0], y).find((r) => r.metric.key === "pe");
+  assert.deepEqual([pe.a, pe.b, pe.winner], [4, 2, null]);
+});

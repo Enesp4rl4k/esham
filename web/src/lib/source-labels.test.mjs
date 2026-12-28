@@ -117,3 +117,18 @@ test("hisse sayfası başlık ve tablo etiketini veri dosyasından üretir", () 
   assert.match(page, /headerSourceText\(stockSources\(stockRatios\)\)/);
   assert.match(page, /<FinancialStatements sources=\{stockSources\(stockRatios\)\}/);
 });
+
+test("oran kartı ve sayfa altı satırı rakamların gerçek esasını ve dönemini yazar", () => {
+  const Y = { basis: "yillik", period: "2025-12-31" };
+  const yearly = { basis: "yillik", period: "2025-12-31", flow_periods: { net_income: Y, revenue: Y }, annual_ratios: { pe: "2025-12-31" }, ratios: { pe: 6.5, pb: 1 }, ttm: { net_income: 2, revenue: 10 }, sector_median: { pe: 9, pb: 2 } };
+  const p = printed(fixture(yearly));
+  assert.match(p.ratios, /Yıllık · Aralık 2025 · tablolar TRY/);
+  assert.match(p.ratios, /F\/K Yıllık · 2025 6,50x (?!.{0,40}med\. 9,00x)/); // son 12 aylık medyanla karşılaştırılmaz
+  assert.match(p.ratios, /med\. 2,00x/);
+  assert.match(p.grid, /Finansal tablo dönemi: Ara 2025 · Yıllık\./);
+  assert.match(p.grid, /Dağıtım oranı \(Yıllık · 2025\)/);
+  assert.doesNotMatch(p.grid.replaceAll("çeyreklik tablolar ve TTM", ""), /TTM/);
+  assert.match(printed(fixture({})).ratios, /Son 12 ay · Eylül 2026 · tablolar TRY/); // eski TTM dosyası
+  assert.match(printed(fixture({ basis: "yillik" })).ratios, /Yıllık · tablolar TRY/); // eski yıllık dosya: dönemi bilinmiyor
+  assert.match(printed(fixture({})).grid, /Finansal tablo dönemi: Eyl 2026 · TTM\./);
+});

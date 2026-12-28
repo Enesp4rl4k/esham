@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   splitSegments, isBank, financeNoun, SHARES_NOTE, num, pct, spct, ratio, money, dmy, normalizeStock, normalizePrices, quarterlySection, annualSection, multiples, yields, margins, capitalReturns,
-  debt, cashQuality, workingCapital, dividends, latestBuybackPrograms, checklist, HOLDING_CASH_NOTE, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
+  debt, cashQuality, workingCapital, dividends, flowTag, ratioTag, periodText, annualText, latestBuybackPrograms, checklist, HOLDING_CASH_NOTE, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
 } from "./stock-page.ts";
 
 // Değer doğrulayan testler DONDURULMUŞ fikstürlere bakar (d6a69e7e anındaki veri). Canlı veri dizini her gün değişir ve
@@ -224,7 +224,7 @@ test("tamamen boş / bozuk girdi hiçbir fonksiyonda hata fırlatmaz ve NaN üre
 
 test("negatif değerler: negatif F/K çubuk çizmez, negatif net kâr oranı göstermez, eksi işareti U+2212", () => {
   const d = normalizeStock({
-    sector: "X", financial: false, ratios: { pe: -5, pb: 0.8, roe: -3.2, fcf_yield: -4, dividend_yield: 0 },
+    basis: "TTM", sector: "X", financial: false, ratios: { pe: -5, pb: 0.8, roe: -3.2, fcf_yield: -4, dividend_yield: 0 },
     ttm: { net_income: -100, revenue: 1000, total_assets: 5000, equity: 2000, cfo: -50 },
     annual: [{ date: "2024-12-31", net_income: -200, cfo: 30, capex: -10 }, { date: "2025-12-31", net_income: 50, cfo: -20, capex: 5 }],
   });
@@ -413,7 +413,7 @@ test("kontrol listesi: ölçülebilen madde sayısı toplam ile uyumlu", () => {
 
 test("TL dışı raporlayan (EUR) sentetik satır: hiçbir tutar etiketinde TL yok, birim para birimi", () => {
   const d = normalizeStock({
-    ticker: "E", sector: "X", financial: false, currency: "EUR", fx_to_try: 50, price: 1000,
+    basis: "TTM", ticker: "E", sector: "X", financial: false, currency: "EUR", fx_to_try: 50, price: 1000,
     ratios: { net_debt: -86840000, pe: 10, pb: 1, fcf: 5e6, fcf_yield: 3, dividend_yield: 1, market_cap: 1e11 },
     ttm: { net_income: 3e7, cfo: 5e7, revenue: 2e8, total_assets: 3e8, equity: 1e8, total_debt: 1e7, dividends_paid: -1e7, shares: 10 },
     annual: [
@@ -584,4 +584,64 @@ test("kontrol listesi: pay sayısı satırında bedelsiz notu; ölçülemeyen li
   assert.equal(c.items.find((i) => i.title === "Pay sayısı artmadı").note, SHARES_NOTE);
   assert.match(SHARES_NOTE, /bedelsiz/);
   assert.equal(checklist(normalizeStock({})).measured, 0);
+});
+
+// ---------------------------------------------------------------- rakamların esası ve dönemi (TTM / yıllık)
+const T = { basis: "TTM", period: "2026-09-30" }, Y = { basis: "yillik", period: "2025-12-31" };
+const basisStock = (extra) => normalizeStock({
+  sector: "X", financial: false, as_of: "2026-09-30", ratios: { pe: 8, roe: 10, roa: 4, net_debt_ebitda: 1, fcf: 30, gross_margin: 20 },
+  ttm: { net_income: 100, revenue: 1000, total_assets: 2500, equity: 1000, cfo: 50, dividends_paid: -40 },
+  annual: [{ date: "2025-12-31", net_income: 100, cfo: 50, capex: -20 }], history: [{ date: "2025-12-31", roa: 3, net_debt_ebitda: 1 }], ...extra,
+});
+const annualStock = () => basisStock({
+  basis: "yillik", period: "2025-12-31", flow_periods: { net_income: Y, revenue: Y, cfo: Y, capex: Y, dividends_paid: Y },
+  annual_ratios: Object.fromEntries(["pe", "roe", "roa", "net_debt_ebitda", "fcf", "gross_margin"].map((k) => [k, Y.period])),
+});
+
+test("esas: başlık gerçek dönemi yazar; yıllık esasta TTM yazmaz", () => {
+  assert.equal(periodText(basisStock({ basis: "TTM", period: "2026-09-30", flow_periods: {}, annual_ratios: {} })), "dönem Eyl 2026 (2026/9) · TTM (son 12 ay)");
+  assert.equal(periodText(annualStock()), "dönem Ara 2025 (2025/12) · Yıllık");
+  assert.equal(periodText(basisStock({ basis: null, period: null, flow_periods: {}, annual_ratios: {} })), "dönem Eyl 2026 (2026/9)");
+  assert.equal(annualText("2026-05-31"), "Yıllık · 2026"); // Mayıs yıl sonlu şirket
+});
+
+test("esas: yeni alanları olmayan eski dosya kırılmaz; yıllık esasta as_of o rakamların dönemi gibi yazılmaz", () => {
+  assert.equal(periodText(basisStock({ basis: "TTM" })), "dönem Eyl 2026 (2026/9) · TTM (son 12 ay)");
+  const old = basisStock({ basis: "yillik" });
+  assert.equal(periodText(old), "Yıllık");
+  assert.equal(flowTag(old, "net_income"), "Yıllık");
+  assert.equal(ratioTag(old, "pe"), "Yıllık");
+  assert.doesNotMatch(JSON.stringify([capitalReturns(old).tag, checklist(old), cashQuality(old), debt(old), dividends(old, null).payoutTag]), /TTM/);
+  for (const bad of [{ flow_periods: "x", annual_ratios: 3 }, { flow_periods: { net_income: null }, annual_ratios: { pe: 5 } }]) assert.doesNotThrow(() => checklist(basisStock(bad)));
+});
+
+test("esas: yıllık esaslı hissede hiçbir hesap TTM etiketi basmaz, yıllık çarpan son 12 aylık medyanla karşılaştırılmaz", () => {
+  const d = annualStock();
+  const m = multiples(d, { pe: 10, pb: 1 }, [{ pe: 9 }, { pe: 11 }, { pe: 8, annual_ratios: { pe: "2025-12-31" } }]);
+  assert.equal(m[0].annual, "Yıllık · 2025");
+  assert.equal(m[0].hasMedian, false);
+  assert.equal(m[0].statement, null);
+  assert.equal(m[0].n, 2); // medyana girmeyen yıllık satır sayılmaz
+  assert.equal(capitalReturns(d).tag, "Yıllık · 2025");
+  assert.deepEqual(cashQuality(d).labels, ["2025"]); // aynı yıl ikinci kez "TTM" diye çizilmez
+  assert.deepEqual(labels(debt(d).netDebtBars), ["2025"]);
+  assert.equal(dividends(d, null).payoutTag, "Yıllık · 2025");
+  assert.equal(dividends(d, null).payoutRatio, 40);
+  const c = checklist(d);
+  assert.match(c.items[0].detail, /^Yıllık · 2025 net kâr/);
+  assert.equal(c.items.find((i) => i.title === "ROA yükseliyor").label, "veri yok"); // yıl kendisiyle karşılaştırılmaz
+  assert.doesNotMatch(JSON.stringify([c, m, capitalReturns(d), cashQuality(d), debt(d)]), /TTM/);
+});
+
+test("esas: farklı dönemlere dayanan kalemler oranlanmaz (dağıtım oranı, DuPont, nakit/kâr)", () => {
+  const d = basisStock({ basis: "TTM", period: "2026-09-30", flow_periods: { net_income: T, revenue: T, cfo: Y, capex: Y, dividends_paid: Y }, annual_ratios: { fcf: Y.period } });
+  assert.equal(dividends(d, null).payoutRatio, null);
+  assert.equal(dividends(d, null).payoutTag, "TTM");
+  assert.equal(checklist(d).items.find((i) => i.title === "İşletme nakit akışı > net kâr").label, "veri yok");
+  const cq = cashQuality(d);
+  assert.equal(cq.netIncome.at(-1).v, 100);
+  assert.equal(cq.cfo.at(-1).v, null);
+  assert.equal(cq.fcf.at(-1).v, null);
+  const mix = basisStock({ basis: null, period: null, flow_periods: { net_income: T, revenue: Y }, annual_ratios: {} });
+  assert.equal(capitalReturns(mix).dupont, null);
 });

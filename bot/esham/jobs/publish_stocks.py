@@ -40,7 +40,7 @@ SCREENER_KEYS = ("market_cap", "pe", "pb", "ev_ebitda", "ev_sales", "p_sales", "
 
 def _quality_flags(snap: dict, quarterly: list, annual: list, financial: bool) -> list[str]:
     flags: list[str] = []
-    if not quarterly or len(quarterly) < 4:
+    if snap.get("_basis") == "yillik":
         flags.append("ttm_yok_yillik_kullanildi")
     last = (quarterly or annual)[-1]["date"] if (quarterly or annual) else None
     if last and (date.today() - date.fromisoformat(last)).days > 200:
@@ -132,8 +132,8 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         "watch": bool(meta.get("watch")),  # Alt Pazar / Yakın İzleme / PÖİP: sayfa var, sektör medyanına girmez
         "market": meta.get("market"),
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "as_of": as_of,
-        "basis": "TTM" if snap["_basis"] else "yillik",
+        "as_of": as_of,  # en yeni tablo satırı (bilanço kalemlerinin tarihi); akım rakamlarının dönemi: "period"
+        **period_fields(snap, rat),
         "data_source": source,  # "KAP" | "Yahoo" — çeyreklik tablolar/TTM kaynağı (fiyat/piyasa değeri/temettü her zaman Yahoo)
         "annual_source": annual_source,  # yıllık tabloların kaynağı
         "currency": currency,  # tabloların para birimi
@@ -158,6 +158,24 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def period_fields(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, Any]:
+    """Akım rakamlarının gerçekte dayandığı esas ve dönem (hisse düzeyi + kalem + oran bazında)."""
+    return {
+        "basis": snap["_basis"],  # "TTM" (net kâr ve hasılat gerçek son 12 ay) | "yillik" | None (karışık/veri yok)
+        "period": snap["_period"],
+        "flow_periods": snap["_periods"],
+        "annual_ratios": R.annual_ratios(snap, ratios),  # yıllık tabloya dayanan oran → mali yıl sonu
+    }
+
+
+def row_period_fields(stock: dict[str, Any]) -> dict[str, Any]:
+    """Evren satırına hisse dosyasından taşınan dönem alanları (alanı olmayan eski dosyada satıra da yazılmaz)."""
+    if "annual_ratios" not in stock:
+        return {}
+    return {"basis": stock["basis"], "period": stock["period"],
+            "annual_ratios": {k: v for k, v in stock["annual_ratios"].items() if k in SCREENER_KEYS}}
+
+
 def eligible_for_median(row: dict[str, Any]) -> bool:
     """Sektör medyanına yalnızca taze, şüphesiz ve izleme-dışı satırlar girer."""
     return not (row.get("stale") or row.get("suspect") or row.get("watch"))
@@ -165,13 +183,14 @@ def eligible_for_median(row: dict[str, Any]) -> bool:
 
 def sector_medians(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     """Sektör → {anahtar: medyan}. Yalnızca ``eligible_for_median`` satırlar; bir anahtarda ≥3 değer yoksa o anahtar YOK
-    (web "sektör medyanı yok" der). Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
+    (web "sektör medyanı yok" der). Yıllık tabloya dayanan oran (``annual_ratios``) son 12 aylık medyana girmez. Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
     by_sector: dict[str, dict[str, list[float]]] = {}
     for r in rows:
         if not eligible_for_median(r):
             continue
+        annual = r.get("annual_ratios") or {}
         for k in MEDIAN_KEYS:
-            v = r.get(k)
+            v = None if k in annual else r.get(k)
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 by_sector.setdefault(r["sector"], {}).setdefault(k, []).append(float(v))
     out = {
@@ -422,6 +441,7 @@ def run_stocks(
                 "ticker": s["ticker"], "name": s["name"], "sector": s["sector"], "financial": s["financial"],
                 "watch": bool(meta_by.get(s["ticker"], {}).get("watch")), "market": meta_by.get(s["ticker"], {}).get("market"),
                 "price": s["price"], "price_date": s.get("price_date"), "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
+                **row_period_fields(s),
                 **{k: s["ratios"].get(k) for k in SCREENER_KEYS},
             }
         if not new_rows:
@@ -550,7 +570,7 @@ def recompute_committed(data_dir: Path | None = None, now: datetime | None = Non
         s["suspect"] = any(f in R.SUSPECT_FLAGS for f in quality)
         newly_suspect += int(s["suspect"] and not was)
         row.update({"name": s["name"], "sector": s["sector"], "financial": s["financial"], "watch": s["watch"],
-                    "market": s["market"], "suspect": s["suspect"],
+                    "market": s["market"], "suspect": s["suspect"], **row_period_fields(s),
                     **{k: (s.get("ratios") or {}).get(k) for k in SCREENER_KEYS}})
         stocks[t] = s
     for row in rows.values():

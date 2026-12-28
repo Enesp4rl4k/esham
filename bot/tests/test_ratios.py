@@ -1,4 +1,6 @@
 """Oran motoru testleri — elle doğrulanmış sentetik şirket."""
+from datetime import date
+
 import pytest
 
 from esham import ratios as R
@@ -35,13 +37,90 @@ def test_snapshot_uses_latest_balance_sheet():
     snap = R.build_ttm_snapshot(QUARTERS, [])
     assert snap["revenue"] == 460 and snap["net_income"] == 46
     assert snap["equity"] == 300 and snap["total_assets"] == 600
-    assert snap["_basis"] == 1.0
+    assert snap["_basis"] == "TTM" and snap["_period"] == "2025-09-30"
 
 
 def test_snapshot_falls_back_to_annual():
     annual = [q("2024-12-31", revenue=400, net_income=40, equity=250, total_assets=500)]
-    snap = R.build_ttm_snapshot([], annual)
-    assert snap["revenue"] == 400 and snap["_basis"] == 0.0
+    snap = R.build_ttm_snapshot([], annual, date(2025, 12, 28))
+    assert snap["revenue"] == 400 and snap["_basis"] == "yillik" and snap["_period"] == "2024-12-31"
+    assert snap["_periods"]["revenue"] == {"basis": "yillik", "period": "2024-12-31"}
+
+
+def test_ttm_requires_consecutive_quarters():
+    gap = [q(d, revenue=100, net_income=10) for d in ("2025-03-31", "2025-06-30", "2026-03-31", "2026-06-30")]  # ICUGS
+    assert R.ttm(gap, "revenue") is None
+    snap = R.build_ttm_snapshot(gap, [q("2025-12-31", revenue=300, net_income=20)], date(2026, 12, 28))
+    assert (snap["revenue"], snap["_basis"], snap["_period"]) == (300, "yillik", "2025-12-31")
+    shifted = [q(d, revenue=100) for d in ("2025-08-31", "2025-11-30", "2026-02-28", "2026-05-31")]  # Mayıs yıl sonlu
+    assert R.ttm(shifted, "revenue") == 400
+    assert R.ttm([q("bozuk", revenue=1)] * 4, "revenue") is None
+
+
+def test_old_annual_row_is_missing_not_shown():
+    for d in ("2021-12-31", "2022-12-31", "2023-12-31", "2024-12-31"):  # GLCVY, MOGAN, SANKO
+        snap = R.build_ttm_snapshot([], [q(d, revenue=400, net_income=40, equity=250)], date(2026, 12, 28))
+        assert snap["net_income"] is None and snap["_periods"] == {} and snap["_basis"] is None and snap["_period"] is None
+        assert snap["equity"] == 250  # bilanço kalemleri kendi kuralında kalır
+        assert R.compute_ratios(snap, price=1, market_cap=1000)["pe"] is None
+
+
+def test_annual_cutoff_uses_own_fiscal_year_end_and_lag():
+    dec, may = [q("2025-12-31")], [q("2025-05-31")]
+    assert R.annual_cutoff(dec, date(2027, 1, 1)) == "2025-12-31"  # 1 Ocak'ta hiçbir şey kararmaz
+    assert R.annual_cutoff(dec, date(2027, 3, 15)) == "2025-12-31"  # 74. gün
+    assert R.annual_cutoff(dec, date(2027, 3, 16)) == "2026-12-31"  # 75. gün
+    assert R.annual_cutoff(may, date(2026, 8, 13)) == "2025-05-31"
+    assert R.annual_cutoff(may, date(2026, 8, 14)) == "2026-05-31"
+    assert R.annual_cutoff([q("2024-02-29")], date(2026, 12, 1)) == "2026-02-28"
+    assert R.annual_cutoff([], date(2026, 12, 1)) is None
+
+
+def test_may_fiscal_year_boundary_in_snapshot():
+    annual = [q("2025-05-31", revenue=400, net_income=40)]  # FENER/TSPOR
+    assert R.build_ttm_snapshot([], annual, date(2026, 8, 13))["net_income"] == 40
+    assert R.build_ttm_snapshot([], annual, date(2026, 8, 14))["net_income"] is None
+
+
+def test_early_report_is_used_before_lag_ends():
+    annual = [q("2025-12-31", revenue=300), q("2026-12-31", revenue=400)]
+    assert R.build_ttm_snapshot([], annual, date(2027, 2, 10))["_periods"]["revenue"]["period"] == "2026-12-31"
+
+
+def test_mixed_period_ratio_is_none():
+    """Faiz gideri ve temettü yalnızca yıllık tabloda: TTM kalemlerle oranlanmaz; tek kaleme dayananlar kalır."""
+    annual = [q("2024-12-31", interest_expense=-10, dividends_paid=-5, capex=-30, revenue=400)]
+    qs = [{**x, "capex": None} for x in QUARTERS]
+    snap = R.build_ttm_snapshot(qs, annual, date(2025, 12, 28))
+    assert snap["_periods"]["interest_expense"] == {"basis": "yillik", "period": "2024-12-31"}
+    r = R.compute_ratios(snap, price=10.0, market_cap=460.0)
+    assert r["interest_coverage"] is None and r["fcf"] is None and r["fcf_yield"] is None
+    assert r["pe"] == 10.0 and r["net_margin"] == 10.0
+    assert snap["_basis"] == "TTM" and R.annual_ratios(snap, r) == {}
+
+
+def test_same_twelve_months_from_both_tables_is_not_mixed():
+    qs = [q(d, ebit=10) for d in ("2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31")]
+    snap = R.build_ttm_snapshot(qs, [q("2025-12-31", interest_expense=-8)], date(2026, 6, 1))
+    r = R.compute_ratios(snap, price=1, market_cap=1)
+    assert r["interest_coverage"] == 5.0
+    assert R.annual_ratios(snap, r)["interest_coverage"] == "2025-12-31"
+
+
+def test_headline_basis_is_ttm_only_when_income_and_revenue_are():
+    t, y = {"basis": "TTM", "period": "2026-09-30"}, {"basis": "yillik", "period": "2025-12-31"}
+    assert R.headline_basis({"net_income": t, "revenue": t}) == ("TTM", "2026-09-30")
+    assert R.headline_basis({"net_income": y, "revenue": y}) == ("yillik", "2025-12-31")
+    assert R.headline_basis({"net_income": t, "revenue": y}) == (None, None)
+    assert R.headline_basis({"net_income": t}) == (None, None)
+    assert R.headline_basis({}) == (None, None)
+
+
+def test_annual_ratios_lists_only_flow_ratios_with_their_year():
+    annual = [q("2024-12-31", revenue=400, net_income=40, equity=250, total_assets=500)]
+    snap = R.build_ttm_snapshot([], annual, date(2025, 6, 1))
+    a = R.annual_ratios(snap, R.compute_ratios(snap, price=10, market_cap=400))
+    assert a["pe"] == a["net_margin"] == "2024-12-31" and "pb" not in a and "ev_ebitda" not in a
 
 
 def test_valuation_and_profitability():

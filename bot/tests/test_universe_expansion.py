@@ -187,6 +187,18 @@ def test_median_excludes_stale_suspect_watch_and_missing():
     assert PS.sector_medians(rows + [_row("A", 9.0)])["A"]["pe"] == 2.0
 
 
+def test_median_excludes_annual_basis_ratio_but_keeps_the_rest_of_the_row():
+    rows = [_row("A", 1.0), _row("A", 2.0), _row("A", 3.0), _row("A", 90.0, annual_ratios={"pe": "2025-12-31"})]
+    med = PS.sector_medians(rows)["A"]
+    assert med["pe"] == 2.0 and med["pb"] == 2.5  # PD/DD akım kalemine dayanmaz: satır onda kalır
+
+
+def test_row_period_fields_only_from_new_files_and_only_screener_keys():
+    assert PS.row_period_fields({"basis": "TTM"}) == {}  # eski dosya: satıra uydurma dönem yazılmaz
+    s = {"basis": "yillik", "period": "2025-12-31", "annual_ratios": {"pe": "2025-12-31", "dso_days": "2025-12-31"}}
+    assert PS.row_period_fields(s) == {"basis": "yillik", "period": "2025-12-31", "annual_ratios": {"pe": "2025-12-31"}}
+
+
 def test_median_keys_include_new_ratios_and_rows_carry_them():
     for k in ("ev_sales", "p_sales", "net_debt_ebitda", "roic"):
         assert k in PS.MEDIAN_KEYS and k in PS.SCREENER_KEYS

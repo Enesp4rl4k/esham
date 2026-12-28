@@ -14,6 +14,11 @@ export interface UniverseStock {
   /** Fiyatın son işlem günü (YYYY-MM-DD, TSİ); eski satırlarda yok */
   price_date?: string | null;
   as_of: string;
+  /** Hisse düzeyi esas ve akım rakamlarının dönemi (eski satırlarda yok) */
+  basis?: "TTM" | "yillik" | null;
+  period?: string | null;
+  /** Yıllık tabloya dayanan oran → mali yıl sonu (eski satırlarda yok) */
+  annual_ratios?: Record<string, string>;
   /** Bu satırın kendi veri zamanı (ISO); dosya düzeyi updated_at değil */
   updated_at?: string;
   /** bot: son turda alınamadı, önceki turdan taşındı */
@@ -43,7 +48,7 @@ export interface Universe {
 
 
 export { STALE_ROW_HOURS, isStale, staleLabel, freshOnly, staleSummary, emptyStateText } from "./programmatic";
-import { isStale } from "./programmatic";
+import { isStale, ttmOnly } from "./programmatic";
 
 let cache: Universe | null | undefined;
 
@@ -100,6 +105,7 @@ export function buildLeaderboards(u: Universe, n = 5): Leaderboard[] {
     metric,
     unit,
     rows: big
+      .map(ttmOnly) // yıllık esaslı oran son 12 aylık sıralamaya girmez
       .filter((s) => typeof s[metric] === "number" && ok(s))
       .sort((a, b) => dir * ((a[metric] as number) - (b[metric] as number)))
       .slice(0, n),
