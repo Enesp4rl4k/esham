@@ -59,7 +59,9 @@ def test_heatmap_source_reads_trade_time(monkeypatch, tmp_path, stamps, expected
         meta = {"regularMarketPrice": 10.0, "chartPreviousClose": 9.0, "regularMarketVolume": 5,
                 "regularMarketTime": times[url.rsplit("/", 1)[1]]}
         return type("R", (), {"raise_for_status": lambda self: None,
-                              "json": lambda self: {"chart": {"result": [{"meta": meta}]}}})()
+                              "json": lambda self: {"chart": {"result": [{
+                                  "meta": meta, "timestamp": [int(DATA.timestamp())],
+                                  "indicators": {"quote": [{"close": [10.0]}]}}]}}})()
 
     monkeypatch.setattr(heatmap, "retry_get", get)
     monkeypatch.setattr(heatmap, "BIST30_SYMBOLS", list(times))

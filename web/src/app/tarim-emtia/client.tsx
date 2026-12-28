@@ -80,8 +80,8 @@ export interface TuribMarketDataset {
     name: string;
     value: number;
     valueStr: string;
-    change: number;
-    changePct: number;
+    change: number | null;
+    changePct: number | null;
     changeStr: string;
     high: number;
     low: number;
@@ -97,7 +97,7 @@ export interface TuribMarketDataset {
     avgPriceStr: string;
     minPrice: number;
     maxPrice: number;
-    changePct: number;
+    changePct: number | null;
     changeStr: string;
     volumeTon: number;
     volumeStr: string;
@@ -216,7 +216,7 @@ export interface TuribMarketDataset {
       stockChange: string;
       commodity: string;
       commodityPrice: string;
-      commodityChange: string;
+      commodityChange: number | string | null;
       marginPressure: string;
       commentary: string;
     }>;
@@ -569,7 +569,7 @@ export function TuribMarketClient({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {(dataset.indices || []).map((idx) => {
-              const isUp = idx.changePct >= 0;
+              const isUp = (idx.changePct ?? 0) >= 0;
               return (
                 <div
                   key={idx.code}
@@ -583,14 +583,17 @@ export function TuribMarketClient({
                     >
                       {idx.code}
                     </span>
-                    <span
-                      className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                        isUp ? "text-emerald-400" : "text-red-400"
-                      }`}
-                    >
-                      {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                      {idx.changeStr}
-                    </span>
+                    {/* Önceki işlem günü yoksa değişim boştur: ok ve renk yazılmaz */}
+                    {idx.changeStr && (
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                          isUp ? "text-emerald-400" : "text-red-400"
+                        }`}
+                      >
+                        {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                        {idx.changeStr}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs line-clamp-1 mb-2" style={{ color: "var(--text-muted)" }}>
                     {idx.name}
@@ -649,7 +652,7 @@ export function TuribMarketClient({
                 <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
                   {filteredSpot.length > 0 ? (
                     filteredSpot.map((prod) => {
-                      const isUp = prod.changePct >= 0;
+                      const isUp = (prod.changePct ?? 0) >= 0;
                       return (
                         <tr key={prod.name} className="hover:bg-zinc-900/50 transition-colors">
                           <td className="py-3.5 px-4 md:px-6 font-semibold" style={{ color: "var(--text-primary)" }}>
@@ -659,14 +662,18 @@ export function TuribMarketClient({
                             {prod.avgPriceStr}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-flex items-center gap-1 font-semibold ${
-                                isUp ? "text-emerald-400" : "text-red-400"
-                              }`}
-                            >
-                              {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                              {prod.changeStr}
-                            </span>
+                            {prod.changeStr ? (
+                              <span
+                                className={`inline-flex items-center gap-1 font-semibold ${
+                                  isUp ? "text-emerald-400" : "text-red-400"
+                                }`}
+                              >
+                                {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                                {prod.changeStr}
+                              </span>
+                            ) : (
+                              <span style={{ color: "var(--text-muted)" }}>—</span>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 font-mono text-xs" style={{ color: "var(--text-secondary)" }}>
                             {prod.minPrice > 0 ? `${prod.minPrice.toFixed(2)} - ${prod.maxPrice.toFixed(2)} ₺` : "—"}
@@ -1098,7 +1105,7 @@ export function TuribMarketClient({
                       </div>
                       <div className="flex justify-between">
                         <span className="text-zinc-400">Emtia Değişim:</span>
-                        <span className="font-semibold text-zinc-300">{c.commodityChange}</span>
+                        <span className="font-semibold text-zinc-300">{c.commodityChange ?? "—"}</span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-zinc-800">
                         <span className="text-zinc-400">Girdi Fiyatı:</span>

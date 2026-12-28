@@ -62,6 +62,17 @@ def period_change(bars: list[tuple[date, float]], period: str = "1d") -> PeriodC
     return PeriodChange((last_c - base_c) / base_c * 100.0, base_d, last_d, last_c)
 
 
+def traded_in_chart(result: dict, price_ts: object) -> bool:
+    """Son fiyat, yanıttaki grafik gününde mi oluştu.
+
+    ``chartPreviousClose`` grafik gününden ÖNCEKİ kapanıştır. Tatilde o günün barı yoktur (ya da hepsi boştur) ve
+    ``regularMarketPrice`` zaten o önceki kapanıştır: fark kendisiyle kıyastan 0 çıkar, günlük değişim değildir.
+    """
+    closes = ((result.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+    traded = [t for t, c in zip(result.get("timestamp") or [], closes) if is_number(c)]
+    return bool(traded) and (not is_number(price_ts) or price_ts >= traded[0])
+
+
 def session_info(meta: dict, now: datetime | None = None) -> tuple[datetime | None, bool | None]:
     """(son işlem zamanı TR, seans şu an açık mı). Alan yoksa ilgili değer None."""
     as_of = from_epoch(meta.get("regularMarketTime")) if isinstance(meta, dict) else None

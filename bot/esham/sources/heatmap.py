@@ -11,6 +11,7 @@ from ..config import default_headers, get_logger, settings
 from ..formatting import from_epoch
 from ..http import retry_get
 from ..market_text import heatmap_time_label
+from .bars import traded_in_chart
 
 matplotlib.use("Agg")  # Headless mode
 log = get_logger(__name__)
@@ -38,13 +39,16 @@ def _fetch_one(symbol: str) -> dict | None:
     try:
         resp = retry_get(url, headers=default_headers(), timeout=settings.http_timeout)
         resp.raise_for_status()
-        meta = resp.json()["chart"]["result"][0]["meta"]
+        result = resp.json()["chart"]["result"][0]
+        meta = result["meta"]
         price = meta.get("regularMarketPrice")
         prev = meta.get("chartPreviousClose") or meta.get("previousClose")
         vol = meta.get("regularMarketVolume", 0)
         if price is None or not vol:
             return None
-        change_pct = ((price - prev) / prev * 100) if prev else 0.0
+        # Önceki kapanış yoksa ya da o gün seans yoksa (fiyat kendisiyle kıyaslanır) değişim BİLİNMİYOR: 0,00 değil.
+        known = prev and traded_in_chart(result, meta.get("regularMarketTime"))
+        change_pct = (price - prev) / prev * 100 if known else None
         return {
             "symbol": symbol.replace(".IS", ""),
             "price": price,
@@ -69,6 +73,16 @@ def generate_heatmap(out_path: Path) -> HeatmapData | None:
         if not results:
             log.warning("Isı haritası için veri bulunamadı.")
             return None
+
+        # Değişimi bilinmeyen hisse çizilmez: rengi de hacmi de o güne ait değildir. Çoğu bilinmiyorsa (tatil) harita yok.
+        known = [q for q in results if q["change_pct"] is not None]
+        if not known or len(known) * 2 < len(results):
+            log.warning("Isı haritası üretilmedi: %d hissenin %d tanesinde günlük değişim yok (seans yok).",
+                        len(results), len(results) - len(known))
+            return None
+        if len(known) < len(results):
+            log.warning("Isı haritası: günlük değişimi bilinmeyen %d hisse çizilmedi.", len(results) - len(known))
+        results = known
 
         labels = []
         sizes = []

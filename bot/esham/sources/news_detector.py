@@ -553,6 +553,9 @@ class NewsDetector:
             return events
 
         for ticker in tickers:
+            if ticker.change_pct is None:
+                log.warning("Kripto taraması: %s için önceki kapanış yok; değişim ölçülemedi.", ticker.label)
+                continue
             threshold = THRESHOLDS.get(ticker.label, 3.0)
             if abs(ticker.change_pct) < threshold:
                 continue

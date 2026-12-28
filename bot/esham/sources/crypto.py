@@ -33,10 +33,12 @@ class CryptoTicker:
     symbol: str
     label: str
     price: float
-    change_pct: float
+    change_pct: float | None  # önceki kapanış yoksa None (0 DEĞİL)
 
     @property
     def arrow(self) -> str:
+        if self.change_pct is None:
+            return ""
         return "↑" if self.change_pct >= 0 else "↓"
 
     @property
@@ -81,12 +83,12 @@ class CryptoSource:
             prev = meta.get("chartPreviousClose") or meta.get("previousClose")
             if price is None:
                 return None
-            change_pct = ((price - prev) / prev * 100) if prev else 0.0
+            change_pct = ((price - prev) / prev * 100) if prev else None
             return CryptoTicker(
                 symbol=symbol,
                 label=label,
                 price=float(price),
-                change_pct=float(change_pct),
+                change_pct=change_pct,
             )
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
             log.warning("Kripto sembol alınamadı (%s): %s", symbol, exc)

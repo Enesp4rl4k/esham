@@ -70,23 +70,23 @@ def update_ticker_data() -> bool:
 
     # TÜRİB ELÜS endeksleri
     try:
-        from ..sources.turib import TuribSource
+        from ..sources.turib import TuribSource, change_text
         tsnap = TuribSource().snapshot()
         for idx in tsnap.indices:
             if idx.code in ("TRBHUB", "TRBBGD"):
                 tickers.append({
                     "label": idx.code,
                     "value": f"{idx.price:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
-                    "change": f"{idx.change_pct:+.2f}%".replace(".", ","),
-                    "up": idx.change_pct >= 0,
+                    "change": change_text(idx.change_pct, ""),
+                    "up": (idx.change_pct or 0) >= 0,
                 })
         for prod in tsnap.products:
             if "EKMEKLIK" in prod.product.upper():
                 tickers.append({
                     "label": "ELÜS BUĞDAY",
                     "value": f"{prod.avg_price_tl_kg:.2f} ₺",
-                    "change": f"{prod.change_pct:+.2f}%".replace(".", ","),
-                    "up": prod.change_pct >= 0,
+                    "change": change_text(prod.change_pct, ""),
+                    "up": (prod.change_pct or 0) >= 0,
                 })
     except Exception as exc:
         log.warning("Ticker JSON — TÜRİB alınamadı: %s", exc)

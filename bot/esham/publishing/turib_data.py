@@ -13,7 +13,7 @@ from typing import Any
 
 from ..config import PROJECT_ROOT, get_logger
 from ..freshness import build_section_meta
-from ..sources.turib import VARSAYILAN_URUNLER, TuribSource
+from ..sources.turib import VARSAYILAN_URUNLER, TuribSource, change_text
 from ..sources.tmo import TmoSource, fark_cumlesi
 from ..sources.real_returns import RealReturnsCalculator
 from ..sources.storage_backtest import (
@@ -276,9 +276,9 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "name": idx.name,
                 "value": idx.price,
                 "valueStr": f"{idx.price:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
-                "change": round(idx.price * (idx.change_pct / 100.0), 2),
+                "change": round(idx.price * (idx.change_pct / 100.0), 2) if idx.change_pct is not None else None,
                 "changePct": idx.change_pct,
-                "changeStr": f"{'+' if idx.change_pct >= 0 else ''}{idx.change_pct:.2f}%".replace(".", ","),
+                "changeStr": change_text(idx.change_pct, ""),
                 "high": idx.high,
                 "low": idx.low,
                 **_index_volume_fields(idx.volume),
@@ -295,7 +295,7 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "minPrice": prod.low,
                 "maxPrice": prod.high,
                 "changePct": prod.change_pct,
-                "changeStr": f"{'+' if prod.change_pct >= 0 else ''}{prod.change_pct:.2f}%".replace(".", ","),
+                "changeStr": change_text(prod.change_pct, ""),
                 "volumeTon": round(prod.volume_kg / 1000.0, 1),
                 "volumeStr": f"{round(prod.volume_kg / 1000.0, 1):,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
                 "volumeTl": prod.volume_tl,

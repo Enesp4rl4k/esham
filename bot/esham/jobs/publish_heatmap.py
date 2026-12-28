@@ -20,7 +20,7 @@ def run_heatmap(publish_social: bool = True, now: datetime | None = None) -> boo
     try:
         data = generate_heatmap(out_path)
         if data is None:
-            log.warning("Isı haritası üretilemedi, iptal.")
+            log.warning("Isı haritası yok (veri ya da seans yok); hiçbir yerde yayınlanmadı.")
             return False
 
         if publish_social:

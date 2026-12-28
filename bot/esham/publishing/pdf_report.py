@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import get_logger, settings
+from ..formatting import MISSING
 from ..sources import MarketSnapshot
 
 log = get_logger(__name__)
@@ -34,6 +35,19 @@ def _strip_md(text: str) -> str:
     text = re.sub(r"#+\s*", "", text)
     text = re.sub(r"^\s*[-*•]\s+", "• ", text, flags=re.MULTILINE)
     return text.strip()
+
+
+def _sector_sort_key(sector) -> tuple[bool, float]:
+    """Büyükten küçüğe sıralama; değişimi bilinmeyen sektör 0 sayılmaz, sona düşer."""
+    pct = getattr(sector, "change_pct", None)
+    return (pct is not None, float(pct or 0))
+
+
+def _sector_change_cell(pct: float | None) -> tuple[str, str]:
+    """(metin, renk); bilinmeyen değişim nötr renkte "—"."""
+    if pct is None:
+        return MISSING, "#94A3B8"
+    return f"{pct:+.2f}%", "#22C55E" if pct >= 0 else "#EF4444"
 
 
 def generate_pdf(
@@ -290,7 +304,7 @@ def generate_pdf(
         if snapshot.sector:
             sectors = sorted(
                 snapshot.sector,
-                key=lambda s: float(getattr(s, "change_pct", 0) or 0),
+                key=_sector_sort_key,
                 reverse=True,
             )[:8]
 
@@ -330,13 +344,12 @@ def generate_pdf(
                     Paragraph("DEĞİŞİM", header_style),
                 ]]
                 for s in sectors:
-                    pct = float(getattr(s, "change_pct", 0) or 0)
                     name = getattr(s, "name", "")
-                    pct_color = "#22C55E" if pct >= 0 else "#EF4444"
+                    pct_text, pct_color = _sector_change_cell(getattr(s, "change_pct", None))
                     tdata.append([
                         Paragraph(name, cell_style),
                         Paragraph(
-                            f'<font color="{pct_color}"><b>{pct:+.2f}%</b></font>',
+                            f'<font color="{pct_color}"><b>{pct_text}</b></font>',
                             cell_style,
                         ),
                     ])
