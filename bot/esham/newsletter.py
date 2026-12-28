@@ -8,7 +8,7 @@
    imzasız çıkış yapılamaz.
 2. `build_digest` — `web/content/reports/*.json` son raporlardan HTML + düz metin
    bülteni üretir (aynı köprü dosyalarını web gibi okur).
-3. `send_digest` — SMTP ile toplu gönderir. SMTP **yapılandırılmamışsa**
+3. `send_digest` — SMTP ile her aboneye AYRI ileti gönderir (adresler birbirine görünmez). SMTP **yapılandırılmamışsa**
    **dry-run**: gönderim loglanır, e-posta çıkmaz (zarif bozulma).
 
 Web formu `POST /subscribe` (Render Flask, `render_app.py`) üzerinden bu depoya
@@ -23,12 +23,14 @@ import re
 import smtplib
 import ssl
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
 
 from .config import get_logger, settings
+from .formatting import TR_TZ, tr_date
+from .freshness import is_fresh_report, report_max_age_hours
 from .neutral import (
     NOTE_GENERIC,
     disambiguate_legacy_titles,
@@ -190,19 +192,28 @@ def _read_json(path: Path) -> dict | None:
             return None
 
 
-def latest_reports(limit: int | None = None) -> list[dict]:
+def latest_reports(limit: int | None = None, *, now: datetime | None = None) -> list[dict]:
     """Web'in okuduğu aynı klasörden en yeni raporları okur (başlık/özet/link).
 
     Dosya adı `YYYY-MM-DD-<slug>.json` biçiminde olduğu için alfabetik sıralama
     zaten tarihe göre sıralamadır — `stat()` kullanılmaz (uzun adlar MAX_PATH
     hatası verir).
+
+    `now` verilirse yalnız o ana göre taze raporlar döner (`freshness.is_fresh_report`);
+    yayın zamanı bilinmeyen rapor taze sayılmaz.
     """
     limit = limit or settings.newsletter_limit
     files = sorted(settings.content_dir.glob("*.json"), reverse=True)
+    # Dosya adları tarihe göre azalan: sınırdan (1 gün payla) eski ada gelince kalanı okumaya gerek yok.
+    oldest = (now - timedelta(hours=report_max_age_hours(now), days=1)).strftime("%Y-%m-%d") if now else ""
     reports: list[dict] = []
     for path in files:
+        if path.name[:10] < oldest:
+            break
         doc = _read_json(path)
         if not isinstance(doc, dict) or not doc.get("slug"):
+            continue
+        if now and not is_fresh_report(doc.get("publishedAt"), now):
             continue
         # Web ile AYNI görünüm kararı (neutral.is_legacy / legacy_title / legacy_summary): sürümsüz kayıtta
         # eski özet ve yorum taşıyan başlık gösterilmez.
@@ -226,9 +237,9 @@ def _date_tr(iso: str) -> str:
         return ""
 
 
-def build_digest(reports: list[dict]) -> tuple[str, str, str]:
+def build_digest(reports: list[dict], *, now: datetime | None = None) -> tuple[str, str, str]:
     """`(konu, html, düz metin)` üretir. Raporda tavsiye yok; tümü zaten guardrail'den geçti."""
-    today = datetime.now(timezone.utc).strftime("%d.%m.%Y")
+    today = tr_date(now or datetime.now(TR_TZ))
     subject = f"Esham Günlük Bülten — {today} ({len(reports)} rapor)"
 
     items_html: list[str] = []
@@ -308,7 +319,10 @@ def send_digest(
     *,
     force_dry: bool = False,
 ) -> int:
-    """Toplu gönderim. SMTP yoksa (veya `force_dry`) dry-run: 0 gönderim, log yazar."""
+    """Her alıcıya ayrı ileti gönderir; gönderilen ileti sayısını döner. SMTP yoksa (veya `force_dry`) dry-run.
+
+    Alıcı listesi tek iletinin `To:` başlığına yazılmaz: her abone diğerlerinin adresini görürdü.
+    """
     if not recipients:
         log.info("Bülten gönderimi atlandı: abone yok.")
         return 0
@@ -321,33 +335,47 @@ def send_digest(
         )
         return 0
 
-    message = MIMEMultipart("alternative")
-    message["Subject"] = subject
-    message["From"] = settings.email_from
-    message["To"] = ", ".join(recipients)
-    message.attach(MIMEText(text_body, "plain", "utf-8"))
-    message.attach(MIMEText(html_body, "html", "utf-8"))
-
+    sent = 0
     context = ssl.create_default_context()
     try:
         if settings.smtp_use_ssl:
             with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=30,
                                   context=context) as server:
                 server.login(settings.smtp_user, settings.smtp_password)
-                server.sendmail(settings.email_from, recipients, message.as_string())
+                for recipient in recipients:
+                    sent += _send_one(server, recipient, subject, html_body, text_body)
         else:
             with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as server:
                 server.ehlo()
                 server.starttls(context=context)
                 server.ehlo()
                 server.login(settings.smtp_user, settings.smtp_password)
-                server.sendmail(settings.email_from, recipients, message.as_string())
+                for recipient in recipients:
+                    sent += _send_one(server, recipient, subject, html_body, text_body)
     except (smtplib.SMTPException, OSError) as exc:
-        log.error("Bülten gönderimi başarısız (%s); %d e-posta gönderilemedi.", exc, len(recipients))
-        return 0
+        # Bağlantı/oturum hatası: o ana kadar gidenler sayılır, kalanlar denenmez.
+        log.error("Bülten gönderimi yarıda kesildi (%s); %d / %d ileti gitti.", exc, sent, len(recipients))
+        return sent
 
-    log.info("Bülten gönderildi: %d alıcı, konu=%r.", len(recipients), subject)
-    return len(recipients)
+    log.info("Bülten gönderildi: %d / %d alıcı, konu=%r.", sent, len(recipients), subject)
+    return sent
+
+
+def _send_one(server: smtplib.SMTP, recipient: str, subject: str, html_body: str, text_body: str) -> bool:
+    """Tek alıcıya tek ileti. Alıcı/ileti reddi diğer aboneleri durdurmaz; bağlantı hatası çağırana çıkar."""
+    message = MIMEMultipart("alternative")
+    message["Subject"] = subject
+    message["From"] = settings.email_from
+    message["To"] = recipient
+    message.attach(MIMEText(text_body, "plain", "utf-8"))
+    message.attach(MIMEText(html_body, "html", "utf-8"))
+    try:
+        server.sendmail(settings.email_from, [recipient], message.as_string())
+    except (smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError) as exc:
+        # Hata metni alıcının adresini içerebilir; günlüğe yalnız türü yazılır.
+        log.warning("Bir aboneye bülten gönderilemedi (%s).", type(exc).__name__)
+        return False
+    return True
 
 
 def run_newsletter(
@@ -355,17 +383,19 @@ def run_newsletter(
     limit: int | None = None,
     test_to: str | None = None,
     dry_run: bool = False,
+    now: datetime | None = None,
 ) -> int:
     """Bülteni üret ve gönderir (gönderilen e-posta sayısını döner).
 
     `test_to` verilirse liste yerine yalnızca o adrese gönderilir (send-list
     doğrulaması için) — gerçek abonelere dokunulmaz.
     """
-    reports = latest_reports(limit)
+    now = now or datetime.now(TR_TZ)
+    reports = latest_reports(limit, now=now)
     if not reports:
-        log.info("Bülten atlandı: `web/content/reports` içinde rapor yok.")
+        log.info("Bülten atlandı: son %d saatte yayınlanmış rapor yok.", report_max_age_hours(now))
         return 0
-    subject, html_body, text_body = build_digest(reports)
+    subject, html_body, text_body = build_digest(reports, now=now)
 
     if test_to:
         if not is_valid_email(test_to):

@@ -20,6 +20,7 @@ from datetime import datetime
 
 from ..formatting import from_epoch, is_number, tr_bp, tr_datetime, tr_pct
 from ..formatting import tr_number as _tr_number
+from ..freshness import market_as_of_status
 from ..http import retry_get
 
 log = get_logger(__name__)
@@ -145,6 +146,16 @@ class GlobalMacroSnapshot:
             "| Enstrüman | Son değer | Önceki kapanışa göre | Veri zamanı |\n"
             f"| --- | --- | --- | --- |\n{rows}"
         )
+
+
+def drop_stale_macro(snap: GlobalMacroSnapshot, now: datetime) -> GlobalMacroSnapshot:
+    """Tazelik koruması: veri zamanı sınırdan eski enstrüman hiç kullanılmaz (eski veri güncel sunulmaz)."""
+    kept = [t for t in snap.tickers if market_as_of_status(t.as_of, now) != "stale"]
+    if len(kept) != len(snap.tickers):
+        log.warning("Eski makro veri atlandı: %s",
+                    [t.label for t in snap.tickers if t not in kept])
+    snap.tickers = kept
+    return snap
 
 
 class GlobalMacroSource:

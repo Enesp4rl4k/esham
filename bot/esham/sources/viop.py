@@ -11,13 +11,14 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import requests
 
 from ..config import default_headers, get_logger, sample_data_allowed, settings
 from ..http import retry_get, retry_post
-from ..formatting import tr_money, tr_number, tr_pct
+from ..formatting import TR_TZ, tr_money, tr_number, tr_pct
+from ..freshness import market_as_of_status
 
 log = get_logger(__name__)
 
@@ -288,13 +289,51 @@ class ViopSource:
         )
 
 
+def parse_data_day(text: str | None) -> date | None:
+    """Kaynağın veri tarihi metni ('26.11.2026' / '2026-11-26' / '2026-11-26T18:00:00') -> gün; çözülemezse None."""
+    raw = (text or "").strip()
+    for part, fmt in ((raw, "%d.%m.%Y"), (raw[:10], "%Y-%m-%d")):
+        try:
+            return datetime.strptime(part, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def margin_block_reason(snap: ViopMarginSnapshot, now: datetime) -> str | None:
+    """Teminat verisi yayınlanamıyorsa nedeni, yayınlanabiliyorsa None.
+
+    Sınır diğer piyasa rakamlarıyla aynıdır (``freshness.MARKET_DATA_MAX_AGE_DAYS``: hafta sonu + bir resmî tatil).
+    Tarihi bilinmeyen verinin yaşı ölçülemez; güncel sayılmaz, yayınlanmaz.
+    """
+    day = parse_data_day(snap.data_date)
+    if day is None:
+        return "veri tarihi bilinmiyor"
+    if market_as_of_status(datetime.combine(day, datetime.min.time(), TR_TZ), now) == "stale":
+        return f"veri tarihi {day.isoformat()} yaş sınırının dışında"
+    return None
+
+
+def comparable_prior(snap: ViopMarginSnapshot, prior_pct: float | None, prior_date: str | None) -> float | None:
+    """Önceki kayıt yalnız veri tarihi bugünkü veriden ESKİYSE kıyaslanır; yoksa None.
+
+    Aynı tarihli veri kendisiyle kıyaslanınca fark sıfır çıkar ve ölçülmüş gibi "Sabit" yazılırdı. Tarihsiz eski
+    kayıtta (ya da tarihsiz yeni veride) iki ölçümün ayrı günlere ait olduğu bilinemez.
+    """
+    before, current = parse_data_day(prior_date), parse_data_day(snap.data_date)
+    if before is None or current is None or before >= current:
+        return None
+    return prior_pct
+
+
 def assess_margin_stress(
     today_pct: float, prior_pct: float | None = None, *, jump_threshold: float = 0.05
 ) -> MarginStress:
     """margin_call/required oranını ÖNCEKİ KAYITLI ÖLÇÜMLE kıyaslayarak yönünü çıkarır.
 
-    Önceki değer, bir önceki VİOP raporu koşusunda kaydedilen orandır; tarihi saklanmadığı için metin
-    "önceki güne göre" DEMEZ ("önceki kayıtlı ölçüme göre"). Oranlar tablodaki gibi 3 ondalıkla yazılır.
+    Önceki değer, son yayınlanan VİOP raporunda kaydedilen orandır; bir önceki güne ait olmayabileceği için metin
+    "önceki güne göre" DEMEZ ("önceki kayıtlı ölçüme göre"). Kıyaslanabilir olup olmadığına ``comparable_prior``
+    karar verir. Oranlar tablodaki gibi 3 ondalıkla yazılır.
     `jump_threshold`: oranın yüzde-puan bazında anlamlı değişim eşiği.
     """
     if prior_pct is None:

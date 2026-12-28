@@ -72,8 +72,8 @@ class _Viop:
         return _unknown()
 
 
-def test_viop_report_and_post_say_unknown(monkeypatch):
-    drafts, posts = [], []
+def test_viop_report_without_data_date_is_not_published(monkeypatch):
+    drafts, posts, saved = [], [], []
 
     class _Store:
         def publish(self, draft, prepared=False):
@@ -88,8 +88,11 @@ def test_viop_report_and_post_say_unknown(monkeypatch):
         def get_margin_prev_pct(self):
             return 0.05
 
-        def set_margin_prev_pct(self, pct):
-            pass
+        def get_margin_prev_date(self):
+            return "2026-11-25"
+
+        def set_margin_prev_pct(self, pct, data_date=None):
+            saved.append((pct, data_date))
 
     monkeypatch.setattr(pipeline, "ViopSource", _Viop)
     monkeypatch.setattr(pipeline, "ContentStore", _Store)
@@ -97,23 +100,22 @@ def test_viop_report_and_post_say_unknown(monkeypatch):
     monkeypatch.setattr(pipeline, "_render_card", lambda spec: None)
     monkeypatch.setattr("esham.state.get_state", lambda: _State())
 
-    pipeline.run_viop_report(publish=True, publish_social=True)
+    assert pipeline.run_viop_report(publish=True, publish_social=True) is None
 
-    assert "Veri tarihi: tarih bilinmiyor" in drafts[0].body
-    assert "tarih bilinmiyor" in drafts[0].summary
-    assert "tarih bilinmiyor" in posts[0]
+    assert drafts == posts == saved == []
 
 
-def test_scheduler_alert_says_unknown(monkeypatch):
-    posts = []
+def test_scheduler_does_not_alert_without_data_date(monkeypatch):
+    posts, saved = [], []
     monkeypatch.setattr(scheduler, "ViopSource", _Viop)
     monkeypatch.setattr(scheduler, "run_viop_report", lambda **k: None)
     monitor = scheduler.MarginWatcher.__new__(scheduler.MarginWatcher)
-    monitor.jump_threshold, monitor._prev_pct = 0.05, 0.01
+    monitor.jump_threshold, monitor._prev_pct, monitor._prev_date = 0.05, 0.01, "2026-11-25"
     monitor.social = type("S", (), {"broadcast": lambda s, m: posts.append(m)})()
-    monitor._state = type("T", (), {"set_margin_prev_pct": lambda s, p: None})()
+    monitor._state = type("T", (), {"set_margin_prev_pct": lambda s, *a: saved.append(a)})()
     monitor.check()
-    assert "veri tarihi: bilinmiyor" in posts[0]
+    assert posts == saved == []
+    assert (monitor._prev_pct, monitor._prev_date) == (0.01, "2026-11-25")
 
 
 def test_mcp_viop_says_unknown(monkeypatch):

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from ..config import PROJECT_ROOT, get_logger
 from ..sources.bist import BistSource
-from ..sources.global_macro import GlobalMacroSource
+from ..sources.global_macro import GlobalMacroSource, drop_stale_macro
 from ..sources.watchlist import WATCHLIST, fetch_stock_price
 
 log = get_logger(__name__)
@@ -35,7 +35,8 @@ TICKER_JSON = PROJECT_ROOT / "web" / "public" / "data" / "market-ticker.json"
 def update_ticker_data() -> bool:
     """Anlık fiyatları çekip JSON'a yazar; başarıysa True döner."""
     TR_TZ = timezone(timedelta(hours=3))
-    now_str = datetime.now(TR_TZ).isoformat(timespec="seconds")
+    now = datetime.now(TR_TZ)
+    now_str = now.isoformat(timespec="seconds")
 
     tickers: list[dict] = []
 
@@ -54,7 +55,8 @@ def update_ticker_data() -> bool:
 
     # Makro enstrümanlar
     try:
-        snap = GlobalMacroSource().snapshot()
+        # Bandın tek zamanı ``updatedAt`` (çekiliş anı): eski enstrüman orada taze görünürdü.
+        snap = drop_stale_macro(GlobalMacroSource().snapshot(), now)
         for t in snap.tickers:
             tickers.append({
                 "label": t.label,

@@ -200,6 +200,17 @@ def _limit_hours(now: datetime, weekday_hours: float, weekend_hours: float) -> f
     return weekend_hours if now.astimezone(TR_TZ).weekday() in (5, 6, 0) else weekday_hours
 
 
+def report_max_age_hours(now: datetime) -> float:
+    """Rapor akışının "güncel" sayıldığı en büyük yaş (saat): hafta içi 26, cumartesi-pazartesi 74."""
+    return _limit_hours(now, 26, 74)
+
+
+def is_fresh_report(published_at: Any, now: datetime) -> bool:
+    """Rapor ``report_max_age_hours`` içinde mi yayınlandı; zamanı bilinmeyen ya da gelecekte olan taze sayılmaz."""
+    when = _parse_ts(published_at)
+    return when is not None and timedelta(0) <= now - when <= timedelta(hours=report_max_age_hours(now))
+
+
 def _ts_status(now: datetime, sid: str, label: str, source: str, url: str, ts: Any, limit_h: float) -> SectionStatus:
     when = _parse_ts(ts)
     if when is None:
@@ -301,7 +312,7 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
 
     newest = newest_report_time(reports_dir)
     out.append(_ts_status(now, "reports", "Analiz raporları", "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
-                          "https://esham.pages.dev/arsiv", newest.isoformat() if newest else None, _limit_hours(now, 26, 74)))
+                          "https://esham.pages.dev/arsiv", newest.isoformat() if newest else None, report_max_age_hours(now)))
 
     ticker = _read_json(data_dir / "market-ticker.json")
     out.append(_ts_status(now, "market_ticker", "Piyasa bandı", "Yahoo Finance, TradingView, TÜRİB",

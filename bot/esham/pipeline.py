@@ -37,13 +37,13 @@ from .sources import Disclosure, MarketSnapshot
 from .sources.unsplash import PexelsSource as _PhotoSource
 from .sources.bist import BistSource
 from .sources.calendar import EconomicCalendarSource
-from .sources.global_macro import GlobalMacroSource
+from .sources.global_macro import GlobalMacroSource, drop_stale_macro as _drop_stale_macro
 from .sources.kap import KapSource
 from .sources.news_detector import MarketEvent
 from .sources.peer import PeerSource
 from .sources.sector import SectorSource, movers_lines
 from .sources.turib import TuribSource
-from .sources.viop import ViopSource, assess_margin_stress
+from .sources.viop import ViopSource, assess_margin_stress, comparable_prior, margin_block_reason, parse_data_day
 
 log = get_logger(__name__)
 
@@ -163,6 +163,9 @@ def run_morning_report(publish_social: bool = True, now: datetime | None = None)
     now = now or _now()
     if snapshot.macro is not None:
         _drop_stale_macro(snapshot.macro, now)
+    if snapshot.viop_margin is not None and (reason := margin_block_reason(snapshot.viop_margin, now)):
+        log.warning("Takasbank teminat verisi rapora alınmadı: %s.", reason)
+        snapshot.viop_margin = None
     # Rapor + tweet thread tek AI çağrısında üretilir (rate limit önlemi)
     body, ai_used, thread_tweets = analyzer.generate_morning_report_and_thread(snapshot, now=now)
 
@@ -304,14 +307,18 @@ def run_viop_report(
         log.error("Takasbank resmi teminat verisi temin edilemedi; yapay veri yayınlanamaz.")
         return None
 
+    reason = margin_block_reason(snap, _now())
+    if reason is not None:
+        log.error("VİOP raporu üretilmedi: Takasbank teminat verisi güncel sayılamıyor (%s).", reason)
+        return None
+
+    from .state import get_state
+    state = get_state()
     if prior_pct is None:
-        from .state import get_state
-        # Önceki kayıt yoksa bugünkü değerle "kıyaslanıp" Sabit denmez: karşılaştırma yok (None).
-        prior_pct = get_state().get_margin_prev_pct()
+        # Önceki kayıt yoksa ya da aynı güne aitse değer kendisiyle "kıyaslanıp" Sabit denmez: karşılaştırma yok (None).
+        prior_pct = comparable_prior(snap, state.get_margin_prev_pct(), state.get_margin_prev_date())
     stress = assess_margin_stress(snap.margin_call_to_required_pct, prior_pct)
     margin_as_of = tr_date_text(getattr(snap, "as_of", "") or "")  # "2026-11-27" -> "27.11.2026"
-    from .state import get_state
-    get_state().set_margin_prev_pct(snap.margin_call_to_required_pct)
 
     futures_line = (
         f"| Vadeli {quote.futures_symbol} | {quote.futures_price} | {quote.futures_change or '—'} |\n"
@@ -385,6 +392,8 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
         log.error("VİOP raporu guardrail'a takıldı; iptal.")
         _cleanup(card_path)
         return None
+    # Yalnız yayınlanan ölçüm "önceki kayıt" olur: yayınlanmayan koşu sonraki raporun kıyasını bozmaz.
+    state.set_margin_prev_pct(snap.margin_call_to_required_pct, parse_data_day(snap.data_date).isoformat())
     slug = draft.resolved_slug()
 
     if publish_social:
@@ -798,18 +807,6 @@ def _fmt_mult(value: float | None, *, pct: bool = False) -> str:
     if pct:
         return tr_pct(value, 1, signed=False)  # eskiden "%3.0" (İngilizce ondalık nokta)
     return tr_number(value, 2)
-
-
-def _drop_stale_macro(snap, now: datetime):
-    """Tazelik koruması: veri zamanı sınırdan eski enstrüman tabloya hiç girmez (eski veri güncel sunulmaz)."""
-    from .freshness import market_as_of_status
-
-    kept = [t for t in snap.tickers if market_as_of_status(t.as_of, now) != "stale"]
-    if len(kept) != len(snap.tickers):
-        log.warning("Eski makro veri atlandı: %s",
-                    [t.label for t in snap.tickers if t not in kept])
-    snap.tickers = kept
-    return snap
 
 
 def run_global_report(publish_social: bool = True) -> str | None:
