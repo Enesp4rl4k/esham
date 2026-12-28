@@ -3282,7 +3282,7 @@
     },
     {
       "key": "rapor:viop-piyasa-teminat-stresi-raporu-2026-12-28",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "viop-piyasa-teminat-stresi-raporu-2026-12-28",
       "kap_index": "",
@@ -3294,14 +3294,15 @@
       "image_card": "web/public/cards/viop-piyasa-teminat-stresi-raporu-2026-12-28.png",
       "created_at": 1798477574.0088177,
       "created_run": "52343563357-1",
-      "claim_run": "",
+      "claim_run": "52343563357-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798477879.9252617,
+      "deployed_sha": "ce19eefbbac9b594b59e01d015f0ff1396d83b51",
+      "claimed_at": 1798477879.9291923
     }
   ]
 }
