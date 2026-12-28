@@ -3255,6 +3255,29 @@
       "deployed_at": 1798474274.1892633,
       "deployed_sha": "fcc7fd00357a427a0b72bcea440a21a9cad2b8ca",
       "claimed_at": 1798474274.1929438
+    },
+    {
+      "key": "rapor:gida-icecek-sektoru-carpan-tablosu-2026-12-28",
+      "status": "pending",
+      "kind": "post",
+      "slug": "gida-icecek-sektoru-carpan-tablosu-2026-12-28",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Gıda & İçecek çarpan tablosu yayında: medyan F/K 12,69.\nhttps://esham.pages.dev/rapor/gida-icecek-sektoru-carpan-tablosu-2026-12-28 #BIST #Çarpan\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_gida-icecek-sektoru-carpan-tablosu-2026-12-28.png",
+      "image_card": "web/public/cards/gida-icecek-sektoru-carpan-tablosu-2026-12-28.png",
+      "created_at": 1798475443.0361524,
+      "created_run": "52337227096-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
