@@ -11,6 +11,7 @@ import path from "path";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/lib/content";
 import { DataDate } from "@/components/DataDate";
+import { trDay } from "@/lib/data-date";
 import { buildTime } from "@/lib/build-time";
 import type { MarketTicker } from "@/lib/data-types";
 import type { TuribMarketDataset } from "@/app/tarim-emtia/client";
@@ -33,9 +34,9 @@ async function loadJson<T>(name: string): Promise<T | null> {
   }
 }
 
-/** Değişim rengini belirle */
+/** Değişim rengini belirle; değişim yoksa (boş) ya da sıfırsa nötr */
 function changeColor(up: boolean, change: string): string {
-  if (change === "0,00%" || change === "+0,00%") return "var(--text-muted)";
+  if (!/[1-9]/.test(change)) return "var(--text-muted)";
   return up ? "var(--color-up, #22c55e)" : "var(--color-down, #ef4444)";
 }
 
@@ -45,7 +46,7 @@ export async function TickerBand() {
   // Fiyat verisi varsa canlı ticker göster
   if (data && data.tickers.length > 0) {
     const items = data.tickers;
-    // Kaynak adı bot'un durum dosyasından; bant dosyasında rakam başına veri tarihi yalnız TÜRİB kodlarında bilinir.
+    // Kaynak adı bot'un durum dosyasından; bant dosyasında TÜRİB kodlarının veri tarihi kendi dosyasından gelir.
     const [status, turib] = await Promise.all([
       loadJson<{ sections?: { id: string; source?: string }[] }>("data-status.json"),
       loadJson<Partial<TuribMarketDataset>>("turib-market.json"),
@@ -74,6 +75,8 @@ export async function TickerBand() {
               {items.map((item) => {
                 const color = changeColor(item.up, item.change);
                 const turibRow = turibRows.get(item.label);
+                // Fiyat bandın çekildiği güne ait değilse (tatil, kapalı piyasa) kendi tarihini taşır.
+                const otherDay = item.price_date !== undefined && trDay(item.price_date) !== trDay(data.updatedAt);
                 return (
                   <span
                     key={`${i}-${item.label}`}
@@ -89,19 +92,26 @@ export async function TickerBand() {
                     <span className="font-semibold" style={{ color }}>
                       {item.value}
                     </span>
-                    <span
-                      className="flex items-center gap-0.5 text-xs"
-                      style={{ color }}
-                    >
-                      {item.change.startsWith("+") ? (
-                        <TrendingUp className="w-3 h-3" aria-hidden="true" />
-                      ) : item.change.startsWith("-") ? (
-                        <TrendingDown className="w-3 h-3" aria-hidden="true" />
-                      ) : (
-                        <Minus className="w-3 h-3" aria-hidden="true" />
-                      )}
-                      {item.change}
-                    </span>
+                    {item.change && (
+                      <span
+                        className="flex items-center gap-0.5 text-xs"
+                        style={{ color }}
+                      >
+                        {item.change.startsWith("+") ? (
+                          <TrendingUp className="w-3 h-3" aria-hidden="true" />
+                        ) : item.change.startsWith("-") ? (
+                          <TrendingDown className="w-3 h-3" aria-hidden="true" />
+                        ) : (
+                          <Minus className="w-3 h-3" aria-hidden="true" />
+                        )}
+                        {item.change}
+                      </span>
+                    )}
+                    {otherDay && (
+                      <span style={{ color: "var(--text-muted)" }}>
+                        <DataDate asOf={item.price_date} builtAt={builtAt} />
+                      </span>
+                    )}
                     {turibRow && (
                       <span style={{ color: "var(--text-muted)" }}>
                         <DataDate asOf={turibRow.asOf} carried={turibRow.stale === true} builtAt={builtAt} />

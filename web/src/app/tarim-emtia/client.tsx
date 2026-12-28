@@ -28,7 +28,7 @@ export interface PetrolTankerDataset {
   updatedAt?: string;
   date?: string;
   oilBenchmarks?: {
-    brent?: { price: number; priceStr: string; changePct: number; changeStr: string };
+    brent?: { price: number; priceStr: string; changePct: number | null; changeStr: string };
     wti?: { price: number; priceStr: string; changePct: number; changeStr: string };
     brentWtiSpread?: number;
     urals?: { price: number; discount: number; priceStr: string; g7Cap: number };

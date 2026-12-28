@@ -14,6 +14,7 @@ JSON formatı:
     ...
   ]
 }
+Değişim bilinmiyorsa ``change`` boş metindir; bant hiçbir değişim yazmaz.
 """
 from __future__ import annotations
 
@@ -46,6 +47,7 @@ def update_ticker_data() -> bool:
             "value": bist.price,
             "change": bist.change,
             "up": not bist.change.startswith("-"),
+            "price_date": bist.as_of.date().isoformat() if bist.as_of else None,
         })
     except Exception as exc:
         log.warning("Ticker JSON — BIST alınamadı: %s", exc)
@@ -57,8 +59,9 @@ def update_ticker_data() -> bool:
             tickers.append({
                 "label": t.label,
                 "value": t.value_str,
-                "change": t.change_str,
-                "up": t.change_pct >= 0,
+                "change": t.change_str if t.change_pct is not None else "",
+                "up": (t.change_pct or 0) >= 0,
+                "price_date": t.as_of.date().isoformat() if t.as_of else None,
             })
     except Exception as exc:
         log.warning("Ticker JSON — makro alınamadı: %s", exc)

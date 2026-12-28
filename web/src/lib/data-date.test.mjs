@@ -100,6 +100,13 @@ test("ana sayfa rakamları veri tarihiyle gösterilir", () => {
   assert.match(read("../components/MorningCockpit.tsx"), /TradingView · \{calDate/);
 });
 
+test("bant: değişim yoksa hiç yazılmaz; başka güne ait fiyat kendi tarihini taşır", () => {
+  const band = read("../components/TickerBand.tsx");
+  assert.match(band, /\{item\.change && \(/);
+  assert.match(band, /item\.price_date !== undefined && trDay\(item\.price_date\) !== trDay\(data\.updatedAt\)/);
+  assert.match(band, /\{otherDay && \(\s*<span[^>]*>\s*<DataDate asOf=\{item\.price_date\}/);
+});
+
 test("VİOP kartı veri yokken çizilmez; boş halka arz kaydı kart olmaz", () => {
   assert.match(read("../components/MorningCockpit.tsx"), /\{hasViop && \(\r?\n\s+<div className="flex flex-col justify-between/);
   assert.match(read("../app/halka-arz-takvimi/page.tsx"), /recent\.filter\(hasIpoData\)/);

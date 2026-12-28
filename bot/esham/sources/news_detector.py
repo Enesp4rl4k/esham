@@ -145,7 +145,7 @@ def macro_move_size(ticker: MacroTicker) -> float:
     pts = ticker.change_points
     if ticker.is_rate:
         return abs(pts) if pts is not None else 0.0
-    return abs(ticker.change_pct)
+    return abs(ticker.change_pct) if ticker.change_pct is not None else 0.0
 
 
 # ---- olay oluşturucular ---------------------------------------------------------

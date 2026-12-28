@@ -828,10 +828,12 @@ def run_global_report(publish_social: bool = True) -> str | None:
 
     # Başlık: en büyük mutlak YÜZDE değişim (yalnız veri; "risk iştahı" yorumu yok). Faizler (baz puanla
     # ölçülür) yüzde değişimle kıyaslanamayacağı için bu sıralamaya girmez.
-    headline_tickers = [t for t in snap.tickers if not t.is_rate and abs(t.change_pct) > 0.3]
+    headline_tickers = [t for t in snap.tickers if not t.is_rate and abs(t.change_pct or 0) > 0.3]
     if headline_tickers:
         top = max(headline_tickers, key=lambda t: abs(t.change_pct))
         headline = f"Önceki kapanışa göre en büyük mutlak yüzde değişim: {top.label} {top.change_str}."
+    elif any(t.change_pct is None for t in snap.tickers):
+        headline = "Küresel Makro Görünümü"  # değişimi bilinmeyen varken "aşan değişim yok" denemez
     else:
         headline = "İzlenen küresel göstergelerde önceki kapanışa göre %0,3'ü aşan değişim yok."
 
