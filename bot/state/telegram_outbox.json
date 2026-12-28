@@ -3231,6 +3231,29 @@
       "deployed_at": 1798473701.5222547,
       "deployed_sha": "24af3d6cfd47896456dddcef77fc6504f2604e1f",
       "claimed_at": 1798473701.524669
+    },
+    {
+      "key": "rapor:haftalik-sektor-endeksi-degisimleri-2026-12-28",
+      "status": "pending",
+      "kind": "post",
+      "slug": "haftalik-sektor-endeksi-degisimleri-2026-12-28",
+      "kap_index": "",
+      "source_key": "",
+      "text": "Sektör endeksleri — haftalık değişim (önceki haftanın son kapanışına göre; veri tarihi 28.12.2026). Yükselenler: Bankacılık (+%0,34).\nhttps://esham.pages.dev/rapor/haftalik-sektor-endeksi-degisimleri-2026-12-28 #BIST #Sektör\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_haftalik-sektor-endeksi-degisimleri-2026-12-28.png",
+      "image_card": "web/public/cards/haftalik-sektor-endeksi-degisimleri-2026-12-28.png",
+      "created_at": 1798473981.1849685,
+      "created_run": "52332807420-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
