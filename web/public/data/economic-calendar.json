@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T18:57:23+03:00",
+  "updated_at": "2026-12-28T20:57:22+03:00",
   "events": [
     {
       "time": "16:30",
@@ -26,27 +26,6 @@
       "time": "18:30",
       "country": "ABD",
       "event": "Dallas Fed Manufacturing Index",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "3-Month Bill Auction Allotted at High",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "3-Month Bill Auction Bid-to-Cover",
-      "importance": "Orta",
-      "forecast": ""
-    },
-    {
-      "time": "19:30",
-      "country": "ABD",
-      "event": "3-Month Bill Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     },
@@ -110,6 +89,27 @@
       "time": "21:00",
       "country": "ABD",
       "event": "5-Year Note Auction Total Accepted",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Allotted at High",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "21:00",
+      "country": "ABD",
+      "event": "3-Month Bill Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }
