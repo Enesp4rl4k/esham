@@ -130,6 +130,26 @@ def normalize_return_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def is_empty_return_row(returns: dict[str, float | None], aum: float | None) -> bool:
+    """TEFAS'ın "veri yok" satırı mı? İki kanıt BİRLİKTE aranır: verilen getirilerin TAMAMI tam 0 ve portföy
+    büyüklüğü yok/0.
+
+    TEFAS, fiyatı artık bildirilmeyen (ya da o günkü fiyatı henüz girilmemiş) fonda boş yerine 0 döndürür; aynı fonun
+    fiyatı ve büyüklüğü de 0 gelir (Ara 2026: sürekli 8 fon, kısmi günlerde 178'e kadar). Yaşayan bir fonun gerçek %0,00
+    getirisi elenmez: büyüklüğü pozitiftir ya da başka bir dönemi 0'dan farklıdır.
+    """
+    given = [v for v in returns.values() if v is not None]
+    return bool(given) and all(v == 0 for v in given) and not (aum and aum > 0)
+
+
+def drop_empty_returns(rows: list[dict[str, Any]], sizes: dict[str, dict[str, float | None]]) -> list[dict[str, Any]]:
+    """"Veri yok" satırlarının (``is_empty_return_row``) sıfır getirilerini None yapar; satır listede kalır."""
+    return [
+        {**r, "returns": dict.fromkeys(r["returns"])} if is_empty_return_row(r["returns"], sizes.get(r["code"], {}).get("aum")) else r
+        for r in rows
+    ]
+
+
 def parse_prices(rows: list[dict[str, Any]]) -> list[tuple[str, float]]:
     """``fonFiyatBilgiGetir`` → [(tarih, fiyat)] eskiden yeniye; sıfır/boş fiyatlar atılır, tarih tekilleştirilir."""
     seen: dict[str, float] = {}

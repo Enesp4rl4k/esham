@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 const returnTone = (v: number | null) => {
-  if (v === null) return "text-zinc-400";
+  if (v === null || v === 0) return "text-zinc-400";
   return v >= 0 ? "text-emerald-400" : "text-red-400";
 };
 const cell = "px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap";

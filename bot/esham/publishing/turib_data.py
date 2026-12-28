@@ -167,8 +167,22 @@ def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, sectio
             log.warning("TuribData: bölüm canlı veri yok; son yayın bölümü taşındı.")
 
 
+def _index_volume_fields(volume_kg: float) -> dict[str, Any]:
+    """Endeks hacmi TÜRİB'den KİLOGRAM gelir (buğday endeksi = ekmeklik + makarnalık kg toplamı); sitede ton yazılır."""
+    tons = round(volume_kg / 1000.0, 1)
+    return {
+        "volumeKg": volume_kg,
+        "volumeTon": tons,
+        "volumeStr": f"{tons:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
+    }
+
+
 def _rewrite_carried_texts(data: dict[str, Any]) -> None:
     """Taşınan girdilerin eski yayından gelen cümleleri, kendi sayılarından yeniden yazılır."""
+    for e in data["indices"]:
+        # ``volumeKg`` alanı olmayan eski yayın, kilogramı "volumeTon" diye yazmıştı
+        if e.get("stale") and "volumeKg" not in e and e.get("volumeTon") is not None:
+            e.update(_index_volume_fields(e["volumeTon"]))
     for e in data["tmoComparison"]:
         price, base = e.get("turibFreePrice"), e.get("tmoPurchasePrice")
         if e.get("stale") and price and base:
@@ -267,8 +281,7 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "changeStr": f"{'+' if idx.change_pct >= 0 else ''}{idx.change_pct:.2f}%".replace(".", ","),
                 "high": idx.high,
                 "low": idx.low,
-                "volumeTon": idx.volume,
-                "volumeStr": f"{idx.volume:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
+                **_index_volume_fields(idx.volume),
             })
 
         # Spot Ürünler

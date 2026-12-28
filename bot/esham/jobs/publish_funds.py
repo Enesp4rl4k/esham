@@ -326,6 +326,9 @@ def run_funds(
             log.error("TEFAS getiri tablosu boş")
             return 0
         sizes = T.fetch_sizes(client, "YAT")
+        # "Veri yok" anlamındaki sıfırlar sıraya, medyana ve satırlara girmeden silinir. BYF'ye uygulanmaz: TEFAS
+        # BYF için büyüklük vermez, yani ikinci kanıt yoktur.
+        tables["YAT"] = T.drop_empty_returns(tables["YAT"], sizes)
         try:
             fees = T.fetch_fees(client, "YAT")
         except T.TefasBlocked:

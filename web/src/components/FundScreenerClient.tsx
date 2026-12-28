@@ -267,7 +267,7 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
                 {COLS.map((c) => {
                   const v = f[c.key] as number | null;
                   if (c.kind === "money") return <td key={c.key} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap text-zinc-200">{fmtMoney(v)}</td>;
-                  if (c.kind === "plain" || v === null)
+                  if (c.kind === "plain" || v === null || v === 0)
                     return <td key={c.key} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap text-zinc-200">{fmtPct(v)}</td>;
                   const up = v >= 0; // renk tek başına anlam taşımaz: ▲/▼ + metin
                   return (
