@@ -99,6 +99,52 @@ def test_mixed_period_ratio_is_none():
     assert snap["_basis"] == "TTM" and R.annual_ratios(snap, r) == {}
 
 
+FY = q("2024-12-31", revenue=400, net_income=40, ebit=60, interest_expense=-10, dividends_paid=-5, cfo=70, capex=-30)
+
+
+def test_mixed_ratio_is_rebuilt_from_one_fiscal_year_and_labelled():
+    qs = [{**x, "capex": None} for x in QUARTERS]
+    snap = R.build_ttm_snapshot(qs, [FY], date(2025, 12, 28))
+    r = R.compute_ratios(snap, price=10.0, market_cap=460.0)
+    assert r["interest_coverage"] == 6.0  # 60 / 10; TTM FVÖK (70) ÷ yıllık faiz değil
+    assert r["fcf"] == 40 and r["fcf_yield"] == pytest.approx(8.7)  # 70 − 30; güncel piyasa değerine (yıllık F/K ile aynı kural)
+    assert r["payout_ratio"] == 12.5  # 5 / 40
+    assert R.annual_ratios(snap, r) == dict.fromkeys(("interest_coverage", "fcf", "fcf_yield", "payout_ratio"), "2024-12-31")
+    assert r["pe"] == 10.0 and r["net_margin"] == 10.0 and snap["_basis"] == "TTM"  # gerçek TTM oranlar değişmez
+
+
+def test_mixed_ratio_never_borrows_a_missing_input():
+    qs = [{**x, "capex": None} for x in QUARTERS]
+    for item, key in (("ebit", "interest_coverage"), ("cfo", "fcf"), ("net_income", "payout_ratio")):
+        snap = R.build_ttm_snapshot(qs, [{**FY, item: None}], date(2025, 12, 28))
+        r = R.compute_ratios(snap, price=10.0, market_cap=460.0)
+        assert r[key] is None and key not in R.annual_ratios(snap, r)
+    # eski yılın satırı dolu olsa da kullanılmaz
+    snap = R.build_ttm_snapshot(qs, [{**FY, "date": "2023-12-31"}, {**FY, "ebit": None}], date(2025, 12, 28))
+    assert R.compute_ratios(snap, price=10.0, market_cap=460.0)["interest_coverage"] is None
+
+
+def test_mixed_ratio_inputs_split_over_two_annual_rows_use_one_row():
+    annual = [{**FY, "date": "2025-12-31"}, q("2026-12-31", ebit=90)]  # yeni yıl erken ve eksik geldi
+    snap = R.build_ttm_snapshot([], annual, date(2027, 2, 10))
+    assert snap["_periods"]["ebit"]["period"] == "2026-12-31" and snap["_periods"]["interest_expense"]["period"] == "2025-12-31"
+    r = R.compute_ratios(snap, price=1, market_cap=1)
+    assert r["interest_coverage"] == 6.0 and R.annual_ratios(snap, r)["interest_coverage"] == "2025-12-31"
+
+
+def test_payout_ratio_ttm_loss_and_empty_quarter():
+    qs = [{**x, "dividends_paid": -2.3} for x in QUARTERS]
+    snap = R.build_ttm_snapshot(qs, [], date(2025, 12, 28))
+    r = R.compute_ratios(snap, price=1, market_cap=1)
+    assert r["payout_ratio"] == 20.0 and "payout_ratio" not in R.annual_ratios(snap, r)
+    qs[2]["dividends_paid"] = None  # boş çeyrek sıfır sayılmaz
+    assert R.compute_ratios(R.build_ttm_snapshot(qs, [], date(2025, 12, 28)), price=1, market_cap=1)["payout_ratio"] is None
+    loss = R.build_ttm_snapshot(qs, [{**FY, "net_income": -40}], date(2025, 12, 28))
+    assert R.compute_ratios(loss, price=1, market_cap=1)["payout_ratio"] is None
+    bank = R.compute_ratios(R.build_ttm_snapshot(qs, [FY], date(2025, 12, 28)), price=1, market_cap=1, financial=True)
+    assert bank["payout_ratio"] == 12.5
+
+
 def test_same_twelve_months_from_both_tables_is_not_mixed():
     qs = [q(d, ebit=10) for d in ("2025-03-31", "2025-06-30", "2025-09-30", "2025-12-31")]
     snap = R.build_ttm_snapshot(qs, [q("2025-12-31", interest_expense=-8)], date(2026, 6, 1))

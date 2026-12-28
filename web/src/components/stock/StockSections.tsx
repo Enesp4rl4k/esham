@@ -242,7 +242,7 @@ function WorkingCapitalCard({ d }: { d: StockData }) {
     <StockCard id="isletme" title="İşletme sermayesi">
       {w.rows.map((r) => <DayBar key={r.code} code={r.code} name={r.name} days={r.days} cls={r.cls} formula={r.formula} frac={r.frac} />)}
       {w.cycle !== null ? (
-        <div className="mrow cc"><div className="mrow-h"><span className="mn">Nakit döngüsü <Tag>DSO + DIO − DPO</Tag></span><span className="mv">{num(w.cycle, 0)} gün</span></div></div>
+        <div className="mrow cc"><div className="mrow-h"><span className="mn">{w.cycleTag ? `Nakit döngüsü · ${w.cycleTag}` : "Nakit döngüsü"} <Tag>DSO + DIO − DPO</Tag></span><span className="mv">{num(w.cycle, 0)} gün</span></div></div>
       ) : (
         <div className="mrow cc"><div className="mrow-h"><span className="mn">Nakit döngüsü</span><span className="mv">veri yok</span></div><p className="mt-note">DSO, DIO ve DPO’nun üçü birden gerekli.</p></div>
       )}

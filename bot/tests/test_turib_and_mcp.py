@@ -159,7 +159,9 @@ async def test_mcp_all_tools_registered():
 @pytest.mark.network
 def test_turib_market_data_publishing():
     from esham.publishing.turib_data import update_turib_market_data, TURIB_JSON
+    from esham.config import PROJECT_ROOT
     import json
+    assert PROJECT_ROOT not in TURIB_JSON.parents  # conftest._isolated_turib_json: commit'li dosyaya yazılmaz
     ok = update_turib_market_data()
     assert ok is True
     assert TURIB_JSON.exists()
