@@ -9,9 +9,10 @@ import type { FinancialHealthData } from "@/components/FinancialHealthCard";
 export interface TickerItem {
   label: string;
   value: string;
+  /** Önceki kapanışa göre değişim; bilinmiyorsa boş metin (0,00 değil) */
   change: string;
   up: boolean;
-  /** Fiyatın işlem günü (TSİ, YYYY-MM-DD); yalnız hisselerde, kaynak vermediyse null, eski dosyada yok */
+  /** Fiyatın işlem günü (TSİ, YYYY-MM-DD); kaynak vermediyse null, TÜRİB satırlarında ve eski dosyada yok */
   price_date?: string | null;
 }
 

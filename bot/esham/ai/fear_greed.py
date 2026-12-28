@@ -60,7 +60,7 @@ def calculate_fear_greed() -> FearGreedResult:
                 score += 10
                 reasons.append("Küresel piyasalarda rehavet hakim (VIX düşük)")
                 
-        if gold and gold.change_pct >= 1.0:
+        if gold and gold.change_pct is not None and gold.change_pct >= 1.0:
             score -= 10
             reasons.append("Güvenli liman talebi (Altın) artıyor")
     except Exception:

@@ -42,24 +42,37 @@ MACRO_TICKERS: list[tuple[str, str, str, int]] = [
 _DECIMALS = {label: dec for _, label, _, dec in MACRO_TICKERS}
 
 
+def _traded_in_chart(result: dict, price_ts: object) -> bool:
+    """Son fiyat, yanıttaki grafik gününde mi oluştu.
+
+    ``chartPreviousClose`` grafik gününden ÖNCEKİ kapanıştır. Tatilde o günün barı yoktur (ya da hepsi boştur) ve
+    ``regularMarketPrice`` zaten o önceki kapanıştır: fark kendisiyle kıyastan 0 çıkar, günlük değişim değildir.
+    """
+    closes = ((result.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+    traded = [t for t, c in zip(result.get("timestamp") or [], closes) if is_number(c)]
+    return bool(traded) and (not is_number(price_ts) or price_ts >= traded[0])
+
+
 @dataclass
 class MacroTicker:
     """Tek bir makro enstrümanın son verisi.
 
     price      — son fiyat (``regularMarketPrice``; piyasa kapalıysa son seansın kapanışı)
-    change_pct — ``price``'ın önceki kapanışa göre yüzde değişimi
+    change_pct — ``price``'ın önceki kapanışa göre yüzde değişimi; ölçülemiyorsa None (0 DEĞİL)
     prev       — karşılaştırılan önceki kapanış (biliniyorsa)
     as_of      — son fiyatın zamanı (``regularMarketTime``, Türkiye saati); bilinmiyorsa None
     """
     label: str
     price: float
-    change_pct: float
+    change_pct: float | None
     suffix: str = ""
     prev: float | None = None
     as_of: datetime | None = None
 
     @property
     def arrow(self) -> str:
+        if self.change_pct is None:
+            return ""
         return "↑" if self.change_pct >= 0 else "↓"
 
     @property
@@ -78,13 +91,13 @@ class MacroTicker:
 
     @property
     def change_str(self) -> str:
-        """Önceki kapanışa göre yüzde değişim (``+%1,16``)."""
+        """Önceki kapanışa göre yüzde değişim (``+%1,16``); bilinmiyorsa ``—``."""
         return tr_pct(self.change_pct)
 
     @property
     def change_points(self) -> float | None:
         """Faizde önceki kapanışa göre yüzde PUAN farkı (yalnız ``is_rate`` ve ``prev`` biliniyorsa)."""
-        if self.is_rate and self.prev is not None:
+        if self.is_rate and self.prev is not None and self.change_pct is not None:
             return self.price - self.prev
         return None
 
@@ -118,7 +131,8 @@ class GlobalMacroSnapshot:
         """Tweet/rapor için tek satır özet (değişimler önceki kapanışa göredir)."""
         if not self.tickers:
             return "Küresel makro veri alınamadı."
-        parts = [f"{t.label} {t.change_report}" for t in self.tickers[:3]]
+        known = [t for t in self.tickers if t.change_pct is not None] or self.tickers
+        parts = [f"{t.label} {t.change_report}" for t in known[:3]]
         return "Önceki kapanışa göre: " + " | ".join(parts)
 
     def to_markdown_table(self) -> str:
@@ -178,7 +192,8 @@ class GlobalMacroSource:
             url = CHART_URL.format(symbol=symbol)
             resp = retry_get(url, headers=self.headers, timeout=settings.http_timeout)
             resp.raise_for_status()
-            meta = resp.json()["chart"]["result"][0]["meta"]
+            result = resp.json()["chart"]["result"][0]
+            meta = result["meta"]
             price = meta.get("regularMarketPrice")
             prev = meta.get("chartPreviousClose") or meta.get("previousClose")
             if not is_number(price):
@@ -188,14 +203,15 @@ class GlobalMacroSource:
                 # Önceki kapanış yoksa değişim BİLİNMİYOR: 0,00 diye yazılmaz, sembol atlanır.
                 log.debug("Sembol %s için önceki kapanış yok; atlanıyor.", symbol)
                 return None
-            change_pct = (price - prev) / prev * 100
+            as_of_ts = meta.get("regularMarketTime")
+            change_pct = (price - prev) / prev * 100 if _traded_in_chart(result, as_of_ts) else None
             return MacroTicker(
                 label=label,
                 price=float(price),
-                change_pct=float(change_pct),
+                change_pct=change_pct,
                 suffix=suffix,
                 prev=float(prev),
-                as_of=from_epoch(meta.get("regularMarketTime")),
+                as_of=from_epoch(as_of_ts),
             )
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
             log.warning("Makro sembol alınamadı (%s): %s", symbol, exc)

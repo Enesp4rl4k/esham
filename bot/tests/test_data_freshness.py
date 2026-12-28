@@ -158,7 +158,7 @@ def test_economic_calendar_not_overwritten_with_empty_events(monkeypatch, tmp_pa
 
     class _Bist:
         def market_summary(self):
-            return type("M", (), {"index": "XU100", "price": "1", "change": "+1%"})()
+            return type("M", (), {"as_of": None, "index": "XU100", "price": "1", "change": "+1%"})()
 
     monkeypatch.setattr(ticker_data, "BistSource", _Bist)
     monkeypatch.setattr(ticker_data, "GlobalMacroSource", lambda: type("G", (), {"snapshot": lambda self: type("S", (), {"tickers": []})()})())
