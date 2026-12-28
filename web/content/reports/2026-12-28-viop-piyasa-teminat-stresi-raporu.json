@@ -1,0 +1,21 @@
+{
+  "slug": "viop-piyasa-teminat-stresi-raporu-2026-12-28",
+  "title": "VİOP Piyasa & Teminat Stresi Raporu (veri alınma: 28 Aralık 20:06)",
+  "category": "viop",
+  "summary": "VİOP teminat stresi (27.12.2026): Bilinmiyor. Margin-call toplam 205,1 milyon TL.",
+  "publishedAt": "2026-12-28T17:06:13.969977Z",
+  "author": "Esham AI",
+  "aiGenerated": false,
+  "sources": [
+    "TradingView",
+    "Takasbank"
+  ],
+  "tags": [
+    "VİOP",
+    "Teminat",
+    "Margin Call"
+  ],
+  "body": "## VİOP Piyasa Görünümü\n\n| Enstrüman | Son değer | Önceki kapanışa göre |\n| --- | --- | --- |\n| BIST 30 endeksi (XU030, dayanak) | 13.983,25 | -%0,27 |\n\nTradingView verisi; alınma zamanı 28.12.2026 20:06 TSİ.\n\n## Piyasa Geneli Teminat (Takasbank)\n\nVeri tarihi: 27.12.2026\n\n| Gösterge | Değer |\n| --- | --- |\n| Teminatlı hesap | 53.502 |\n| Margin-call toplam | 205,1 milyon TL |\n| Gereken teminat | 104,6 milyar TL |\n| Margin-call / Gereken | %0,196 |\n\n## Teminat Stresi: Bilinmiyor\n\nKarşılaştırma için önceki kayıtlı ölçüm yok.\n\n> **Margin-call/gereken teminat** oranı, teminat tamamlama çağrısı yapılan tutarın\n> gereken toplam teminata oranıdır (Takasbank verisi).",
+  "image": "/cards/viop-piyasa-teminat-stresi-raporu-2026-12-28.png",
+  "schemaVersion": 2
+}
