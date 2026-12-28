@@ -201,9 +201,9 @@ def _parse_ts(v: Any) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
-def last_expected_run(now: datetime) -> datetime:
-    """``now``'dan önceki (dahil) en son hafta içi 12:50 UTC."""
-    d = now.astimezone(timezone.utc).replace(hour=MACRO_RUN_UTC[0], minute=MACRO_RUN_UTC[1], second=0, microsecond=0)
+def last_expected_run(now: datetime, at: tuple[int, int] = MACRO_RUN_UTC) -> datetime:
+    """``now``'dan önceki (dahil) en son hafta içi ``at`` (UTC saat, dakika; varsayılan makro cron'u 12:50)."""
+    d = now.astimezone(timezone.utc).replace(hour=at[0], minute=at[1], second=0, microsecond=0)
     if d > now:
         d -= timedelta(days=1)
     while d.weekday() > 4:
