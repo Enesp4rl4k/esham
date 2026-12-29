@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/config";
-import { loadUniverse } from "@/lib/stocks";
-import { AnnualNote } from "@/components/AnnualNote";
-import { comparePair, comparePairs, isStale, sectorStats, slugify, staleLabel } from "@/lib/programmatic";
+import { loadUniverse, type UniverseStock } from "@/lib/stocks";
+import { AnnualNote, UnusualLegend } from "@/components/AnnualNote";
+import { comparePair, comparePairs, isStale, isUnusual, sectorStats, slugify, staleLabel } from "@/lib/programmatic";
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
 
 type Params = { pair: string };
@@ -13,6 +13,8 @@ function fmt(v: number | null, unit: "x" | "%"): string {
   if (v === null) return "—";
   return unit === "%" ? `%${nf.format(v)}` : `${nf.format(v)}x`;
 }
+/** Metin içinde olağan dışı oran sayı olarak anılmaz (değer ve işareti tablodadır). */
+const inText = (s: UniverseStock, key: "pe" | "roe", unit: "x" | "%") => (isUnusual(s, key) ? "olağan dışı" : fmt(s[key], unit));
 
 export const dynamicParams = false;
 
@@ -101,12 +103,13 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
         </table>
       </div>
       <p className="text-sm text-zinc-400 mt-3">● işareti, ilgili oranda değeri daha düşük (F/K, PD/DD, FD/FAVÖK, borç oranları) ya da daha yüksek (ROE, marj, temettü verimi) olan tarafı gösterir. Oranlar tek başına bir sonuç vermez.</p>
+      <UnusualLegend rows={[a, b]} keys={rows.map((r) => r.metric.key)} />
 
       <section className="mt-10">
         <h2 className="text-xl font-display font-semibold mb-3">Sektör bağlamı ve nasıl okunur?</h2>
         <p className="text-base text-zinc-300 leading-relaxed">
           {a.sector} sektöründe {st.count} hisse izleniyor; sektörün medyan F/K oranı {fmt(st.pe, "x")}, medyan ROE&apos;si {fmt(st.roe, "%")}, medyan temettü verimi {fmt(st.dividend_yield, "%")}.
-          {" "}{a.ticker} için F/K {fmt(a.pe, "x")}, {b.ticker} için {fmt(b.pe, "x")}; ROE ise sırasıyla {fmt(a.roe, "%")} ve {fmt(b.roe, "%")}. İki şirketi sektör medyanıyla birlikte okumak, tek başına birbirleriyle kıyaslamaktan daha sağlıklıdır.
+          {" "}{a.ticker} için F/K {inText(a, "pe", "x")}, {b.ticker} için {inText(b, "pe", "x")}; ROE ise sırasıyla {inText(a, "roe", "%")} ve {inText(b, "roe", "%")}. İki şirketi sektör medyanıyla birlikte okumak, tek başına birbirleriyle kıyaslamaktan daha sağlıklıdır.
         </p>
         <p className="text-base text-zinc-300 leading-relaxed mt-3">
           Şirketlerin iş modeli, büyüklüğü ve borçlanma yapısı farklı olabilir; geçici kâr artışları, enflasyon muhasebesi (TMS 29) ve döviz cinsinden tablolar oranları bozabilir. Bu nedenle bu tablo bir alım-satım önerisi değil, iki şirketin güncel rakamlarını tek bakışta görmek için hazırlanmış bir özet olarak değerlendirilmelidir.

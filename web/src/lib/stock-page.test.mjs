@@ -664,3 +664,41 @@ test("esas: farklı dönemlere dayanan kalemler oranlanmaz (dağıtım oranı, D
   const mix = basisStock({ basis: null, period: null, flow_periods: { net_income: T, revenue: Y }, annual_ratios: {} });
   assert.equal(capitalReturns(mix).dupont, null);
 });
+
+// ---------------------------------------------------------------- olağan dışı (paydası çok küçük) oranlar
+const flag = (numerator_item, numerator, denominator_item, denominator) => ({ reason: "payda-cok-kucuk", numerator_item, numerator, denominator_item, denominator });
+
+test("olağan dışı: değer durur, açıklama ham pay ve paydayı yazar", () => {
+  const d = basisStock({ ratios: { pe: 7063.8, payout_ratio: 2444.49, interest_coverage: 1053937.38, net_debt_ebitda: 90 }, unusual: {
+    pe: flag("market_cap", 2.9e9, "net_income", 409000), payout_ratio: flag("dividends_paid", -54961585, "net_income", 2248383),
+    interest_coverage: flag("ebit", 941166077, "interest_expense", 893), net_debt_ebitda: flag("net_debt", 7e8, "ebitda", 8e6) } });
+  const dv = dividends(d, null);
+  assert.equal(dv.payoutRatio, 2444.49);
+  assert.equal(dv.payoutUnusual, "Olağan dışı. Payda çok küçük: net kâr 2,2 mn TL, temettü 55,0 mn TL");
+  const tile = debt(d).tiles.find((t) => t.k.startsWith("Faiz karşılama"));
+  assert.equal(tile.v, "1.053.937,38×");
+  assert.equal(tile.cap, "Olağan dışı. Payda çok küçük: faiz gideri 893 TL, FVÖK 941,2 mn TL");
+  assert.match(debt(d).netDebtUnusual, /FAVÖK 8,0 mn TL, net borç 700,0 mn TL$/);
+  const m = multiples(d, { pe: 10 }, [{ pe: 9 }, { pe: 11 }, { pe: 7063.8, unusual_ratios: ["pe"] }])[0];
+  assert.deepEqual([m.value, m.status, m.hasMedian, m.statement, m.medFrac, m.n], [7063.8, "ok", false, null, null, 2]);
+  assert.match(m.unusual, /piyasa değeri 2,9 mr TL$/);
+});
+
+test("olağan dışı: alanı olmayan ya da bozuk eski dosyada işaret yok, görünüm aynı", () => {
+  for (const extra of [{}, { unusual: null }, { unusual: { pe: 5, payout_ratio: { numerator: "x", denominator: 1 } } }]) {
+    const d = basisStock(extra);
+    assert.deepEqual(d.unusual, {});
+    assert.equal(multiples(d, { pe: 10 })[0].hasMedian, true);
+    assert.equal(dividends(d, null).payoutUnusual, null);
+    assert.equal(debt(d).netDebtUnusual, null);
+  }
+});
+
+test("olağan dışı: yıllık net kâr çok küçükse F/K bandı cümlesi medyan karşılaştırması kurmaz", () => {
+  const prices = Array.from({ length: 80 }, (_, i) => [addDays("2025-04-01", i * 7), 10]);
+  const band = (ni) => historicalBand(basisStock({ ttm: { shares: 100, equity: 1000 },
+    annual: [{ date: "2024-12-31", net_income: 100, equity: 1000 }, { date: "2025-12-31", net_income: ni, equity: 1000 }] }), prices).series.find((s) => s.name === "F/K").sentence;
+  assert.match(band(9.99), /olağan dışı\. Payda çok küçük: 2025 net kârı 10 TL\. Geçmiş medyanıyla karşılaştırılmadı/);
+  assert.match(band(10), /medyanı/);
+  assert.doesNotMatch(band(10), /olağan dışı/);
+});

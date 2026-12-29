@@ -194,6 +194,38 @@ def test_median_excludes_annual_basis_ratio_but_keeps_the_rest_of_the_row():
     assert med["pe"] == 2.0 and med["pb"] == 2.5  # PD/DD akım kalemine dayanmaz: satır onda kalır
 
 
+def test_median_excludes_unusual_ratio_but_keeps_the_rest_of_the_row():
+    rows = [_row("A", 1.0), _row("A", 2.0), _row("A", 3.0), _row("A", 90.0, unusual_ratios=["pe"])]
+    med = PS.sector_medians(rows)["A"]
+    assert med["pe"] == 2.0 and med["pb"] == 2.5
+
+
+def test_row_unusual_fields_only_from_new_files_and_only_screener_keys():
+    assert PS.row_unusual_fields({}) == {}
+    assert PS.row_unusual_fields({"unusual": {}}) == {"unusual_ratios": []}
+    assert PS.row_unusual_fields({"unusual": {"pe": {}, "interest_coverage": {}}}) == {"unusual_ratios": ["pe"]}
+
+
+def test_recompute_flags_tiny_denominator_and_keeps_value(tmp_path, monkeypatch):
+    stocks = [_mk_stock(t, pe=pe, market_cap=100) for t, pe in (("A", 4.0), ("B", 6.0), ("C", 8.0), ("D", 200.0))]  # D: net kâr 0,5 / özkaynak 100
+    files = _recompute_dir(tmp_path, monkeypatch, stocks)
+    PS.recompute_committed(tmp_path)
+    after = files()
+    uni = json.loads(after["universe.json"])
+    by = {r["ticker"]: r for r in uni["stocks"]}
+    assert by["D"]["pe"] == 200.0 and by["D"]["unusual_ratios"] == ["pe"] and by["A"]["unusual_ratios"] == []
+    assert uni["sector_median"]["S"]["pe"] == 6.0  # D dahil olsaydı 7
+    d = json.loads(after["stocks/D.json"])
+    assert d["ratios"]["pe"] == 200.0 and d["unusual"]["pe"]["denominator"] == 0.5 and d["unusual"]["pe"]["numerator"] == 100
+
+
+def test_web_net_income_floor_in_sync():
+    import re
+
+    ts = (Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "stock-page.ts").read_text(encoding="utf-8")
+    assert float(re.search(r"MIN_NET_INCOME_TO_EQUITY = ([\d.]+);", ts).group(1)) == R.MIN_NET_INCOME_TO_EQUITY
+
+
 def test_row_period_fields_only_from_new_files_and_only_screener_keys():
     assert PS.row_period_fields({"basis": "TTM"}) == {}  # eski dosya: satıra uydurma dönem yazılmaz
     s = {"basis": "yillik", "period": "2025-12-31", "annual_ratios": {"pe": "2025-12-31", "dso_days": "2025-12-31"}}

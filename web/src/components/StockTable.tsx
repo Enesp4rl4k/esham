@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isStale, staleLabel, type UniverseStock } from "@/lib/stocks";
-import { AnnualNote } from "./AnnualNote";
+import { AnnualNote, UnusualLegend } from "./AnnualNote";
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const x = (v: number | null) => (typeof v === "number" ? `${nf.format(v)}x` : "—");
@@ -10,6 +10,7 @@ const mcap = (v: number | null) => (typeof v !== "number" ? "—" : v >= 1e9 ? `
 /** Sunucuda çizilen, indekslenebilir hisse tablosu (sektör ve tarama sayfaları). */
 export function StockTable({ rows, caption }: { rows: UniverseStock[]; caption: string }) {
   return (
+    <>
     <div className="overflow-x-auto rounded-xl border border-zinc-800">
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
@@ -41,5 +42,7 @@ export function StockTable({ rows, caption }: { rows: UniverseStock[]; caption: 
         </tbody>
       </table>
     </div>
+    <UnusualLegend rows={rows} keys={["pe", "roe", "net_debt_ebitda"]} />
+    </>
   );
 }

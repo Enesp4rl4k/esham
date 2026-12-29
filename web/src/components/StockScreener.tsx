@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import type { UniverseStock } from "@/lib/stocks";
 import { isStale, staleLabel, ttmOnly } from "@/lib/programmatic";
-import { AnnualNote } from "./AnnualNote";
+import { AnnualNote, UnusualLegend } from "./AnnualNote";
 import { fold } from "@/lib/fold";
 
 type SortKey = "ticker" | "market_cap" | "pe" | "pb" | "ev_ebitda" | "roe" | "net_margin" | "dividend_yield" | "net_debt_ebitda";
@@ -69,7 +69,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
     );
     return out.sort((a, b) => {
       if (sort.key === "ticker") return sort.dir * a.ticker.localeCompare(b.ticker);
-      // yıllık esaslı oran son 12 aylık sıralamaya karışmaz: boşlar gibi sonda, etiketiyle
+      // yıllık esaslı ve olağan dışı işaretli oran sıralamaya karışmaz: boşlar gibi sonda, etiketiyle
       const av = ttmOnly(a)[sort.key], bv = ttmOnly(b)[sort.key];
       if (av === null) return 1; // boşlar hep sonda
       if (bv === null) return -1;
@@ -199,6 +199,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
           </tbody>
         </table>
       </div>
+      <UnusualLegend rows={rows} keys={COLS.map((c) => c.key)} />
     </div>
   );
 }

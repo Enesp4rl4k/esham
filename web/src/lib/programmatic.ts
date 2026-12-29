@@ -26,9 +26,15 @@ export function annualLabel(s: Pick<UniverseStock, "annual_ratios">, key: string
   return d ? `Yıllık · ${d.slice(0, 4)}` : null;
 }
 
-/** Satırın yalnızca son 12 aya dayanan (ya da akım kalemine dayanmayan) değerleri: medyan, sıralama ve taramalar bunu okur. */
+/** Bot bu oranı "olağan dışı" (paydası çok küçük) işaretledi mi? */
+export const isUnusual = (s: Pick<UniverseStock, "unusual_ratios">, key: string): boolean => s.unusual_ratios?.includes(key) ?? false;
+
+/** Listelerde "olağan dışı" işaretinin açıklaması (ipucu ve tablo altı notu). */
+export const UNUSUAL_NOTE = "Olağan dışı: oranın paydası çok küçük. Değer gösterilir; sıralamaya, filtrelere ve sektör medyanına girmez.";
+
+/** Satırın karşılaştırılabilir değerleri: yıllık tabloya dayanan ve olağan dışı işaretli oranlar boş sayılır. Medyan, sıralama ve taramalar bunu okur. */
 export function ttmOnly<T extends UniverseStock>(s: T): T {
-  const keys = Object.keys(s.annual_ratios ?? {});
+  const keys = [...Object.keys(s.annual_ratios ?? {}), ...(s.unusual_ratios ?? [])];
   return keys.length ? { ...s, ...Object.fromEntries(keys.map((k) => [k, null])) } : s;
 }
 
@@ -240,8 +246,8 @@ export function comparePair(a: UniverseStock, b: UniverseStock): PairRow[] {
     };
     const va = get(a), vb = get(b);
     let winner: "a" | "b" | null = null;
-    // biri yıllık diğeri son 12 aylıksa taraf işaretlenmez
-    if (va !== null && vb !== null && va !== vb && annualLabel(a, m.key) === annualLabel(b, m.key)) {
+    // biri yıllık diğeri son 12 aylıksa ya da biri olağan dışıysa taraf işaretlenmez
+    if (va !== null && vb !== null && va !== vb && !isUnusual(a, m.key) && !isUnusual(b, m.key) && annualLabel(a, m.key) === annualLabel(b, m.key)) {
       const aWins = m.better === "low" ? va < vb : va > vb;
       winner = aWins ? "a" : "b";
     }

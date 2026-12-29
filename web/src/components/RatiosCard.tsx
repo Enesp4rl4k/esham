@@ -1,5 +1,5 @@
 import { sourceName, statementSentence, stockSources } from "@/lib/source-labels";
-import { flowTag, normalizeStock, ratioTag } from "@/lib/stock-page";
+import { flowTag, normalizeStock, ratioTag, unusualText } from "@/lib/stock-page";
 import { Calculator } from "lucide-react";
 import type { QuarterPoint } from "./RatioTrendCharts";
 
@@ -16,6 +16,8 @@ export interface StockRatiosData {
   period?: string | null;
   flow_periods?: Record<string, { basis: "TTM" | "yillik"; period: string }>;
   annual_ratios?: Record<string, string>;
+  /** Paydası çok küçük oranlar → ham pay/payda (bkz. lib/stock-page `unusualText`); eski JSON'larda yok */
+  unusual?: Record<string, unknown>;
   currency: string;
   ratios: Record<string, number | null>;
   ttm: Record<string, number | null>;
@@ -174,10 +176,11 @@ export function RatiosCard({ data }: { data: StockRatiosData }) {
                     const v = data.ratios[r.key];
                     const tag = flowRatio(r.key) && v !== null && v !== undefined ? ratioTag(d, r.key) : null;
                     const annual = tag !== null && tag !== "TTM" ? tag : null;
-                    const med = annual ? undefined : data.sector_median[r.key]; // medyan son 12 aylık: yıllık değerle karşılaştırılmaz
+                    const unusual = unusualText(d, r.key);
+                    const med = annual || unusual ? undefined : data.sector_median[r.key]; // medyan son 12 aylık: yıllık ya da olağan dışı değerle karşılaştırılmaz
                     return (
                       <tr key={r.key} title={annual ? r.hint.replace("son 12 ay ", "") : r.hint}>
-                        <td className="py-2 text-zinc-400">{r.label}{annual && <span className="block text-zinc-500">{annual}</span>}</td>
+                        <td className="py-2 text-zinc-400">{r.label}{annual && <span className="block text-zinc-500">{annual}</span>}{unusual && <span className="block text-zinc-500">{unusual}</span>}</td>
                         <td className="py-2 text-right font-mono font-semibold tabular-nums text-zinc-100">
                           {fmt(v, r.unit)}
                         </td>

@@ -118,6 +118,7 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         dividend_per_share_ttm=dividend_ttm(raw["dividends"], date.today().isoformat()) if raw["dividends"] else None,
         financial=financial,
     )
+    unusual = R.unusual_ratios(snap, rat)
     rat["market_cap"] = raw["market_cap"]  # gösterim/tarayıcı için her zaman TL
     quality = _quality_flags(snap, q, a, financial) + R.outlier_flags(rat, None if source == "KAP" else raw.get("yahoo_ref"), currency, financial)
     if source_note:
@@ -141,6 +142,7 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         "price": raw["price"],  # her zaman TL
         "price_date": price_day(raw.get("price_time")) if raw["price"] else None,
         "ratios": rat,
+        "unusual": unusual,  # paydası çok küçük oranlar (değer aynen durur) → ham pay/payda
         "ttm": {k: v for k, v in snap.items() if not k.startswith("_")},
         "growth": {
             "annual_revenue": R.growth_series(a, "revenue", 1),
@@ -176,6 +178,11 @@ def row_period_fields(stock: dict[str, Any]) -> dict[str, Any]:
             "annual_ratios": {k: v for k, v in stock["annual_ratios"].items() if k in SCREENER_KEYS}}
 
 
+def row_unusual_fields(stock: dict[str, Any]) -> dict[str, Any]:
+    """Evren satırına "olağan dışı" işaretli oranların adları (alanı olmayan eski dosyada satıra da yazılmaz)."""
+    return {"unusual_ratios": [k for k in stock["unusual"] if k in SCREENER_KEYS]} if "unusual" in stock else {}
+
+
 def eligible_for_median(row: dict[str, Any]) -> bool:
     """Sektör medyanına yalnızca taze, şüphesiz ve izleme-dışı satırlar girer."""
     return not (row.get("stale") or row.get("suspect") or row.get("watch"))
@@ -183,14 +190,15 @@ def eligible_for_median(row: dict[str, Any]) -> bool:
 
 def sector_medians(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     """Sektör → {anahtar: medyan}. Yalnızca ``eligible_for_median`` satırlar; bir anahtarda ≥3 değer yoksa o anahtar YOK
-    (web "sektör medyanı yok" der). Yıllık tabloya dayanan oran (``annual_ratios``) son 12 aylık medyana girmez. Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
+    (web "sektör medyanı yok" der). Yıllık tabloya dayanan oran (``annual_ratios``) son 12 aylık medyana, paydası çok
+    küçük oran (``unusual_ratios``) hiçbir medyana girmez. Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
     by_sector: dict[str, dict[str, list[float]]] = {}
     for r in rows:
         if not eligible_for_median(r):
             continue
-        annual = r.get("annual_ratios") or {}
+        skip = {*(r.get("annual_ratios") or {}), *(r.get("unusual_ratios") or [])}
         for k in MEDIAN_KEYS:
-            v = None if k in annual else r.get(k)
+            v = None if k in skip else r.get(k)
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 by_sector.setdefault(r["sector"], {}).setdefault(k, []).append(float(v))
     out = {
@@ -441,7 +449,7 @@ def run_stocks(
                 "ticker": s["ticker"], "name": s["name"], "sector": s["sector"], "financial": s["financial"],
                 "watch": bool(meta_by.get(s["ticker"], {}).get("watch")), "market": meta_by.get(s["ticker"], {}).get("market"),
                 "price": s["price"], "price_date": s.get("price_date"), "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
-                **row_period_fields(s),
+                **row_period_fields(s), **row_unusual_fields(s),
                 **{k: s["ratios"].get(k) for k in SCREENER_KEYS},
             }
         if not new_rows:
@@ -557,6 +565,7 @@ def recompute_stock(s: dict[str, Any], today: date) -> dict[str, Any] | None:
     mcap = mcap_try if currency == "TRY" else (mcap_try / fx if mcap_try and fx else None)
     snap = R.build_ttm_snapshot(q, a, today)
     rat = R.compute_ratios(snap, price=s.get("price"), market_cap=mcap, financial=financial)
+    unusual = R.unusual_ratios(snap, rat)
     rat["market_cap"] = mcap_try
     rat["dividend_yield"] = stored.get("dividend_yield")  # temettü kayıtları dosyada yok
     before = list(s.get("quality") or [])
@@ -564,7 +573,7 @@ def recompute_stock(s: dict[str, Any], today: date) -> dict[str, Any] | None:
     if "pe_yahoo_farkli" in before and rat["pe"] is not None:
         quality.append("pe_yahoo_farkli")  # Yahoo'nun F/K'sı dosyada yok: verilmiş uyarı ağsız kaldırılamaz
     quality += [f for f in before if f not in DERIVED_FLAGS]
-    return {**s, **period_fields(snap, rat), "ratios": rat, "ttm": {k: v for k, v in snap.items() if not k.startswith("_")},
+    return {**s, **period_fields(snap, rat), "ratios": rat, "unusual": unusual, "ttm": {k: v for k, v in snap.items() if not k.startswith("_")},
             "quality": quality, "suspect": any(f in R.SUSPECT_FLAGS for f in quality)}
 
 
@@ -600,7 +609,7 @@ def recompute_committed(data_dir: Path | None = None, now: datetime | None = Non
             continue
         newly_suspect += int(s["suspect"] and not old.get("suspect"))
         row.update({"name": s["name"], "sector": s["sector"], "financial": s["financial"], "watch": s["watch"],
-                    "market": s["market"], "suspect": s["suspect"], **row_period_fields(s),
+                    "market": s["market"], "suspect": s["suspect"], **row_period_fields(s), **row_unusual_fields(s),
                     **{k: s["ratios"].get(k) for k in SCREENER_KEYS}})
         originals[t], stocks[t] = old, s
     for row in rows.values():

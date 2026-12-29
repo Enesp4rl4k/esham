@@ -2,7 +2,7 @@ import type { BuybackItem, DividendItem } from "@/lib/kap-events";
 import { footerSourceText, sourceName, stockSources } from "@/lib/source-labels";
 import {
   annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, financeNoun, isBank, dividends, dmy, hasValues, historicalBand,
-  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, withTag, workingCapital, yields,
+  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, unusualText, withTag, workingCapital, yields,
   type BuybackDoc, type DividendDoc, type Price, type StockData,
 } from "@/lib/stock-page";
 import { priceDateText } from "@/lib/data-date";
@@ -173,6 +173,7 @@ function CapitalCard({ d }: { d: StockData }) {
               <ChipOp>=</ChipOp>
               <Chip label="ROE" value={pct(c.dupont.roe, 2) as string} tip="hesaplanan: net kâr ÷ dönem sonu özkaynak" result />
             </div>
+            {unusualText(d, "net_margin") && <p className="mt-note">Net marj: {unusualText(d, "net_margin")}</p>}
             <Note>Net marj × aktif devir hızı × kaldıraç = {withTag("net kâr ÷ dönem sonu özkaynak", c.dupontTag)}. Veride gösterilen ROE ({pct(roe, 2) ?? "yok"}) ile aynı formül; hasılat ve aktif {c.dupontTag ? `${c.dupontTag} / ` : ""}dönem sonu değerleridir.</Note>
           </>
         ) : <Empty reason={c.dupontReason ?? "net kâr, hasılat, aktif veya özkaynak eksik"} />}
@@ -200,6 +201,7 @@ function DebtCard({ d }: { d: StockData }) {
       <div className="tiles">{x.tiles.map((t) => <Tile key={t.k} {...t} />)}</div>
       <Figure caption="Net borç / FAVÖK">
         {hasValues(x.netDebtBars) ? <BarChart items={x.netDebtBars} cls="c3" fmt={times} H={190} caption="Net borç / FAVÖK" /> : <Empty reason="FAVÖK veya net borç verisi yok; oran hesaplanamadı" />}
+        {x.netDebtUnusual && <p className="mt-note">{x.netDebtUnusual}</p>}
       </Figure>
       <Note>Negatif net borç / FAVÖK = net nakit pozisyonu (nakit, borçtan fazla).</Note>
     </StockCard>
@@ -270,6 +272,7 @@ function DividendCard({ d, dividendsDoc, buybacksDoc }: { d: StockData; dividend
       {dv.payoutRatio !== null
         ? <Stat inline label={withTag("Dağıtım oranı", dv.payoutTag)} tag="hesaplanan" value={pct(dv.payoutRatio, 1) as string} tip={withTag("hesaplanan: |temettü ödemesi| ÷ net kâr", dv.payoutTag)} />
         : <Stat inline label={withTag("Dağıtım oranı", dv.payoutTag)} value="veri yok" />}
+      {dv.payoutRatio !== null && dv.payoutUnusual && <p className="mt-note">{dv.payoutUnusual}</p>}
       {dv.hasKap && (
         <div className="kap">
           <h3>KAP temettü bildirimi</h3>
