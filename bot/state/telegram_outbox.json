@@ -3356,7 +3356,7 @@
     },
     {
       "key": "rapor:ethereum-onceki-gunluk-kapanisa-utc-gore-2-38-1-535-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "ethereum-onceki-gunluk-kapanisa-utc-gore-2-38-1-535-2026-12-30",
       "kap_index": "",
@@ -3370,18 +3370,19 @@
       "image_card": "web/public/cards/ethereum-onceki-gunluk-kapanisa-utc-gore-2-38-1-535-2026-12-30.png",
       "created_at": 1798580243.0235531,
       "created_run": "52618880469-1",
-      "claim_run": "",
+      "claim_run": "52618880469-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798580501.1846535,
+      "deployed_sha": "48b1e58e3a362d49dd0f01a941c65c5498aa5902",
+      "claimed_at": 1798580501.1871824
     },
     {
       "key": "rapor:eur-usd-onceki-kapanisa-gore-0-44-1-063-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "eur-usd-onceki-kapanisa-gore-0-44-1-063-2026-12-30",
       "kap_index": "",
@@ -3395,18 +3396,19 @@
       "image_card": "web/public/cards/eur-usd-onceki-kapanisa-gore-0-44-1-063-2026-12-30.png",
       "created_at": 1798580244.6121573,
       "created_run": "52618880469-1",
-      "claim_run": "",
+      "claim_run": "52618880469-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798580501.184655,
+      "deployed_sha": "48b1e58e3a362d49dd0f01a941c65c5498aa5902",
+      "claimed_at": 1798580501.1871824
     },
     {
       "key": "rapor:ataktan-gokbeye-turkiyenin-helikopter-vizyonu-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "ataktan-gokbeye-turkiyenin-helikopter-vizyonu-2026-12-30",
       "kap_index": "",
@@ -3420,18 +3422,19 @@
       "image_card": "web/public/cards/ataktan-gokbeye-turkiyenin-helikopter-vizyonu-2026-12-30.png",
       "created_at": 1798580247.2902153,
       "created_run": "52618880469-1",
-      "claim_run": "",
+      "claim_run": "52618880469-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798580501.1846554,
+      "deployed_sha": "48b1e58e3a362d49dd0f01a941c65c5498aa5902",
+      "claimed_at": 1798580501.1871824
     },
     {
       "key": "rapor:xpeng-ceo-su-insansi-robotlarin-arabalardan-daha-karli-olabilecegini-soyledi-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "xpeng-ceo-su-insansi-robotlarin-arabalardan-daha-karli-olabilecegini-soyledi-2026-12-30",
       "kap_index": "",
@@ -3445,18 +3448,19 @@
       "image_card": "web/public/cards/xpeng-ceo-su-insansi-robotlarin-arabalardan-daha-karli-olabilecegini-soyledi-2026-12-30.png",
       "created_at": 1798580249.4606485,
       "created_run": "52618880469-1",
-      "claim_run": "",
+      "claim_run": "52618880469-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798580501.1846557,
+      "deployed_sha": "48b1e58e3a362d49dd0f01a941c65c5498aa5902",
+      "claimed_at": 1798580501.1871824
     },
     {
       "key": "kap:1719003",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "q-yatirim-holding-a-s-allbatross-ticaret-ve-yatirim-anonim-sirketi-nin-sirketimiz-tarafindan-devir-alinmasi-suretiyle-kolaylastirilmis-usulde-birlesmesinin-tescil-edilmesi-1719003-2026-12-30",
       "kap_index": "1719003",
@@ -3471,14 +3475,15 @@
       "image_card": "web/public/cards/q-yatirim-holding-a-s-allbatross-ticaret-ve-yatirim-anonim-sirketi-nin-sirketimiz-tarafindan-devir-alinmasi-suretiyle-kolaylastirilmis-usulde-birlesmesinin-tescil-edilmesi-1719003-2026-12-30.png",
       "created_at": 1798580251.6577077,
       "created_run": "52618880469-1",
-      "claim_run": "",
+      "claim_run": "52618880469-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798580501.184656,
+      "deployed_sha": "48b1e58e3a362d49dd0f01a941c65c5498aa5902",
+      "claimed_at": 1798580501.1871824
     }
   ]
 }
