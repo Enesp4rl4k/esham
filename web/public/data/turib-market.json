@@ -1,10 +1,9 @@
 {
-  "updatedAt": "2026-12-29T19:31:48+03:00",
+  "updatedAt": "2026-12-29T23:56:18+03:00",
   "date": "2026-12-29",
   "indices": [
     {
       "code": "TRBHUB",
-      "asOf": "2026-12-29",
       "name": "TÜRİB Hububat Endeksi",
       "value": 8037.78,
       "valueStr": "8.037,78",
@@ -15,11 +14,13 @@
       "low": 8022.13,
       "volumeKg": 26439156.0,
       "volumeTon": 26439.2,
-      "volumeStr": "26.439,2 Ton"
+      "volumeStr": "26.439,2 Ton",
+      "asOf": "2026-12-29",
+      "carriedSince": "2026-12-29",
+      "stale": true
     },
     {
       "code": "TRBBGD",
-      "asOf": "2026-12-29",
       "name": "TÜRİB Buğday Endeksi",
       "value": 8357.56,
       "valueStr": "8.357,56",
@@ -30,11 +31,13 @@
       "low": 8357.56,
       "volumeKg": 1590264.0,
       "volumeTon": 1590.3,
-      "volumeStr": "1.590,3 Ton"
+      "volumeStr": "1.590,3 Ton",
+      "asOf": "2026-12-29",
+      "carriedSince": "2026-12-29",
+      "stale": true
     },
     {
       "code": "TRBMSR",
-      "asOf": "2026-12-29",
       "name": "TÜRİB Mısır Endeksi",
       "value": 8286.25,
       "valueStr": "8.286,25",
@@ -45,11 +48,13 @@
       "low": 8236.69,
       "volumeKg": 22681850.0,
       "volumeTon": 22681.8,
-      "volumeStr": "22.681,8 Ton"
+      "volumeStr": "22.681,8 Ton",
+      "asOf": "2026-12-29",
+      "carriedSince": "2026-12-29",
+      "stale": true
     },
     {
       "code": "TRBARP",
-      "asOf": "2026-12-29",
       "name": "TÜRİB Arpa Endeksi",
       "value": 7901.2,
       "valueStr": "7.901,20",
@@ -60,13 +65,15 @@
       "low": 7901.2,
       "volumeKg": 2167042.0,
       "volumeTon": 2167.0,
-      "volumeStr": "2.167,0 Ton"
+      "volumeStr": "2.167,0 Ton",
+      "asOf": "2026-12-29",
+      "carriedSince": "2026-12-29",
+      "stale": true
     }
   ],
   "spotCommodities": [
     {
       "name": "BUĞDAY EKMEKLİK",
-      "asOf": "2026-12-29",
       "code": "BUĞDAY EKMEKLİK",
       "avgPrice": 18.89,
       "avgPriceStr": "18,89 ₺/kg",
@@ -77,11 +84,13 @@
       "volumeTon": 1258.6,
       "volumeStr": "1.258,6 Ton",
       "volumeTl": 23771190.9,
-      "volumeTlStr": "23.771.191 ₺"
+      "volumeTlStr": "23.771.191 ₺",
+      "asOf": "2026-12-29",
+      "carriedSince": "2026-12-29",
+      "stale": true
     },
     {
       "name": "BUĞDAY MAKARNALIK",
-      "asOf": "2026-12-29",
       "code": "BUĞDAY MAKARNALIK",
       "avgPrice": 16.5,
       "avgPriceStr": "16,50 ₺/kg",
@@ -92,7 +101,10 @@
       "volumeTon": 331.6,
       "volumeStr": "331,6 Ton",
       "volumeTl": 5472225.0,
-      "volumeTlStr": "5.472.225 ₺"
+      "volumeTlStr": "5.472.225 ₺",
+      "asOf": "2026-12-29",
+      "carriedSince": "2026-12-29",
+      "stale": true
     }
   ],
   "bulletinSummary": {
@@ -100,33 +112,15 @@
     "totalVolumeTonStr": "1.590,3 Ton",
     "totalValueTl": 29243415.9,
     "totalValueTlStr": "29.243.416 ₺",
-    "asOf": "2026-12-29",
     "hububatIndex": 8037.78,
     "summaryText": "TÜRİB Hububat Endeksi (TRBHUB): 8.037,78 (+0,23%)\nBUĞDAY EKMEKLİK: 18,89 TL/kg (+5,07%) | BUĞDAY MAKARNALIK: 16,50 TL/kg (-7,15%)\nİşlem Hacmi (2/4 ürün): 1.590,3 Ton (29,2 milyon TL)",
     "productCount": 2,
-    "expectedProductCount": 4
+    "expectedProductCount": 4,
+    "asOf": "2026-12-29",
+    "carriedSince": "2026-12-29",
+    "stale": true
   },
   "tmoComparison": [
-    {
-      "commodity": "BUĞDAY MAKARNALIK",
-      "asOf": "2026-12-29",
-      "tmoProductName": "Makarnalık Buğday (2. Grup)",
-      "year": 2026,
-      "tmoSeason": "2026",
-      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
-      "tmoAsOf": "2026-06-02",
-      "tmoVerified": true,
-      "tmoPurchasePrice": 16.5,
-      "farmerPremium": 3.014,
-      "totalFarmerIncome": 19.514,
-      "tmoSalesPrice": 18.5,
-      "turibFreePrice": 16.5,
-      "spreadTl": 0.0,
-      "spreadPct": 0.0,
-      "totalSpreadPct": -15.45,
-      "status": "TMO_ALIM_CIVARINDA",
-      "commentary": "TÜRİB fiyatı (16,50 TL/kg), TMO 2026 alım fiyatı (16,50 TL/kg) ile aynı; veri tarihi 2026-12-29."
-    },
     {
       "commodity": "BUĞDAY EKMEKLİK",
       "tmoProductName": "Ekmeklik Buğday (2. Grup)",
@@ -145,6 +139,28 @@
       "totalSpreadPct": -3.2,
       "status": "TMO_USTUNDE_PRIMLI",
       "commentary": "TÜRİB fiyatı (18,89 TL/kg), TMO 2026 alım fiyatının (16,50 TL/kg) %14,5 üzerinde; veri tarihi 2026-12-29.",
+      "carriedSince": "2026-12-29",
+      "stale": true,
+      "asOf": "2026-12-29"
+    },
+    {
+      "commodity": "BUĞDAY MAKARNALIK",
+      "tmoProductName": "Makarnalık Buğday (2. Grup)",
+      "year": 2026,
+      "tmoSeason": "2026",
+      "tmoSource": "https://www.tarimorman.gov.tr/Haber/7092/2026-Yili-Hububat-Alim-Ve-Satis-Fiyatlari-Belirlendi",
+      "tmoAsOf": "2026-06-02",
+      "tmoVerified": true,
+      "tmoPurchasePrice": 16.5,
+      "farmerPremium": 3.014,
+      "totalFarmerIncome": 19.514,
+      "tmoSalesPrice": 18.5,
+      "turibFreePrice": 16.5,
+      "spreadTl": 0.0,
+      "spreadPct": 0.0,
+      "totalSpreadPct": -15.45,
+      "status": "TMO_ALIM_CIVARINDA",
+      "commentary": "TÜRİB fiyatı (16,50 TL/kg), TMO 2026 alım fiyatı (16,50 TL/kg) ile aynı; veri tarihi 2026-12-29.",
       "asOf": "2026-12-29",
       "carriedSince": "2026-12-29",
       "stale": true
@@ -468,9 +484,9 @@
         ]
       }
     ],
-    "asOf": "2026-12-29",
     "carriedSince": "2026-12-29",
-    "stale": true
+    "stale": true,
+    "asOf": "2026-12-29"
   },
   "regionalArbitrage": {
     "date": "2026-12-29",
@@ -581,7 +597,10 @@
         "marginPressure": "Girdi fiyatı yükseldi",
         "commentary": "TÜRİB BUĞDAY EKMEKLİK fiyatı %5,07 arttı (TUKAS için hammadde kalemi)."
       }
-    ]
+    ],
+    "asOf": "2026-12-29",
+    "carriedSince": "2026-12-29",
+    "stale": true
   },
   "realReturns": [
     {
@@ -634,48 +653,47 @@
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-29T19:36:49+03:00",
+    "updatedAt": "2026-12-29T23:56:27+03:00",
     "date": "2026-12-29",
     "oilBenchmarks": {
       "brent": {
-        "price": 87.59,
-        "priceStr": "$87.59",
-        "changePct": -0.4545971133083208,
-        "changeStr": "-0.45%"
+        "price": 86.89,
+        "priceStr": "$86.89",
+        "changePct": -1.2501420615979024,
+        "changeStr": "-1.25%"
       }
     },
     "straits": [
       {
         "strait": "Bosporus",
         "name": "İstanbul Boğazı",
-        "weekStart": "2026-12-14",
-        "weekEnd": "2026-12-20",
-        "stale": true,
+        "weekStart": "2026-12-21",
+        "weekEnd": "2026-12-27",
+        "asOf": "2026-12-27",
+        "stale": false,
         "counts": {
-          "tanker": 110,
-          "dryBulk": 75,
-          "container": 38,
-          "generalCargo": 136,
-          "roro": 4,
-          "total": 363
+          "tanker": 86,
+          "dryBulk": 71,
+          "container": 41,
+          "generalCargo": 134,
+          "roro": 1,
+          "total": 333
         },
         "previousWeek": {
-          "weekStart": "2026-12-07",
-          "weekEnd": "2026-12-13",
+          "weekStart": "2026-12-14",
+          "weekEnd": "2026-12-20",
           "counts": {
-            "tanker": 83,
-            "dryBulk": 56,
-            "container": 35,
-            "generalCargo": 171,
-            "roro": 2,
-            "total": 347
+            "tanker": 110,
+            "dryBulk": 75,
+            "container": 38,
+            "generalCargo": 136,
+            "roro": 4,
+            "total": 363
           }
         },
-        "dataUpdatedAt": "2026-12-22",
+        "dataUpdatedAt": "2026-12-29",
         "source": "Sources: UN Global Platform; IMF PortWatch (portwatch.imf.org).",
-        "sourceUrl": "https://portwatch.imf.org/",
-        "carriedSince": "2026-12-28",
-        "asOf": "2026-12-20"
+        "sourceUrl": "https://portwatch.imf.org/"
       }
     ]
   },
@@ -686,9 +704,9 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "spotCommodities": {
       "label": "TÜRİB spot ürünler",
@@ -696,9 +714,9 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "tmoComparison": {
       "label": "TMO alım fiyatları",
@@ -706,7 +724,7 @@
       "sourceUrl": "https://www.tmo.gov.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -716,7 +734,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -726,7 +744,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -736,9 +754,9 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "realReturns": {
       "label": "Döviz cinsinden getiri",
@@ -746,7 +764,7 @@
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "undatedCount": 0,
       "asOf": "2026-12-25",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -756,7 +774,7 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -765,10 +783,10 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "sourceUrl": "https://portwatch.imf.org/",
       "undatedCount": 0,
-      "asOf": "2026-12-20",
-      "fetchedAt": "2026-12-29T19:31:48+03:00",
-      "stale": true,
-      "status": "stale"
+      "asOf": "2026-12-27",
+      "fetchedAt": "2026-12-29T23:56:18+03:00",
+      "stale": false,
+      "status": "fresh"
     }
   }
 }
