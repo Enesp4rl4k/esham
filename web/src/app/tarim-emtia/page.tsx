@@ -7,6 +7,7 @@ import path from "path";
 import { ChevronRight } from "lucide-react";
 import { TuribMarketClient, type TuribMarketDataset } from "./client";
 import { neutralizeTuribDataset } from "@/lib/turib-neutral";
+import { buildTime } from "@/lib/build-time";
 import { withDataStatus, type TuribStatusRow } from "@/lib/turib-status";
 
 export const metadata: Metadata = {
@@ -83,7 +84,7 @@ export default async function TarimEmtiaPage() {
       </nav>
 
       {/* ── Client Terminal Component ── */}
-      <TuribMarketClient dataset={dataset} />
+      <TuribMarketClient dataset={dataset} builtAt={buildTime()} />
     </div>
   );
 }

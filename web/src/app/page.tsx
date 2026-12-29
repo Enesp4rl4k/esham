@@ -30,6 +30,7 @@ import { loadUniverse } from "@/lib/stocks";
 import { distinctSummary } from "@/lib/neutral";
 import { selectHomeFeed } from "@/lib/home-feed";
 import { slimReport } from "@/lib/report-slim";
+import { fold } from "@/lib/fold";
 import { DataDate } from "@/components/DataDate";
 import { buildTime } from "@/lib/build-time";
 import type { TuribMarketDataset } from "@/app/tarim-emtia/client";
@@ -138,7 +139,7 @@ export default async function Home() {
 
   const trbHub = turibData?.indices?.find((i) => i.code === "TRBHUB");
   const bugdaySpot = turibData?.spotCommodities?.find((p) =>
-    p.name.includes("BUĞDAY")
+    fold(p.name).includes("ekmeklik")
   );
   const builtAt = buildTime();
   const NO_DATA = "Veri yok";

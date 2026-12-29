@@ -26,6 +26,7 @@ from ..config import default_headers, get_logger, settings
 from ..formatting import tr_number as _tr_number
 from ..formatting import tr_money as _tr_money
 from ..http import retry_get
+from ..turkish import tr_fold, tr_upper
 
 log = get_logger(__name__)
 
@@ -48,6 +49,15 @@ VARSAYILAN_URUNLER = [
     "MISIR",
     "ARPA",
 ]
+
+
+def urun_adi(name: str) -> str:
+    """Kullanıcının yazdığı ürün adını TÜRİB'in yazımına çevirir: "buğday ekmeklik" / "BUGDAY EKMEKLIK" -> "BUĞDAY EKMEKLİK".
+
+    Python'un ``upper()``'ı "ekmeklik"i "EKMEKLIK" yapar; TÜRİB bu adı tanımaz.
+    """
+    known = next((u for u in VARSAYILAN_URUNLER if tr_fold(u) == tr_fold(name.strip())), None)
+    return known or tr_upper(name.strip())
 
 
 @dataclass

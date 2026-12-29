@@ -18,7 +18,7 @@ from ..sources.kap_filter import is_significant as _kap_significant
 from ..sources.viop import ViopSource, assess_margin_stress
 from ..sources.sector import SectorSource
 from ..sources.peer import PeerSource
-from ..sources.turib import TuribSource, ENDEKS_KODLARI, VARSAYILAN_URUNLER
+from ..sources.turib import TuribSource, ENDEKS_KODLARI, VARSAYILAN_URUNLER, urun_adi
 from ..sources.agri_bist import AgriBistAnalyzer
 from ..sources.tmo import TmoSource
 from ..sources.real_returns import RealReturnsCalculator
@@ -87,7 +87,7 @@ def turib_emtia_fiyati(urun: str = "BUĞDAY EKMEKLİK") -> dict[str, Any]:
     Fiyatlar TL/kg cinsindendir.
     """
     source = TuribSource()
-    price_info = source.fetch_latest_product_price(urun.upper())
+    price_info = source.fetch_latest_product_price(urun_adi(urun))
     if not price_info:
         return {"hata": f"TÜRİB üzerinde '{urun}' için güncel fiyat bulunamadı."}
     return {
@@ -111,7 +111,7 @@ def turib_fiyat_gecmisi(urun: str = "BUĞDAY EKMEKLİK", bar_sayisi: int = 30) -
     Dönen her mum: tarih, açılış, yüksek, düşük, kapanış, ağırlıklı ortalama ve hacim (kg).
     """
     source = TuribSource()
-    candles = source.fetch_product_series(urun.upper())
+    candles = source.fetch_product_series(urun_adi(urun))
     return candles[-bar_sayisi:] if candles else []
 
 
