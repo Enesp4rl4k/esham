@@ -3201,7 +3201,7 @@
     },
     {
       "key": "rapor:metaplanet-invests-in-japanese-fintech-nudge-plans-bitcoin-rewards-card-2026-12-29",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "metaplanet-invests-in-japanese-fintech-nudge-plans-bitcoin-rewards-card-2026-12-29",
       "kap_index": "",
@@ -3215,18 +3215,19 @@
       "image_card": "web/public/cards/metaplanet-invests-in-japanese-fintech-nudge-plans-bitcoin-rewards-card-2026-12-29.png",
       "created_at": 1798555588.2137272,
       "created_run": "52544419390-1",
-      "claim_run": "",
+      "claim_run": "52544419390-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798555885.6725924,
+      "deployed_sha": "4722d87daaaadb23f11a25b19b357336b4f0aa13",
+      "claimed_at": 1798555885.6758232
     },
     {
       "key": "rapor:fed-tutanaklarina-yaklasirken-hisse-senetleri-kayip-tahviller-dustu-piyasalar-tamamlandi-2026-12-29",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "fed-tutanaklarina-yaklasirken-hisse-senetleri-kayip-tahviller-dustu-piyasalar-tamamlandi-2026-12-29",
       "kap_index": "",
@@ -3240,18 +3241,19 @@
       "image_card": "web/public/cards/fed-tutanaklarina-yaklasirken-hisse-senetleri-kayip-tahviller-dustu-piyasalar-tamamlandi-2026-12-29.png",
       "created_at": 1798555589.9140043,
       "created_run": "52544419390-1",
-      "claim_run": "",
+      "claim_run": "52544419390-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798555885.6725934,
+      "deployed_sha": "4722d87daaaadb23f11a25b19b357336b4f0aa13",
+      "claimed_at": 1798555885.6758232
     },
     {
       "key": "rapor:rusya-nin-petrol-ve-dogal-gaz-gelirleri-hedefin-1-trilyon-ruble-altinda-kalacak-2026-12-29",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "rusya-nin-petrol-ve-dogal-gaz-gelirleri-hedefin-1-trilyon-ruble-altinda-kalacak-2026-12-29",
       "kap_index": "",
@@ -3265,18 +3267,19 @@
       "image_card": "web/public/cards/rusya-nin-petrol-ve-dogal-gaz-gelirleri-hedefin-1-trilyon-ruble-altinda-kalacak-2026-12-29.png",
       "created_at": 1798555592.1046944,
       "created_run": "52544419390-1",
-      "claim_run": "",
+      "claim_run": "52544419390-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798555885.6725938,
+      "deployed_sha": "4722d87daaaadb23f11a25b19b357336b4f0aa13",
+      "claimed_at": 1798555885.6758232
     },
     {
       "key": "rapor:yapay-zekanin-2027-de-iscilere-hediyesi-yama-yapilmasi-gereken-daha-fazla-guvenlik-acigi-olabilir-2026-12-29",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "yapay-zekanin-2027-de-iscilere-hediyesi-yama-yapilmasi-gereken-daha-fazla-guvenlik-acigi-olabilir-2026-12-29",
       "kap_index": "",
@@ -3290,18 +3293,19 @@
       "image_card": "web/public/cards/yapay-zekanin-2027-de-iscilere-hediyesi-yama-yapilmasi-gereken-daha-fazla-guvenlik-acigi-olabilir-2026-12-29.png",
       "created_at": 1798555594.916562,
       "created_run": "52544419390-1",
-      "claim_run": "",
+      "claim_run": "52544419390-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798555885.6725965,
+      "deployed_sha": "4722d87daaaadb23f11a25b19b357336b4f0aa13",
+      "claimed_at": 1798555885.6758232
     },
     {
       "key": "kap:1718846",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "akbank-t-a-s-yurtdisi-piyasalara-tahvil-ihraci-1718846-2026-12-29",
       "kap_index": "1718846",
@@ -3316,14 +3320,15 @@
       "image_card": "web/public/cards/akbank-t-a-s-yurtdisi-piyasalara-tahvil-ihraci-1718846-2026-12-29.png",
       "created_at": 1798555597.054582,
       "created_run": "52544419390-1",
-      "claim_run": "",
+      "claim_run": "52544419390-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798555885.6725965,
+      "deployed_sha": "4722d87daaaadb23f11a25b19b357336b4f0aa13",
+      "claimed_at": 1798555885.6758232
     }
   ]
 }
