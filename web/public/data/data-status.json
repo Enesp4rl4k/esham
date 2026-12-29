@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-29T23:56:28+03:00",
+  "generated_at": "2026-12-30T00:37:33+03:00",
   "sections": [
     {
       "id": "reports",
       "label": "Analiz raporları",
       "source": "Esham otomatik analiz (Yahoo Finance, TradingView, KAP, haber RSS'leri)",
       "source_url": "https://esham.pages.dev/arsiv",
-      "as_of": "2026-12-29T15:19:40+00:00",
-      "fetched_at": "2026-12-29T15:19:40+00:00",
+      "as_of": "2026-12-29T21:37:31+00:00",
+      "fetched_at": "2026-12-29T21:37:31+00:00",
       "status": "fresh",
-      "detail": "5.6 saat önce (sınır 26 saat)"
+      "detail": "0.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "market_ticker",
       "label": "Piyasa bandı",
       "source": "Yahoo Finance, TradingView, TÜRİB",
       "source_url": "https://finance.yahoo.com",
-      "as_of": "2026-12-29T18:52:38+03:00",
-      "fetched_at": "2026-12-29T18:52:38+03:00",
+      "as_of": "2026-12-30T00:37:08+03:00",
+      "fetched_at": "2026-12-30T00:37:08+03:00",
       "status": "fresh",
-      "detail": "5.1 saat önce (sınır 26 saat)"
+      "detail": "0.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "economic_calendar",
       "label": "Ekonomik takvim",
       "source": "TradingView ekonomik takvim",
       "source_url": "https://www.tradingview.com",
-      "as_of": "2026-12-29T18:52:38+03:00",
-      "fetched_at": "2026-12-29T18:52:38+03:00",
+      "as_of": "2026-12-30T00:37:08+03:00",
+      "fetched_at": "2026-12-30T00:37:08+03:00",
       "status": "fresh",
-      "detail": "5.1 saat önce (sınır 26 saat)"
+      "detail": "0.0 saat önce (sınır 26 saat)"
     },
     {
       "id": "stocks",
@@ -39,14 +39,14 @@
       "as_of": "2026-12-29T00:25:54+00:00",
       "fetched_at": "2026-12-29T00:25:54+00:00",
       "status": "fresh",
-      "detail": "20.5 saat önce (sınır 120 saat)"
+      "detail": "21.2 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
       "label": "KAP finansal kapsamı",
       "source": "KAP finansal rapor bildirimleri (IFRS/XBRL)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": "2026-12-29T23:56:28+03:00",
+      "as_of": "2026-12-30T00:37:33+03:00",
       "fetched_at": null,
       "status": "fresh",
       "detail": "283/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"
@@ -59,7 +59,7 @@
       "as_of": "2026-12-29T16:36:50+00:00",
       "fetched_at": "2026-12-29T16:36:50+00:00",
       "status": "fresh",
-      "detail": "4.3 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 95 saat önce (sınır 240 saat)"
+      "detail": "5.0 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 96 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-28",
       "fetched_at": "2026-12-29T00:54:25+00:00",
       "status": "fresh",
-      "detail": "20.0 saat önce (sınır 52 saat); 626 hisseden 89'inde bildirim, 85 işlendi, 0 bekliyor"
+      "detail": "20.7 saat önce (sınır 52 saat); 626 hisseden 89'inde bildirim, 85 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-28",
       "fetched_at": "2026-12-29T00:54:31+00:00",
       "status": "fresh",
-      "detail": "20.0 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 650 işlendi, 79 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
+      "detail": "20.7 saat önce (sınır 52 saat); 626 hisseden 111'inde bildirim, 650 işlendi, 79 bekliyor (tarama tamamlanmadı: sonraki koşu devam eder)"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-10-23",
       "fetched_at": "2026-12-29T20:29:40+00:00",
       "status": "fresh",
-      "detail": "0.4 saat önce (sınır 52 saat); 5 gösterge"
+      "detail": "1.1 saat önce (sınır 52 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
@@ -99,7 +99,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 0 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:spotCommodities",
@@ -109,7 +109,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 0 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:tmoComparison",
@@ -119,7 +119,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 0 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:storageBacktest",
@@ -129,7 +129,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 0 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:regionalArbitrage",
@@ -139,7 +139,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 0 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:agriBist",
@@ -149,7 +149,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 0 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 1 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:realReturns",
@@ -159,7 +159,7 @@
       "as_of": "2026-12-25",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "stale",
-      "detail": "veri 4 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 5 gün önceki (son iyi değer taşındı)"
     },
     {
       "id": "turib:petrolTanker",
@@ -169,7 +169,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:straits",
@@ -179,7 +179,7 @@
       "as_of": "2026-12-27",
       "fetched_at": "2026-12-29T23:56:18+03:00",
       "status": "fresh",
-      "detail": "veri 2 gün önceki"
+      "detail": "veri 3 gün önceki"
     }
   ]
 }
