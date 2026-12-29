@@ -1,5 +1,4 @@
 import { SITE_URL } from "@/lib/config";
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StockScreener } from "@/components/StockScreener";
@@ -30,9 +29,7 @@ export default function HisselerPage() {
 
       {notice && <p className="mb-4 text-sm text-amber-400" role="note" data-empty-state>{notice}</p>}
       {u ? (
-        <Suspense fallback={<p className="text-sm text-zinc-400">Yükleniyor…</p>}>
-          <StockScreener stocks={u.stocks} sectors={sectors} />
-        </Suspense>
+        <StockScreener stocks={u.stocks} sectors={sectors} />
       ) : (
         <p className="text-sm text-zinc-400">Hisse verisi henüz üretilmedi.</p>
       )}
