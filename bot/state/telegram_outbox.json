@@ -3303,6 +3303,29 @@
       "deployed_at": 1798494412.1043367,
       "deployed_sha": "17c41ceae6a73ba271d4997e74a18f48907a9504",
       "claimed_at": 1798494412.108004
+    },
+    {
+      "key": "rapor:kapanis-bulteni-28-12-2026-bist-xu100-0-46-2026-12-29",
+      "status": "pending",
+      "kind": "post",
+      "slug": "kapanis-bulteni-28-12-2026-bist-xu100-0-46-2026-12-29",
+      "kap_index": "",
+      "source_key": "",
+      "text": "BIST XU100 endeksi 28.12.2026 seansını 11.043,34 puandan kapattı; önceki kapanışa göre değişim -%0,46.\nBIST 30 (XU030): 13.983,25, önceki kapanışa göre -%0,27\nhttps://esham.pages.dev/rapor/kapanis-bulteni-28-12-2026-bist-xu100-0-46-2026-12-29 #BIST100 #Borsa\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
+      "verbatim": [],
+      "image": "rapor_kapanis-bulteni-28-12-2026-bist-xu100-0-46-2026-12-29.png",
+      "image_card": "web/public/cards/kapanis-bulteni-28-12-2026-bist-xu100-0-46-2026-12-29.png",
+      "created_at": 1798502999.4643288,
+      "created_run": "52414409838-1",
+      "claim_run": "",
+      "attempts": 0,
+      "last_error": "",
+      "sent_at": null,
+      "message_id": "",
+      "needs_deploy": true,
+      "deployed_at": null,
+      "deployed_sha": ""
     }
   ]
 }
