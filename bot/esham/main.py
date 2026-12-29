@@ -377,9 +377,19 @@ def _cmd_stocks_recompute(args: argparse.Namespace) -> None:
         print(f"Dokunulmayan (tablo dizisi/dosyası yok ya da evrende değil) {len(r['untouched'])}: {', '.join(r['untouched'])}")
 
 
+def _cmd_catch_up(_: argparse.Namespace) -> None:
+    from .catchup import run_catch_up
+
+    run_catch_up()
+
+
 def _cmd_funds(args: argparse.Namespace) -> None:
+    from .catchup import funds_due
     from .jobs.publish_funds import run_funds
 
+    if args.if_due and not funds_due(datetime.now(TR_TZ)):
+        print("Fon verisi son planlı koşudan sonra zaten yenilendi (yakalama); atlandı.")
+        return
     n = run_funds(limit=args.limit, codes=args.codes, min_interval=args.interval, top_n=args.top_n,
                   budget_seconds=args.budget_seconds)
     print(f"{n} fon satırı yazıldı.")
@@ -632,7 +642,11 @@ def build_parser() -> argparse.ArgumentParser:
     fd.add_argument("--budget-seconds", type=float, default=None, help="Ayrıntı döngüsü süre bütçesi (sn; --codes yoksa varsayılan 840; 0 = sınırsız)")
     fd.add_argument("--codes", nargs="*", help="Sadece bu fon kodları (mevcut evreni bozmaz)")
     fd.add_argument("--interval", type=float, default=0.4, help="İstekler arası saniye (TEFAS hız sınırı için)")
+    fd.add_argument("--if-due", action="store_true", help="Son planlı koşudan (16:30 UTC) sonra zaten yenilendiyse atla (geciken cron, yakalamanın işini tekrarlamasın)")
     fd.set_defaults(func=_cmd_funds)
+
+    cu = sub.add_parser("catch-up", help="Planlı saati geçmiş ama yapılmamış kapanış/makro/fon işlerini şimdi yap (iş akışında her zamanlanmış koşunun sonunda)")
+    cu.set_defaults(func=_cmd_catch_up)
 
     ds = sub.add_parser("data-status", help="Bölüm bazında veri tazeliğini ölç, web/public/data/data-status.json yaz")
     ds.add_argument("--strict", action="store_true", help="Eski/eksik bölüm varsa çıkış kodu 1")

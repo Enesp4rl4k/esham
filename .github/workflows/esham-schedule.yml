@@ -17,6 +17,8 @@ name: Esham Yayın Döngüsü
 #   15:30 UTC = 18:30 TR  akşam ısı haritası / haftalık özet
 #   Pzt 06:00 UTC = 09:00 TR  haftalık sektör
 #   Her 15 dk (hafta içi seans): KAP/haber taraması (tek tur)
+# GitHub bu saatlere uymuyor (14-28 Aralık 2026: ortanca 7 saat geç). Bu yüzden her zamanlanmış koşu, asıl işinden sonra
+# saati geçmiş ama yapılmamış kapanış/makro/fon işlerini de yapar (bot/esham/catchup.py).
 on:
   schedule:
     - cron: "30 5 * * 1-5"    # günlük bülten          08:30 TR
@@ -78,6 +80,7 @@ jobs:
     concurrency:
       group: esham-publish
       cancel-in-progress: false
+      queue: max   # bekleyen koşu, yenisi gelince iptal edilmesin (varsayılan: en çok 1 bekleyen; deploy.yml ile aynı olmalı)
     steps:
       # Kuyrukta bekleyen koşu, tetiklendiği andaki (bayat) commit'ten DEĞİL dalın güncel ucundan başlar: önceki
       # koşunun içerik/claim/sonuç commit'leri görülür (aksi hâlde aynı KAP bildirimi yeniden işlenirdi).
@@ -162,7 +165,7 @@ jobs:
             "15 15 * * 1-5")             CMD="closing" ;;
             "30 15 * * 1-4")             CMD="heatmap" ;;
             "45 15 * * 1-5")             CMD="stocks --workers 3" ;;
-            "30 16 * * 1-5")             CMD="funds --limit 200" ;;
+            "30 16 * * 1-5")             CMD="funds --limit 200 --if-due" ;;
             "50 16 * * 1-5")             CMD="kap-events" ;;
             "50 12 * * 1-5")             CMD="macro" ;;
             "0 6 * * 1")                 CMD="sector" ;;
@@ -197,6 +200,13 @@ jobs:
           if [ "${{ github.event.schedule }}" = "30 5 * * 1-5" ]; then
             if ! python -m esham.main newsletter; then
               echo "::warning title=E-posta bülteni gönderilemedi::newsletter komutu hata verdi; sabah raporu yayını sürüyor"
+            fi
+          fi
+          # Yakalama yalnız zamanlanmış koşuda (elle/dry-run koşu ek gönderi üretmesin) ve adımın 22 dakikasına sığacaksa.
+          # Hatası ya da zaman aşımı asıl işin yayınını durdurmaz; yapılamayan iş sonraki koşuda yeniden denenir.
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$SECONDS" -lt 480 ]; then
+            if ! timeout 10m python -m esham.main catch-up; then
+              echo "::warning title=Yakalama tamamlanamadı::catch-up hata verdi ya da 10 dakikayı aştı; sonraki koşu yeniden dener"
             fi
           fi
 
