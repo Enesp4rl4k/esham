@@ -24,6 +24,7 @@ import { reportSourcesText } from "@/lib/source-labels";
 import { RelatedReports } from "@/components/RelatedReports";
 import { ShareButtons } from "@/components/ShareButtons";
 import { ReadingProgress } from "@/components/ReadingProgress";
+import { jsonLdScript } from "@/lib/json-ld";
 
 
 type Params = { slug: string };
@@ -171,11 +172,11 @@ export default async function ReportPage({
     <>
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd) }}
     />
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd) }}
     />
     <ReadingProgress />
     <article className="container mx-auto px-6 py-16 max-w-3xl">

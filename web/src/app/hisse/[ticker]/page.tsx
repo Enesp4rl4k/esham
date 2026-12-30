@@ -44,6 +44,7 @@ import { StockGrid } from "@/components/stock/StockSections";
 import { Sparkline } from "@/components/stock/Sparkline";
 import { Empty, Stat } from "@/components/stock/ui";
 import { currencyLabel, flowTag, money, monYear, normalizePrices, normalizeStock, periodText, ratioTag, sparkline } from "@/lib/stock-page";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { ticker: string };
 
@@ -467,11 +468,11 @@ export default async function TickerPage({
     <div className="container mx-auto px-6 py-12 max-w-6xl">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(financialProductJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(financialProductJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd) }}
       />
       {/* Breadcrumb Navigation */}
       <div className="flex items-center gap-3 mb-8 text-xs text-zinc-400">

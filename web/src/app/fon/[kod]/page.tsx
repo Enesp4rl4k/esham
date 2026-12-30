@@ -13,6 +13,7 @@ import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib
 import { FundDisclaimer } from "@/components/FundDisclaimer";
 import { ReportError } from "@/components/ReportError";
 import { reportDate } from "@/lib/report-error";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { kod: string };
 
@@ -120,7 +121,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
 
   return (
     <div className="container mx-auto px-6 py-10 max-w-5xl">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="mb-4 text-sm">
         <Link href="/fonlar" className="inline-flex items-center gap-1 text-zinc-400 hover:text-white min-h-[44px]">
           <ArrowLeft className="w-4 h-4" /> Fonlar

@@ -6,6 +6,7 @@ import { loadUniverse, type UniverseStock } from "@/lib/stocks";
 import { AnnualNote, UnusualLegend } from "@/components/AnnualNote";
 import { comparePair, comparePairs, isStale, isUnusual, sectorStats, slugify, staleLabel } from "@/lib/programmatic";
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { pair: string };
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -63,7 +64,7 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
 
   return (
     <div className="container mx-auto px-6 py-10 max-w-4xl">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="text-sm text-zinc-400 mb-4">
         <Link href={`/hisseler/sektor/${slugify(a.sector)}`} className="hover:text-white">{a.sector}</Link> <span aria-hidden>/</span> {a.ticker} - {b.ticker}
       </nav>
