@@ -3308,7 +3308,7 @@
     },
     {
       "key": "rapor:abd-li-yargic-coinbase-ve-kalshi-deki-hisse-senedi-sorumlularinin-onaylarini-dondurdu-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "abd-li-yargic-coinbase-ve-kalshi-deki-hisse-senedi-sorumlularinin-onaylarini-dondurdu-2026-12-30",
       "kap_index": "",
@@ -3322,18 +3322,19 @@
       "image_card": "web/public/cards/abd-li-yargic-coinbase-ve-kalshi-deki-hisse-senedi-sorumlularinin-onaylarini-dondurdu-2026-12-30.png",
       "created_at": 1798638868.0176034,
       "created_run": "52763920496-1",
-      "claim_run": "",
+      "claim_run": "52763920496-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798639170.6270306,
+      "deployed_sha": "e0514a256cc08fbd66baa4667f19258ff13d55dd",
+      "claimed_at": 1798639170.6311896
     },
     {
       "key": "rapor:hisse-senetleri-onumuzdeki-fed-tutanaklariyla-yil-sonuna-giriyor-piyasalar-ozetlendi-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "hisse-senetleri-onumuzdeki-fed-tutanaklariyla-yil-sonuna-giriyor-piyasalar-ozetlendi-2026-12-30",
       "kap_index": "",
@@ -3347,18 +3348,19 @@
       "image_card": "web/public/cards/hisse-senetleri-onumuzdeki-fed-tutanaklariyla-yil-sonuna-giriyor-piyasalar-ozetlendi-2026-12-30.png",
       "created_at": 1798638869.8813798,
       "created_run": "52763920496-1",
-      "claim_run": "",
+      "claim_run": "52763920496-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798639170.6270323,
+      "deployed_sha": "e0514a256cc08fbd66baa4667f19258ff13d55dd",
+      "claimed_at": 1798639170.6311896
     },
     {
       "key": "rapor:hazine-ve-maliye-bakanligi-2027-icin-piyasa-yapici-bankalari-belirledi-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "hazine-ve-maliye-bakanligi-2027-icin-piyasa-yapici-bankalari-belirledi-2026-12-30",
       "kap_index": "",
@@ -3372,18 +3374,19 @@
       "image_card": "web/public/cards/hazine-ve-maliye-bakanligi-2027-icin-piyasa-yapici-bankalari-belirledi-2026-12-30.png",
       "created_at": 1798638872.2875931,
       "created_run": "52763920496-1",
-      "claim_run": "",
+      "claim_run": "52763920496-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798639170.6270328,
+      "deployed_sha": "e0514a256cc08fbd66baa4667f19258ff13d55dd",
+      "claimed_at": 1798639170.6311896
     },
     {
       "key": "rapor:meta-ai-hakkinda-gunesli-bir-hikaye-satiyor-ancak-ozel-olarak-bas-ai-yetkilisi-farkli-bir-tablo-cizdi-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "meta-ai-hakkinda-gunesli-bir-hikaye-satiyor-ancak-ozel-olarak-bas-ai-yetkilisi-farkli-bir-tablo-cizdi-2026-12-30",
       "kap_index": "",
@@ -3397,18 +3400,19 @@
       "image_card": "web/public/cards/meta-ai-hakkinda-gunesli-bir-hikaye-satiyor-ancak-ozel-olarak-bas-ai-yetkilisi-farkli-bir-tablo-cizdi-2026-12-30.png",
       "created_at": 1798638874.1802335,
       "created_run": "52763920496-1",
-      "claim_run": "",
+      "claim_run": "52763920496-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798639170.6270332,
+      "deployed_sha": "e0514a256cc08fbd66baa4667f19258ff13d55dd",
+      "claimed_at": 1798639170.6311896
     },
     {
       "key": "kap:1719468",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "torunlar-gayrimenkul-yatirim-ortakligi-a-s-sirketimizin-100-hissedari-oldugu-bagli-ortakliklari-ile-kolaylastirilmis-usulde-birlesmesine-iliskin-spk-onayi-1719468-2026-12-30",
       "kap_index": "1719468",
@@ -3423,14 +3427,15 @@
       "image_card": "web/public/cards/torunlar-gayrimenkul-yatirim-ortakligi-a-s-sirketimizin-100-hissedari-oldugu-bagli-ortakliklari-ile-kolaylastirilmis-usulde-birlesmesine-iliskin-spk-onayi-1719468-2026-12-30.png",
       "created_at": 1798638876.4569328,
       "created_run": "52763920496-1",
-      "claim_run": "",
+      "claim_run": "52763920496-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798639170.6270337,
+      "deployed_sha": "e0514a256cc08fbd66baa4667f19258ff13d55dd",
+      "claimed_at": 1798639170.6311896
     }
   ]
 }
