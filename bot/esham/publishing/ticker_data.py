@@ -23,9 +23,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import PROJECT_ROOT, get_logger
+from ..formatting import tr_number
 from ..sources.bist import BistSource
 from ..sources.global_macro import GlobalMacroSource, drop_stale_macro
 from ..sources.watchlist import WATCHLIST, fetch_stock_price
+from ..turkish import tr_fold
 
 log = get_logger(__name__)
 
@@ -81,12 +83,14 @@ def update_ticker_data() -> bool:
                     "up": (idx.change_pct or 0) >= 0,
                 })
         for prod in tsnap.products:
-            if "EKMEKLIK" in prod.product.upper():
+            if "ekmeklik" in tr_fold(prod.product):  # kaynakta "EKMEKLİK" (noktalı İ) yazar
                 tickers.append({
                     "label": "ELÜS BUĞDAY",
-                    "value": f"{prod.avg_price_tl_kg:.2f} ₺",
+                    "value": f"{tr_number(prod.avg_price_tl_kg)} ₺/kg",
                     "change": change_text(prod.change_pct, ""),
                     "up": (prod.change_pct or 0) >= 0,
+                    # Endekslerin tarihini bant turib-market.json'dan alır; bu satırın tarihi yalnız burada.
+                    "price_date": prod.date or None,
                 })
     except Exception as exc:
         log.warning("Ticker JSON — TÜRİB alınamadı: %s", exc)

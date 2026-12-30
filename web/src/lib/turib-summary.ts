@@ -44,6 +44,11 @@ export function dataDateNote(entries: Array<{ asOf?: string | null; stale?: bool
   return `Veri tarihi: ${range}${entries.some((e) => e.stale) ? " · güncel değil (son geçerli değer)" : ""}`;
 }
 
+/** Satır, listenin en yeni gününden eski mi (tarihsizse de evet): değişimi son günün hareketi gibi gösterilmez. */
+export function lagsBehind(entry: { asOf?: string | null }, entries: Array<{ asOf?: string | null }>): boolean {
+  return entries.some((e) => Boolean(e.asOf) && (!entry.asOf || e.asOf! > entry.asOf));
+}
+
 /** Depolar karşılaştırıldı ama fark çıkmadıysa bunu söyler; karşılaştırma yoksa null (kaynak yok metni kalır). */
 export function regionalNoDiffNote(
   r: { date?: string; asOf?: string; scannedDepots?: number; opportunities?: unknown[] } | undefined,

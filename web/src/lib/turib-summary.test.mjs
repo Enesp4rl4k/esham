@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bulletinSummaryView, dataDateNote, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "./turib-summary.ts";
+import { readFileSync } from "node:fs";
+import { fold } from "./fold.ts";
+import { bulletinSummaryView, dataDateNote, lagsBehind, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "./turib-summary.ts";
 
 const good = { totalVolumeTon: 10, totalVolumeTonStr: "10,0 Ton", totalValueTl: 100, totalValueTlStr: "100 ₺", asOf: "2026-01-05" };
 
@@ -54,4 +56,25 @@ test("nakliye sonrası eksi fark '+-' yazılmaz", () => {
   assert.equal(signedDiff(-0.4), "-0.40");
   assert.equal(signedDiff(0.4), "+0.40");
   assert.equal(signedDiff(0), "0.00");
+});
+
+test("diğerlerinden eski satır ayırt edilir; tarihsiz satır da taze sayılmaz", () => {
+  const rows = [{ asOf: "2026-12-28" }, { asOf: "2026-12-15" }, {}];
+  assert.deepEqual(rows.map((r) => lagsBehind(r, rows)), [false, true, true]);
+  assert.equal(lagsBehind({ asOf: "2026-12-15" }, [{ asOf: "2026-12-15" }]), false);
+  assert.equal(lagsBehind({}, [{}]), false);
+});
+
+test("endeks kartı ve spot satırı kendi veri tarihini gösterir; eski satırın değişimi renksizdir", () => {
+  const page = readFileSync(new URL("../app/tarim-emtia/client.tsx", import.meta.url), "utf8");
+  assert.match(page, /<DataDate asOf=\{row\.asOf\} carried=\{row\.stale === true\}/);
+  assert.match(page, /lags && row\.changeStr \? " · değişim o güne ait"/);
+  for (const row of ["idx", "prod"]) assert.match(page, new RegExp(`<RowDate row=\\{${row}\\} lags=\\{lags\\}`));
+  assert.equal(page.match(/lags \? "text-zinc-400" : isUp/g).length, 2);
+});
+
+test("ana sayfadaki 'Buğday Ekmeklik' kutusu makarnalık fiyatını göstermez", () => {
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /fold\(p\.name\)\.includes\("ekmeklik"\)/);
+  assert.ok(fold("BUĞDAY EKMEKLİK").includes("ekmeklik") && !fold("BUĞDAY MAKARNALIK").includes("ekmeklik"));
 });
