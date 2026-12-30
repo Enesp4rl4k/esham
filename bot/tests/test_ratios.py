@@ -257,3 +257,75 @@ def test_outlier_flags():
 def test_outlier_flag_low_ev_ebitda():
     assert "carpan_uc_deger" in R.outlier_flags({"ev_ebitda": 0.81}, None, "TRY")
     assert R.outlier_flags({"ev_ebitda": 4.5}, None, "TRY") == []
+
+
+# --------------------------------------------------------------------------- "olağan dışı": paydası çok küçük oranlar
+
+BASE = dict(revenue=1000, net_income=100, ebit=150, ebitda=200, interest_expense=-50, dividends_paid=-40,
+            equity=1000, total_assets=2000, total_debt=300, cash=100)
+
+
+def _unusual(financial=False, **kw):
+    snap = R.build_ttm_snapshot([], [q("2025-12-31", **{**BASE, **kw})], date(2026, 12, 28))
+    r = R.compute_ratios(snap, price=1, market_cap=5000, financial=financial)
+    before = dict(r)
+    u = R.unusual_ratios(snap, r)
+    assert r == before  # değer değişmez, silinmez
+    return r, u
+
+
+def test_unusual_ordinary_company_has_no_flag():
+    assert _unusual()[1] == {} and _unusual(financial=True)[1] == {}
+
+
+@pytest.mark.parametrize("item,at_limit,below,keys", [
+    ("net_income", 10, 9.99, {"pe", "payout_ratio"}),                 # özkaynağın %1'i = 10
+    ("ebitda", 10, 9.99, {"ev_ebitda", "net_debt_ebitda"}),           # varlıkların %0,5'i = 10
+    ("revenue", 20, 19.99, {"net_margin", "ebit_margin", "ebitda_margin", "ev_sales", "p_sales"}),  # varlıkların %1'i = 20
+    ("interest_expense", -1.5, -1.49, {"interest_coverage"}),         # FVÖK'ün %1'i = 1,5
+])
+def test_unusual_rule_boundaries(item, at_limit, below, keys):
+    assert _unusual(**{item: at_limit})[1] == {}  # eşikte işaret yok
+    r, u = _unusual(**{item: below})
+    assert set(u) == keys and all(r[k] is not None for k in keys)
+    assert all(v["reason"] == "payda-cok-kucuk" and v["denominator_item"] == item and v["denominator"] == below for v in u.values())
+
+
+def test_unusual_keeps_raw_numerator_and_denominator():
+    r, u = _unusual(net_income=2, dividends_paid=-48)
+    assert r["payout_ratio"] == 2400.0
+    assert u["payout_ratio"] == {"reason": "payda-cok-kucuk", "numerator_item": "dividends_paid", "numerator": -48,
+                                 "denominator_item": "net_income", "denominator": 2}
+    assert u["pe"]["numerator"] == 5000
+
+
+def test_unusual_missing_zero_or_negative_inputs_stay_missing():
+    for v in (None, 0, -5):  # payda yok/sıfır/zarar: F/K ve dağıtım zaten yok, işaret de yok
+        r, u = _unusual(net_income=v)
+        assert r["pe"] is None and r["payout_ratio"] is None and not {"pe", "payout_ratio"} & set(u)
+    r, u = _unusual(interest_expense=0)
+    assert r["interest_coverage"] is None and u == {}
+    assert _unusual(net_income=2, dividends_paid=None)[1].keys() == {"pe"}
+    assert "payout_ratio" not in _unusual(net_income=2, dividends_paid=0)[1]  # oran gerçekten 0
+    for eq in (None, -100, 0):  # ölçek yoksa küçüklük söylenemez
+        assert _unusual(net_income=2, equity=eq)[1] == {}
+
+
+def test_unusual_large_ratio_with_real_denominator_and_tiny_ratio_are_not_flagged():
+    r, u = _unusual(net_income=30, dividends_paid=-400)  # yüksek ama payda anlamlı: birikmiş kârdan dağıtım
+    assert r["payout_ratio"] > 1300 and u == {}
+    r, u = _unusual(dividends_paid=-0.01)  # TSKB: pay küçük, payda normal
+    assert r["payout_ratio"] == 0.01 and u == {}
+
+
+def test_unusual_negative_ebit_uses_absolute_scale():
+    r, u = _unusual(ebit=-150, interest_expense=-1)
+    assert r["interest_coverage"] == -150 and set(u) == {"interest_coverage"}
+
+
+def test_unusual_mixed_period_ratio_reads_the_fiscal_year_it_was_built_from():
+    qs = [dict(x) for x in QUARTERS]  # TTM net kâr 46, özkaynak 300
+    snap = R.build_ttm_snapshot(qs, [{**FY, "net_income": 2}], date(2025, 12, 28))
+    r = R.compute_ratios(snap, price=10.0, market_cap=460.0)
+    u = R.unusual_ratios(snap, r)
+    assert r["payout_ratio"] == 250.0 and u["payout_ratio"]["denominator"] == 2 and "pe" not in u

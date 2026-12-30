@@ -19,6 +19,8 @@ export interface UniverseStock {
   period?: string | null;
   /** Yıllık tabloya dayanan oran → mali yıl sonu (eski satırlarda yok) */
   annual_ratios?: Record<string, string>;
+  /** bot: paydası çok küçük ("olağan dışı") oranlar; değer durur, sıralama/medyana girmez (eski satırlarda yok) */
+  unusual_ratios?: string[];
   /** Bu satırın kendi veri zamanı (ISO); dosya düzeyi updated_at değil */
   updated_at?: string;
   /** bot: son turda alınamadı, önceki turdan taşındı */
@@ -105,7 +107,7 @@ export function buildLeaderboards(u: Universe, n = 5): Leaderboard[] {
     metric,
     unit,
     rows: big
-      .map(ttmOnly) // yıllık esaslı oran son 12 aylık sıralamaya girmez
+      .map(ttmOnly) // yıllık esaslı ve olağan dışı işaretli oran sıralamaya girmez
       .filter((s) => typeof s[metric] === "number" && ok(s))
       .sort((a, b) => dir * ((a[metric] as number) - (b[metric] as number)))
       .slice(0, n),

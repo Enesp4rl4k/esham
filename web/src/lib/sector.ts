@@ -40,6 +40,8 @@ export interface MetricPosition {
   medianPos: number | null;
   /** Değer yıllık tabloya dayanıyorsa "Yıllık · 2025" */
   annual: string | null;
+  /** Bot "olağan dışı" (paydası çok küçük) işaretledi: değer gösterilir, sıra ve konum verilmez */
+  unusual: boolean;
 }
 
 function percentile(sorted: number[], p: number): number {
@@ -61,10 +63,11 @@ export function sectorPositions(stock: UniverseStock, all: UniverseStock[]): Met
   const peers = all.filter((s) => s.sector === stock.sector && !s.suspect);
   return METRICS.filter((d) => !(d.nonFinancialOnly && stock.financial)).map((def) => {
     const annual = stock.annual_ratios?.[def.key]; // yıllık esaslı değer son 12 aylık medyan ve sıraya girmez
+    const unusual = stock.unusual_ratios?.includes(def.key) ?? false;
     const raw = stock[def.key] as number | null;
     const value = raw !== null && def.valid(raw) ? raw : null;
     const vals = peers
-      .filter((p) => !p.annual_ratios?.[def.key])
+      .filter((p) => !p.annual_ratios?.[def.key] && !p.unusual_ratios?.includes(def.key))
       .map((p) => p[def.key] as number | null)
       .filter((v): v is number => v !== null && def.valid(v));
     const enough = vals.length >= 3;
@@ -75,7 +78,7 @@ export function sectorPositions(stock: UniverseStock, all: UniverseStock[]): Met
     const norm = (v: number | null) =>
       v === null || lo === null || hi === null || hi === lo ? null : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
     let rank: number | null = null;
-    if (value !== null && enough && !annual) {
+    if (value !== null && enough && !annual && !unusual) {
       const better = vals.filter((v) => (def.better === "low" ? v < value : v > value)).length;
       rank = 1 + better;
     }
@@ -87,9 +90,10 @@ export function sectorPositions(stock: UniverseStock, all: UniverseStock[]): Met
       of: vals.length,
       min: lo,
       max: hi,
-      pos: annual ? null : norm(value),
+      pos: annual || unusual ? null : norm(value),
       medianPos: norm(med),
       annual: annual && value !== null ? `Yıllık · ${annual.slice(0, 4)}` : null,
+      unusual: unusual && value !== null,
     };
   });
 }

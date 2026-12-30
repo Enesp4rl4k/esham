@@ -76,3 +76,28 @@ test("yıllık esaslı oran medyana, taramaya ve kazanan işaretine girmez; sat�
   const pe = comparePair(rows[0], y).find((r) => r.metric.key === "pe");
   assert.deepEqual([pe.a, pe.b, pe.winner], [4, 2, null]);
 });
+
+import { readFileSync } from "node:fs";
+import { UNUSUAL_NOTE, isUnusual } from "./programmatic.ts";
+
+test("olağan dışı oran medyana, taramaya ve taraf işaretine girmez; değeri satırda durur", () => {
+  const u = st({ ticker: "U", pe: 2, pb: 1, unusual_ratios: ["pe"] });
+  const rows = [st({ ticker: "A", pe: 4 }), st({ ticker: "B", pe: 6 }), st({ ticker: "C", pe: 7 }), u];
+  assert.equal(isUnusual(u, "pe"), true);
+  assert.equal(isUnusual(u, "pb"), false);
+  assert.equal(isUnusual(rows[0], "pe"), false); // eski satır: alan yok
+  assert.deepEqual([ttmOnly(u).pe, ttmOnly(u).pb, u.pe], [null, 1, 2]);
+  assert.equal(sectorStats(rows).pe, 6);
+  assert.deepEqual(runScan({ stocks: rows }, SCANS.find((s) => s.slug === "dusuk-fk")).map((s) => s.ticker), ["A", "B", "C"]);
+  const pe = comparePair(rows[0], u).find((r) => r.metric.key === "pe");
+  assert.deepEqual([pe.a, pe.b, pe.winner], [4, 2, null]);
+});
+
+test("olağan dışı işareti her listede çizilir ve açıklanır; metinde sayı olarak anılmaz; yargı sözcüğü yok", () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  assert.match(read("../components/AnnualNote.tsx"), /data-unusual-ratio/);
+  for (const f of ["StockTable", "StockScreener", "SectorPeersCard"]) assert.match(read(`../components/${f}.tsx`), /<UnusualLegend rows=/, f);
+  assert.match(read("../components/StockScreener.tsx"), /ttmOnly\(a\)\[sort\.key\]/);
+  assert.match(read("../app/karsilastir/[pair]/page.tsx"), /inText\(a, "pe", "x"\)/);
+  assert.doesNotMatch(UNUSUAL_NOTE, /pahalı|ucuz|riskli|kötü|iyi|dikkat/i);
+});

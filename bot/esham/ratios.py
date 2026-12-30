@@ -399,6 +399,56 @@ def outlier_flags(
     return flags
 
 
+#: "Olağan dışı" kuralları: oranın KENDİSİNE üst sınır konmaz; PAYDA, şirketin ölçeğine göre anlam taşımayacak kadar küçük mü
+#: diye bakılır (payda ÷ ölçek < eşik). Değer değiştirilmez ve silinmez; yalnızca işaretlenir, sıralama ve medyana girmez.
+#: Net kâr, özkaynağın %1'inden az: 100 TL özkaynağa yılda 1 TL'den az kâr. Küçük bir kalem oranı katlarca oynatır (F/K, dağıtım).
+MIN_NET_INCOME_TO_EQUITY = 0.01
+#: FAVÖK, toplam varlıkların %0,5'inden az (evren medyanı ~%8). Hasılata bakılmaz: perakendede düşük marj olağandır.
+MIN_EBITDA_TO_ASSETS = 0.005
+#: Hasılat, toplam varlıkların %1'inden az (evren medyanı ~%47): holding/GYO'da satış geliri ana gelir kalemi değildir.
+MIN_REVENUE_TO_ASSETS = 0.01
+#: Faiz gideri, |FVÖK|'ün %1'inden az: fiilen faiz yükü yok ya da kaynak kalemi eksik. Borçla kıyaslanmaz: borcu sıfır olan
+#: şirketlerin çoğunda ölçek kaybolur. (FVÖK oranın payı olduğundan bu eşik |oran| > 100 ile aynı kümeyi verir.)
+MIN_INTEREST_TO_EBIT = 0.01
+
+#: Oran → (pay, payda, ölçek, eşik).
+UNUSUAL_RULES: dict[str, tuple[str, str, str, float]] = {
+    "pe": ("market_cap", "net_income", "equity", MIN_NET_INCOME_TO_EQUITY),
+    "payout_ratio": ("dividends_paid", "net_income", "equity", MIN_NET_INCOME_TO_EQUITY),
+    "ev_ebitda": ("enterprise_value", "ebitda", "total_assets", MIN_EBITDA_TO_ASSETS),
+    "net_debt_ebitda": ("net_debt", "ebitda", "total_assets", MIN_EBITDA_TO_ASSETS),
+    "net_margin": ("net_income", "revenue", "total_assets", MIN_REVENUE_TO_ASSETS),
+    "ebit_margin": ("ebit", "revenue", "total_assets", MIN_REVENUE_TO_ASSETS),
+    "ebitda_margin": ("ebitda", "revenue", "total_assets", MIN_REVENUE_TO_ASSETS),
+    "ev_sales": ("enterprise_value", "revenue", "total_assets", MIN_REVENUE_TO_ASSETS),
+    "p_sales": ("market_cap", "revenue", "total_assets", MIN_REVENUE_TO_ASSETS),
+    "interest_coverage": ("ebit", "interest_expense", "ebit", MIN_INTEREST_TO_EBIT),
+}
+
+
+def unusual_ratios(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, dict[str, Any]]:
+    """Paydası çok küçük oranlar → {"reason", ham pay ve payda (raporlama para birimi)}. ``ratios`` değiştirilmez.
+
+    ``ratios`` doğrudan ``compute_ratios`` çıktısı olmalı (piyasa değeri raporlama para biriminde). Kalemler oranın gerçekten
+    hesaplandığı dönemden okunur (``fiscal_year_row``). Değeri olmayan ya da payı sıfır olan (oran 0) oran işaretlenmez; ölçek kalemi
+    yoksa ya da ≤ 0 ise (negatif özkaynak) küçüklük söylenemez, işaretlenmez."""
+    out: dict[str, dict[str, Any]] = {}
+    mixed = mixed_ratios(snap)
+    for key, (num_key, den_key, scale_key, floor) in UNUSUAL_RULES.items():
+        if not ratios.get(key):
+            continue
+        row = fiscal_year_row(snap, key) if key in mixed else None
+        items = snap if row is None else fiscal_snapshot(snap, row)
+        den, scale = _num(items.get(den_key)), _num(items.get(scale_key))
+        num = _num(items.get(num_key) if num_key in FLOW_KEYS else ratios.get(num_key))
+        if scale_key == "ebit" and scale is not None:
+            scale = abs(scale)
+        if num is None or den is None or scale is None or scale <= 0 or abs(den) >= floor * scale:
+            continue
+        out[key] = {"reason": "payda-cok-kucuk", "numerator_item": num_key, "numerator": num, "denominator_item": den_key, "denominator": den}
+    return out
+
+
 def quarterly_history(quarters: list[Period]) -> list[dict[str, Any]]:
     """Çeyrek bazlı marj ve bilanço oranı serisi (grafikler için).
 

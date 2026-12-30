@@ -63,3 +63,11 @@ test("yıllık esaslı oran son 12 aylık medyana ve sıraya girmez, etiketiyle 
   assert.deepEqual([pe(all[0]).median, pe(all[0]).rank, pe(all[0]).of, pe(all[0]).annual], [6, 1, 3, null]);
   assert.deepEqual([pe(y).value, pe(y).rank, pe(y).pos, pe(y).annual], [1, null, null, "Yıllık · 2025"]);
 });
+
+test("olağan dışı oran medyana ve sıraya girmez, değeri işaretiyle gösterilir", () => {
+  const u = mk("U", { pe: 1, unusual_ratios: ["pe"] });
+  const all = [mk("A", { pe: 4 }), mk("B", { pe: 6 }), mk("C", { pe: 8 }), u];
+  const pe = (s) => sectorPositions(s, all).find((m) => m.def.key === "pe");
+  assert.deepEqual([pe(all[0]).median, pe(all[0]).rank, pe(all[0]).of, pe(all[0]).unusual], [6, 1, 3, false]);
+  assert.deepEqual([pe(u).value, pe(u).rank, pe(u).pos, pe(u).unusual], [1, null, null, true]);
+});

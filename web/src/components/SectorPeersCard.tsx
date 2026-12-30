@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Scale } from "lucide-react";
 import type { UniverseStock } from "@/lib/stocks";
-import { AnnualNote } from "./AnnualNote";
+import { AnnualNote, UnusualLegend } from "./AnnualNote";
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const x = (v: number | null) => (v === null ? "—" : `${nf.format(v)}x`);
@@ -82,6 +82,7 @@ export function SectorPeersCard({
           </tbody>
         </table>
       </div>
+      <UnusualLegend rows={peers} keys={["pe", "ev_ebitda", "roe", "net_margin"]} />
     </div>
   );
 }

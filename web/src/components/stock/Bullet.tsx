@@ -13,7 +13,7 @@ export function MultipleBullet({ row, sector }: { row: MultipleRow; sector: stri
     </div>
   );
   if (v === null) return <div className="mrow">{head}<p className="mt-note">Bu çarpan için şirket verisi yok ({row.formula} hesaplanamadı).</p></div>;
-  if (row.status === "negative") return <div className="mrow">{head}<p className="mt-note">Negatif değer; çubuk çizilmedi.</p></div>;
+  if (row.status === "negative") return <div className="mrow">{head}<p className="mt-note">Negatif değer; çubuk çizilmedi.{row.unusual && ` ${row.unusual}`}</p></div>;
   const xv = row.barFrac * W;
   const xm = row.medFrac !== null ? row.medFrac * W : null;
   return (
@@ -36,7 +36,7 @@ export function MultipleBullet({ row, sector }: { row: MultipleRow; sector: stri
           <span title="hesaplanan: (şirket ÷ medyan − 1) × 100">{row.statement}</span> <Tag>hesaplanan</Tag>
         </p>
       ) : (
-        <p className="mt-note"><span className="key c1k" />şirket {ratio(v)}{row.annual === null && <> · <i>sektör medyanı yok</i></>}</p>
+        <p className="mt-note"><span className="key c1k" />şirket {ratio(v)}{row.unusual !== null ? <><br />{row.unusual}</> : row.annual === null && <> · <i>sektör medyanı yok</i></>}</p>
       )}
     </div>
   );
