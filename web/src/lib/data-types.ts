@@ -12,7 +12,7 @@ export interface TickerItem {
   /** Önceki kapanışa göre değişim; bilinmiyorsa boş metin (0,00 değil) */
   change: string;
   up: boolean;
-  /** Fiyatın işlem günü (TSİ, YYYY-MM-DD); kaynak vermediyse null, TÜRİB satırlarında ve eski dosyada yok */
+  /** Fiyatın işlem günü (TSİ, YYYY-MM-DD); kaynak vermediyse null, TÜRİB endeks satırlarında ve eski dosyada yok */
   price_date?: string | null;
 }
 

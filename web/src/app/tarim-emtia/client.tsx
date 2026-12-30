@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
 import { useLocationSearch } from "@/lib/use-client-value";
-import { bulletinSummaryView, dataDateNote, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "@/lib/turib-summary";
+import { DataDate } from "@/components/DataDate";
+import { bulletinSummaryView, dataDateNote, lagsBehind, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
   updatedAt?: string;
@@ -277,6 +278,16 @@ const StaleNote = ({ asOf }: { asOf?: string }) => (
   </p>
 );
 
+/** Satırın kendi veri günü; diğerlerinden eski satırda yüzdenin o güne ait olduğu da yazılır. */
+function RowDate({ row, lags, builtAt }: Readonly<{ row: { asOf?: string; stale?: boolean; changeStr: string }; lags: boolean; builtAt: number }>) {
+  return (
+    <span className="block text-xs font-normal" style={{ color: "var(--text-muted)" }}>
+      <DataDate asOf={row.asOf} carried={row.stale === true} builtAt={builtAt} />
+      {lags && row.changeStr ? " · değişim o güne ait" : ""}
+    </span>
+  );
+}
+
 const STATUS_LABEL: Record<SectionMeta["status"], string> = { fresh: "güncel", stale: "güncel değil", missing: "veri yok" };
 
 /** Her bölümün kaynağı, veri tarihi ve çekiliş zamanı: eski/eksik veri sessiz kalmaz. */
@@ -339,9 +350,12 @@ const isTabId = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
 
 export function TuribMarketClient({
   dataset,
+  builtAt,
   initialTab,
 }: {
   dataset: TuribMarketDataset;
+  /** Derleme anı: ilk çizimde veri tarihinin eskiliği buna göre hesaplanır (bkz. DataDate) */
+  builtAt: number;
   initialTab?: string;
 }) {
   // Öncelik: kullanıcının tıkladığı sekme > adresteki ?tab= > initialTab
@@ -570,6 +584,7 @@ export function TuribMarketClient({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {(dataset.indices || []).map((idx) => {
               const isUp = (idx.changePct ?? 0) >= 0;
+              const lags = lagsBehind(idx, dataset.indices);
               return (
                 <div
                   key={idx.code}
@@ -587,10 +602,10 @@ export function TuribMarketClient({
                     {idx.changeStr && (
                       <span
                         className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                          isUp ? "text-emerald-400" : "text-red-400"
+                          lags ? "text-zinc-400" : isUp ? "text-emerald-400" : "text-red-400"
                         }`}
                       >
-                        {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                        {lags ? null : isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
                         {idx.changeStr}
                       </span>
                     )}
@@ -601,6 +616,7 @@ export function TuribMarketClient({
                   <p className="text-2xl font-bold font-display" style={{ color: "var(--text-primary)" }}>
                     {idx.valueStr}
                   </p>
+                  <RowDate row={idx} lags={lags} builtAt={builtAt} />
                   <div className="mt-4 pt-3 border-t flex items-center justify-between text-xs" style={{ borderColor: "var(--border)" }}>
                     <span style={{ color: "var(--text-muted)" }}>Hacim: {idx.volumeStr}</span>
                     <span style={{ color: "var(--text-muted)" }}>
@@ -653,10 +669,12 @@ export function TuribMarketClient({
                   {filteredSpot.length > 0 ? (
                     filteredSpot.map((prod) => {
                       const isUp = (prod.changePct ?? 0) >= 0;
+                      const lags = lagsBehind(prod, dataset.spotCommodities);
                       return (
                         <tr key={prod.name} className="hover:bg-zinc-900/50 transition-colors">
                           <td className="py-3.5 px-4 md:px-6 font-semibold" style={{ color: "var(--text-primary)" }}>
                             {prod.name}
+                            <RowDate row={prod} lags={lags} builtAt={builtAt} />
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold" style={{ color: "var(--accent)" }}>
                             {prod.avgPriceStr}
@@ -665,10 +683,10 @@ export function TuribMarketClient({
                             {prod.changeStr ? (
                               <span
                                 className={`inline-flex items-center gap-1 font-semibold ${
-                                  isUp ? "text-emerald-400" : "text-red-400"
+                                  lags ? "text-zinc-400" : isUp ? "text-emerald-400" : "text-red-400"
                                 }`}
                               >
-                                {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                                {lags ? null : isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
                                 {prod.changeStr}
                               </span>
                             ) : (

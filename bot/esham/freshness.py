@@ -119,6 +119,17 @@ def _section_entries(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return [e for e in entries if isinstance(e, dict)]
 
 
+def _oldest_note(entries: list[dict[str, Any]]) -> str:
+    """Girdiler farklı günlerdense en eskisinin adı ve tarihi ("en eski: TRBARP 2026-12-15"); aynı gündeyse ""."""
+    dated = [(d, e) for e in entries if (d := _first_date(e))]
+    if len({d for d, _ in dated}) < 2:
+        return ""
+    oldest = min(d for d, _ in dated)
+    names = [next((str(e[k]) for k in ("code", "name", "commodity", "commodityGroup", "strait") if e.get(k)), "adsız satır")
+             for d, e in dated if d == oldest]
+    return f"en eski: {', '.join(names)} {oldest}"
+
+
 def _age_days(as_of: Any, today: date) -> int | None:
     try:
         return (today - date.fromisoformat(str(as_of)[:10])).days
@@ -377,6 +388,8 @@ def evaluate_sections(now: datetime, data_dir: Path = DATA, reports_dir: Path = 
                         status, detail = "stale", detail + f"; sınır {SECTION_LIMIT_DAYS[key]} gün"
                     elif m.get("stale"):
                         status = "stale"
+                    oldest = _oldest_note(_section_entries(turib, key))
+                    detail += f"; {oldest}" if oldest else ""
             if m.get("undatedCount"):
                 note = _undated_note(m["undatedCount"])
                 detail = note if status == "missing" else f"{detail}; {note}"

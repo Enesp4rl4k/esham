@@ -1,45 +1,80 @@
 {
-  "updated_at": "2026-12-29T03:09:59+03:00",
+  "updated_at": "2026-12-30T00:37:08+03:00",
   "events": [
     {
-      "time": "14:00",
+      "time": "00:30",
+      "country": "ABD",
+      "event": "API Crude Oil Stock Change",
+      "importance": "Orta",
+      "forecast": "-0,45"
+    },
+    {
+      "time": "10:00",
       "country": "Türkiye",
-      "event": "Non-Performing Loans Ratio",
+      "event": "Labour Underutilization Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "17:00",
-      "country": "ABD",
-      "event": "S&P/Case-Shiller 20-City Home Price MoM s.a",
-      "importance": "Orta",
-      "forecast": "0,1"
-    },
-    {
-      "time": "17:00",
-      "country": "ABD",
-      "event": "S&P/Case-Shiller Home Price YoY",
-      "importance": "Orta",
-      "forecast": "2,4"
-    },
-    {
-      "time": "21:00",
-      "country": "ABD",
-      "event": "7-Year Note Auction Allotted at High",
+      "time": "10:00",
+      "country": "Türkiye",
+      "event": "Unemployment Rate",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "21:00",
+      "time": "12:00",
+      "country": "Euro Bölgesi",
+      "event": "M3 Money Supply Annual Growth",
+      "importance": "Orta",
+      "forecast": "3,4"
+    },
+    {
+      "time": "17:45",
       "country": "ABD",
-      "event": "7-Year Note Auction Bid-to-Cover",
+      "event": "Chicago PMI",
+      "importance": "Orta",
+      "forecast": "56"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Ethanol Production",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "21:00",
+      "time": "18:30",
       "country": "ABD",
-      "event": "7-Year Note Auction Total Accepted",
+      "event": "EIA Ethanol Stocks",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Stocks Change",
+      "importance": "Orta",
+      "forecast": "-0,45"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Gasoline Stocks Change",
+      "importance": "Orta",
+      "forecast": "3,085"
+    },
+    {
+      "time": "18:30",
+      "country": "ABD",
+      "event": "EIA Crude Oil Exports Change",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "22:00",
+      "country": "ABD",
+      "event": "Baker Hughes Gas Rig Count",
       "importance": "Orta",
       "forecast": ""
     }
