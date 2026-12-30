@@ -3409,7 +3409,7 @@
     },
     {
       "key": "rapor:zcash-1-000-dolara-yaklasti-ve-kriptodaki-dususe-ragmen-arka-arkaya-yillik-kazanimlara-yoneldi-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "zcash-1-000-dolara-yaklasti-ve-kriptodaki-dususe-ragmen-arka-arkaya-yillik-kazanimlara-yoneldi-2026-12-30",
       "kap_index": "",
@@ -3423,18 +3423,19 @@
       "image_card": "web/public/cards/zcash-1-000-dolara-yaklasti-ve-kriptodaki-dususe-ragmen-arka-arkaya-yillik-kazanimlara-yoneldi-2026-12-30.png",
       "created_at": 1798663062.3982081,
       "created_run": "52835068561-1",
-      "claim_run": "",
+      "claim_run": "52835068561-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798663377.8513055,
+      "deployed_sha": "539ada1cf251c80b5098570f135a337259920cf9",
+      "claimed_at": 1798663377.8550675
     },
     {
       "key": "rapor:vix-endeksi-onceki-kapanisa-gore-10-29-17-15-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "vix-endeksi-onceki-kapanisa-gore-10-29-17-15-2026-12-30",
       "kap_index": "",
@@ -3448,18 +3449,19 @@
       "image_card": "web/public/cards/vix-endeksi-onceki-kapanisa-gore-10-29-17-15-2026-12-30.png",
       "created_at": 1798663063.8364162,
       "created_run": "52835068561-1",
-      "claim_run": "",
+      "claim_run": "52835068561-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798663377.851307,
+      "deployed_sha": "539ada1cf251c80b5098570f135a337259920cf9",
+      "claimed_at": 1798663377.8550675
     },
     {
       "key": "rapor:bddk-bankalarin-degerleme-ve-kredi-islemlerindeki-parasal-sinirlari-yukseltti-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bddk-bankalarin-degerleme-ve-kredi-islemlerindeki-parasal-sinirlari-yukseltti-2026-12-30",
       "kap_index": "",
@@ -3473,18 +3475,19 @@
       "image_card": "web/public/cards/bddk-bankalarin-degerleme-ve-kredi-islemlerindeki-parasal-sinirlari-yukseltti-2026-12-30.png",
       "created_at": 1798663066.9081106,
       "created_run": "52835068561-1",
-      "claim_run": "",
+      "claim_run": "52835068561-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798663377.8513079,
+      "deployed_sha": "539ada1cf251c80b5098570f135a337259920cf9",
+      "claimed_at": 1798663377.8550675
     },
     {
       "key": "rapor:kalshi-kucuk-adama-karsi-mi-duruyor-2026-12-30",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "kalshi-kucuk-adama-karsi-mi-duruyor-2026-12-30",
       "kap_index": "",
@@ -3498,18 +3501,19 @@
       "image_card": "web/public/cards/kalshi-kucuk-adama-karsi-mi-duruyor-2026-12-30.png",
       "created_at": 1798663068.6638062,
       "created_run": "52835068561-1",
-      "claim_run": "",
+      "claim_run": "52835068561-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798663377.8513083,
+      "deployed_sha": "539ada1cf251c80b5098570f135a337259920cf9",
+      "claimed_at": 1798663377.8550675
     },
     {
       "key": "kap:1719743",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "peker-gayrimenkul-yatirim-ortakligi-a-s-digh-maslak-ile-kolaylastirilmis-usulde-birlesme-islemine-iliskin-duyuru-metninin-spk-tarafindan-onaylanmasi-1719743-2026-12-30",
       "kap_index": "1719743",
@@ -3524,14 +3528,15 @@
       "image_card": "web/public/cards/peker-gayrimenkul-yatirim-ortakligi-a-s-digh-maslak-ile-kolaylastirilmis-usulde-birlesme-islemine-iliskin-duyuru-metninin-spk-tarafindan-onaylanmasi-1719743-2026-12-30.png",
       "created_at": 1798663071.2465332,
       "created_run": "52835068561-1",
-      "claim_run": "",
+      "claim_run": "52835068561-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798663377.8513083,
+      "deployed_sha": "539ada1cf251c80b5098570f135a337259920cf9",
+      "claimed_at": 1798663377.8550675
     }
   ]
 }
