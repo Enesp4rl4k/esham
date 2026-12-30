@@ -7,6 +7,7 @@ import { MIN_INDEXABLE, SCANS, comparePairs, sectorGroups, sectorStats, ttmOnly 
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
 import { StockTable } from "@/components/StockTable";
 import { emptyStateText, isStale, staleSummary } from "@/lib/stocks";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { slug: string };
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -84,7 +85,7 @@ export default async function SectorPage({ params }: { params: Promise<Params> }
 
   return (
     <div className="container mx-auto px-6 py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="text-sm text-zinc-400 mb-4">
         <Link href="/hisseler" className="hover:text-white">Hisseler</Link> <span aria-hidden>/</span> {g.name}
       </nav>
