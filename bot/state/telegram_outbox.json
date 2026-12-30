@@ -3463,7 +3463,7 @@
     },
     {
       "key": "rapor:kapanis-bulteni-30-12-2026-bist-xu100-0-33-2026-12-30",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "kapanis-bulteni-30-12-2026-bist-xu100-0-33-2026-12-30",
       "kap_index": "",
@@ -3477,7 +3477,7 @@
       "created_run": "52779236800-1",
       "claim_run": "52779236800-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
