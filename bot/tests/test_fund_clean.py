@@ -89,3 +89,34 @@ def test_fund_without_detail_with_broken_monthly_series_leaves_the_category_medi
     run(tmp_path, FakeTefas())
     assert universe(tmp_path)["category_median_1y"]["Hisse Senedi"] == 5.0
     assert ends[0] < date(2026, 12, 7).isoformat()
+
+
+# ------------------------------------------------------------------ kategori sırası (medyanla aynı küme)
+def rows_by_code(tmp_path):
+    return {r["code"]: r for r in universe(tmp_path)["funds"]}
+
+
+def test_rank_and_denominator_come_from_the_same_clean_set_as_the_median(tmp_path):
+    # 13 fon sıralanır (F000..F011 + kapalı DEAD = 99). F002'nin serisi kırılınca: kendi sırası boş, payda 12,
+    # altındaki fonlar bir basamak yükselir (F001: 12/13 → 11/12, F000: 13/13 → 12/12); üsttekiler aynı kalır.
+    run(tmp_path, FakeTefas())
+    before = rows_by_code(tmp_path)
+    assert [(before[c]["rank"], before[c]["rank_of"]) for c in ("F011", "F003", "F002", "F001", "F000")] == [(2, 13), (10, 13), (11, 13), (12, 13), (13, 13)]
+    run(tmp_path, BrokenDaily(), codes=["F002"])
+    after = rows_by_code(tmp_path)
+    assert [(after[c]["rank"], after[c]["rank_of"]) for c in ("F011", "F003", "F002", "F001", "F000")] == [(2, 12), (10, 12), (None, None), (11, 12), (12, 12)]
+    assert universe(tmp_path)["category_median_1y"]["Hisse Senedi"] == 6.0
+    # Sonraki koşuda yenilenen ayrıntı dosyası da temiz sırayı ve paydayı taşır.
+    run(tmp_path, BrokenDaily(), now=NOW + timedelta(days=1), codes=["F001"])
+    assert json.loads((tmp_path / "funds" / "F001.json").read_text(encoding="utf-8"))["category_rank"] == {"rank": 11, "of": 12, "by": "1y"}
+    assert rows_by_code(tmp_path)["F001"]["rank"] == 11 and rows_by_code(tmp_path)["B00"]["rank"] is None
+
+
+def test_clean_view_ranks_use_fixed_returns_and_skip_blanked_ones():
+    v = next(c for c in VECTORS["clean_and_median"] if "BTJ" in c["name"])
+    medians, ranks = P.clean_view(v["rows"], v["details"].get, v["series"])
+    assert medians == v["want"]["category_median_1y"]
+    # temiz getiriler: LONG 30, BTJ 12,3351 (ayrıntıdan), EQ 10, KLH −20,3414 (ayrıntıdan), W −30
+    assert ranks == {"LONG": (1, 5), "BTJ": (2, 5), "EQ": (3, 5), "KLH": (4, 5), "W": (5, 5)}
+    v = VECTORS["clean_and_median"][0]
+    assert "HPH" not in P.clean_view(v["rows"], v["details"].get, v["series"])[1]
