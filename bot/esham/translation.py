@@ -72,6 +72,15 @@ def is_mostly_english(text: str) -> bool:
 SERVICE_WARN_AFTER = 3
 _consecutive_failures = 0
 
+#: Son ``translate_to_turkish`` çağrısının neden boş döndüğü: "" (başarılı ya da çağrı yok) | "service" (istek
+#: hata verdi) | "same" (servis metni çevirmeden geri verdi) | "english" (çıktı hâlâ İngilizce).
+last_failure = ""
+
+
+def service_down() -> bool:
+    """Çeviri servisi kesintide mi: son istekler üst üste (``SERVICE_WARN_AFTER``) hata verdi."""
+    return _consecutive_failures >= SERVICE_WARN_AFTER
+
 
 def _note_service(ok: bool) -> None:
     global _consecutive_failures
@@ -116,6 +125,8 @@ def translate_to_turkish(text: str, timeout: int = 6, *, force: bool = False) ->
     (yabancı haber kaynağı) metinlerde kullanılır; ön kontrol kaçırdığı İngilizce metni aynen geri veriyordu.
     Türkçe olduğu bilinen metin için KULLANILMAZ (çıktı girdiyle aynı kalır ve boş döner).
     """
+    global last_failure
+    last_failure = ""
     if not text or not text.strip():
         return ""
 
@@ -143,12 +154,15 @@ def translate_to_turkish(text: str, timeout: int = 6, *, force: bool = False) ->
 
         if translated and looks_untranslated(translated, text):
             log.warning("Çeviri servisi metni çevirmeden geri verdi; kullanılmadı: '%s'", text[:60])
+            last_failure = "same"
             return ""
         if translated and not is_mostly_english(translated):
             log.info("İngilizce metin Türkçeye çevrildi: '%s' -> '%s'", text[:50], translated[:50])
             return translated
+        last_failure = "english"
     except Exception as exc:
         log.warning("Çeviri servisi hatası (%s): %s", text[:40], exc)
+        last_failure = "service"
         _note_service(False)
 
     return ""
