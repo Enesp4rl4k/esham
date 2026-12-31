@@ -15,10 +15,14 @@ import requests
 
 from ..config import default_headers, get_logger, settings
 from ..formatting import tr_number as _tr_number
-from ..formatting import tr_pct
+from ..formatting import from_epoch, tr_pct
 from ..http import retry_get, retry_post
 from . import MarketSummary
-from .bars import PeriodChange, daily_bars, period_change, previous_session_close, session_info, session_open
+from .bars import (
+    PeriodChange, bar_trace, daily_bars, period_change, previous_session_close, previous_weekday, session_info,
+    session_open,
+)
+from .own_close import last_published_close
 
 log = get_logger(__name__)
 
@@ -224,8 +228,8 @@ class BistSource:
         # Önceki kapanış sıradaki konumdan (closes[-2]) DEĞİL, tarihten bulunur: son işlem gününden önceki son seans.
         # Bulunamazsa değişim bilinmez (None). Meta alanları yedek olmaz: 'chartPreviousClose' istek aralığının
         # (5 gün) öncesindeki kapanıştır, 'previousClose' bayattır.
-        base = previous_session_close(res)
-        prev = base[1] if base else None
+        index = meta.get("symbol", self.symbol).replace(".IS", "")
+        prev = self._daily_base(res, index)
 
         pct: float | None = None
         if prev and prev > 0:
@@ -240,7 +244,6 @@ class BistSource:
             open_pct = (float(open_val) - float(prev)) / float(prev) * 100
 
         volume = meta.get("regularMarketVolume") or meta.get("regularMarketDayVolume")
-        index = meta.get("symbol", self.symbol).replace(".IS", "")
         return MarketSummary(
             index=index,
             price=_tr_number(float(price)),
@@ -254,6 +257,66 @@ class BistSource:
             open_change_pct=open_pct,
             source="Yahoo Finance",
         )
+
+    #: Yahoo tabanı ile botun yayınladığı kapanış bu orandan (%) fazla ayrışırsa uyarılır ve yayınlanan değer kullanılır.
+    BASE_TOLERANCE_PCT = 0.05
+
+    def _daily_base(self, res: dict, index: str) -> float | None:
+        """Günlük değişimin tabanı (önceki seans kapanışı) + teşhis logu; bilinmiyorsa None.
+
+        Yahoo serisinden tarihle bulunan taban (``previous_session_close``), botun KENDİ yayınladığı son kapanış
+        bülteniyle sağlanır (``own_close``): bülten Yahoo tabanından YENİ bir seansa aitse Yahoo serisinde o seans
+        eksik/boştur ve taban bültenden alınır; aynı seansa aitse ve değerler ayrışıyorsa yine bülten kullanılır.
+        Bülten daha eskiyse ya da yoksa (gerçek tatil, yayınlanmamış gün) Yahoo tabanı geçerlidir.
+        Her çağrı son barları tek satır INFO yazar; taban bilinmiyorsa ya da bir önceki hafta içi günü değilse WARNING.
+        """
+        yahoo = previous_session_close(res)
+        price_day, tail = bar_trace(res)
+        own: tuple | None = None
+        if price_day is not None:
+            try:
+                own = last_published_close(index, price_day)
+            except Exception as exc:  # noqa: BLE001 — ikinci kaynak okunamadı diye fiyat akışı durmasın
+                log.warning("Yayınlanmış kapanış okunamadı (%s): %s", index, exc)
+        base, origin, warnings = yahoo, "Yahoo", []
+        if own is not None and (yahoo is None or own[0] > yahoo[0]):
+            base, origin = own, "yayınlanan kapanış bülteni"
+            warnings.append(
+                f"Yahoo serisinde {own[0]:%d.%m.%Y} seansının kapanışı yok ya da boş "
+                f"(Yahoo tabanı: {self._base_text(yahoo)}); taban yayınlanan kapanış bülteninden alındı"
+            )
+        elif own is not None and yahoo is not None and own[0] == yahoo[0]:
+            diff = abs(own[1] - yahoo[1]) / yahoo[1] * 100
+            if diff > self.BASE_TOLERANCE_PCT:
+                base, origin = own, "yayınlanan kapanış bülteni"
+                warnings.append(
+                    f"{own[0]:%d.%m.%Y} kapanışı iki kaynakta ayrışıyor (%{diff:.2f}): Yahoo {yahoo[1]:.2f}, "
+                    f"yayınlanan bülten {own[1]:.2f}; yayınlanan değer kullanıldı"
+                )
+        if base is None:
+            warnings.append("önceki seans kapanışı bilinmiyor; günlük değişim hesaplanmadı")
+        elif price_day is not None and base[0] != previous_weekday(price_day):
+            warnings.append(
+                f"taban günü {base[0]:%d.%m.%Y}, bir önceki hafta içi günü ({previous_weekday(price_day):%d.%m.%Y}) "
+                "değil: tatil ya da seride eksik seans"
+            )
+        bars = ", ".join(f"{d:%d.%m}={'null' if c is None else f'{c:.2f}'}" for d, c in tail) or "yok"
+        last_trade = from_epoch((res.get("meta") or {}).get("regularMarketTime"))
+        log.info(
+            "BIST taban teşhisi %s: son işlem %s | barlar (TSİ): %s | Yahoo tabanı %s | yayınlanan kapanış %s | "
+            "kullanılan: %s (%s)",
+            index, f"{last_trade:%d.%m.%Y %H:%M}" if last_trade else "yok", bars, self._base_text(yahoo),
+            self._base_text(own), self._base_text(base), origin if base is not None else "yok",
+        )
+        for text in warnings:
+            log.warning("BIST tabanı %s: %s. Barlar: %s", index, text, bars)
+            if self.symbol == "XU100.IS":  # Actions ek açıklaması yalnız yayınlanan endeks için (hisse taramaları gürültü olmasın)
+                print(f"::warning title=BIST değişim tabanı ({index})::{text}. Barlar: {bars}")
+        return base[1] if base is not None else None
+
+    @staticmethod
+    def _base_text(base: tuple | None) -> str:
+        return f"{base[0]:%d.%m.%Y}={base[1]:.2f}" if base else "yok"
 
     def fetch_closes(self, range_str: str = "1d", interval: str = "15m") -> list[float] | None:
         """Ham kapanış fiyat serisini döner (kart sparkline'ı gibi hafif kullanımlar için).

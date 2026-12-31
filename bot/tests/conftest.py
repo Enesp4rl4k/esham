@@ -44,6 +44,14 @@ def _isolated_turib_json(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_published_close(monkeypatch):
+    """BIST tabanının ikinci kaynağı (deponun gerçek kapanış bültenleri) testlere sızmaz; isteyen test kendisi verir."""
+    from esham.sources import bist
+
+    monkeypatch.setattr(bist, "last_published_close", lambda index, before: None)
+
+
+@pytest.fixture(autouse=True)
 def _no_external_network(request, monkeypatch):
     if request.node.get_closest_marker("network"):
         yield

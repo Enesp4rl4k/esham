@@ -85,6 +85,23 @@ def _price_day_rows(result: dict) -> tuple[date, list[tuple[date, object, object
     return price_day, rows
 
 
+def bar_trace(result: dict, n: int = 5) -> tuple[date | None, list[tuple[date, float | None]]]:
+    """Teşhis için: (son işlemin günü, son ``n`` barın [(gün, kapanış ya da None)]). Hesap yapmaz."""
+    parsed = _price_day_rows(result)
+    if parsed is None:
+        return None, []
+    price_day, rows = parsed
+    return price_day, [(d, float(c) if is_number(c) else None) for d, c, _o in rows[-n:]]  # type: ignore[arg-type]
+
+
+def previous_weekday(day: date) -> date:
+    """Bir önceki hafta içi günü (resmî tatil bilinmez; yalnız hafta sonu atlanır)."""
+    d = day - timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
 def previous_session_close(result: dict) -> tuple[date, float] | None:
     """Son işlemin gününden ÖNCEKİ son seansın (tarihi, kapanışı); bilinmiyorsa None.
 
