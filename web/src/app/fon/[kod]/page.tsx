@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
-import { BYF_NOTICE, PERIODS, TEFAS_CLOSED_NOTICE, categoryGroups, detailRows, isTefasClosed, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, lastPriceBreak, riskLabel, topBy } from "@/lib/funds";
+import { BYF_NOTICE, PERIODS, TEFAS_CLOSED_NOTICE, categoryGroups, detailRows, isTefasClosed, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, lastPriceBreak, riskLabel, topBy, PRICE_BREAK_NOTE } from "@/lib/funds";
 import { getFundCodes, loadFund, loadFundSeriesDoc, loadFundUniverse } from "@/lib/funds-data";
 import { longDate, seriesFor } from "@/lib/fund-series";
 import { FundAumSection, FundFlowSection, FundInvestorsSection } from "@/components/fund/FundSeriesSections";
@@ -68,6 +68,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
   const catSlug = u ? categoryGroups(u.funds).find((c) => c.name === f.category)?.slug : undefined;
   const listRow = u?.funds.find((x) => x.code === f.code);
   const paragraphs = describeFund(f);
+  const priceBreak = lastPriceBreak(f.prices);
   // Aylık seri dosyası yalnızca build zamanında okunur (sunucu bileşeni); istemciye yalnız bu fonun dilimi ve çizilen SVG gider.
   const series = seriesFor(loadFundSeriesDoc(), code);
   const infoRows: [string, string][] = [
@@ -166,7 +167,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
       </section>
 
       <section aria-label="Fiyat grafiği" className="mb-8">
-        <PriceChart ticker={code} series={f.prices} ranges={FUND_RANGES} digits={6} caption={FUND_CAPTION} breakDate={lastPriceBreak(f.prices)} />
+        <PriceChart ticker={code} series={f.prices} ranges={FUND_RANGES} digits={6} caption={FUND_CAPTION} breakDate={priceBreak} />
       </section>
 
       <section aria-labelledby="getiriler" className="mb-8">
@@ -208,6 +209,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
             </tbody>
           </table>
         </div>
+        {priceBreak !== null && <p className="mt-2 text-xs text-zinc-400" data-price-break-note>{PRICE_BREAK_NOTE}</p>}
       </section>
 
       <section aria-labelledby="risk" className="mb-8">

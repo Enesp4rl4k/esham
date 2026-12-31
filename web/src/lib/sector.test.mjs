@@ -85,6 +85,11 @@ test("medyan tek kuraldan: izleme pazarındaki ve bayat satır medyana, sıraya 
   assert.deepEqual([sectorMedian(all, "pe", NOW).median, sectorMedian(all, "pe", NOW).n], [10.72, 5]);
   assert.deepEqual([sectorSummary(all, NOW).median.pe, sectorSummary(all, NOW).n.pe], [10.72, 5]);
   assert.equal(medianEligible(all[5], NOW), false);
+  // medyana girmeyen hisse sıralanmaz ("5 hissede 4." çıkmaz); değeri ve sektör medyanı yine gösterilir
+  assert.deepEqual([pe.rank, pe.value], [null, 29.19]);
+  const w = sectorPositions(all[5], all, NOW).find((m) => m.def.key === "pe");
+  assert.deepEqual([w.rank, w.median, w.of], [null, 10.72, 5]);
+  assert.equal(sectorPositions(all[2], all, NOW).find((m) => m.def.key === "pe").rank, 3);
 });
 
 test("medyan bot gibi 2 ondalığa yuvarlanır; 3'ten az değerde anahtar hiç yok", () => {

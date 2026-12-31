@@ -41,9 +41,10 @@ export function isMarketHoliday(now: Date): boolean {
 export function phaseLabel(now: Date): string {
   if (isMarketHoliday(now)) return MARKET_CLOSED_LABEL;
   const timeVal = trTimeValue(now);
-  if (FIXED_HALF_DAYS.includes(trDateKey(now).slice(5)) && timeVal >= HALF_DAY_CLOSE) return MARKET_CLOSED_LABEL;
+  const halfDay = FIXED_HALF_DAYS.includes(trDateKey(now).slice(5));
+  if (halfDay && timeVal >= HALF_DAY_CLOSE) return MARKET_CLOSED_LABEL;
   if (timeVal >= 8.5 && timeVal < 9.92) return "Seans Öncesi & Açılış Müzayedesi (08:30 - 09:55)";
-  if (timeVal >= 9.92 && timeVal < 18.0) return "Sürekli Müzayede Seansı Aktif (10:00 - 18:00)";
+  if (timeVal >= 9.92 && timeVal < 18.0) return halfDay ? "Sürekli Müzayede Seansı Aktif (10:00 - 12:40)" : "Sürekli Müzayede Seansı Aktif (10:00 - 18:00)";
   if (timeVal >= 18.0 && timeVal < 18.15) return "Kapanış Müzayedesi Seansı (18:00 - 18:10)";
   if (timeVal >= 19.0 && timeVal < 23.0) return "VİOP Akşam Seansı (19:00 - 23:00)";
   return MARKET_CLOSED_LABEL;

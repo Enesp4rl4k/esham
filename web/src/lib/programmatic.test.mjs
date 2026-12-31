@@ -130,3 +130,11 @@ test("tarayıcı ön ayarları taramalardan türetilir: her tarama kimliği (?f=
   assert.equal(new Set(SCANS.map((s) => s.id)).size, SCANS.length);
   assert.ok(SCANS.some((s) => s.id === "marj"));
 });
+
+test("tarayıcı metinleri ölçütle uyumlu: boş durum üç dışlamayı da söyler, altıncı ön ayar diğerlerinin kalıbında", () => {
+  const src = readFileSync(new URL("../components/StockScreener.tsx", import.meta.url), "utf8");
+  assert.match(src, /Filtrelere uyan hisse yok \(veri tutarsızlığı bayrağı taşıyan, izleme pazarındaki ve bayat satırlar filtre sonuçlarına girmez\)\./);
+  assert.match(src, /marj: "Net marj %20'nin üzerinde"/);
+  const peers = readFileSync(new URL("../components/SectorPeersCard.tsx", import.meta.url), "utf8");
+  assert.match(peers, /\{hasMedian && \(/); // medyanı olmayan sektörde hepsi "—" olan satır çizilmez
+});

@@ -141,7 +141,7 @@ export function SectorCards({ u }: { u: Universe }) {
           ))}
         </div>
         <p className="text-xs mt-3" style={{ color: "var(--text-muted)" }}>
-          Sektör değerleri medyandır; en az 3 hisseli sektörlerde gösterilir. {statusSource("stocks")}. Hisse verileri alındı: {dayRange(u.stocks.filter((s) => !isStale(s)).map((s) => s.updated_at))}.
+          Sektör değerleri medyandır; en az 3 değerli sektörlerde gösterilir. {statusSource("stocks")}. Hisse verileri alındı: {dayRange(u.stocks.filter((s) => !isStale(s)).map((s) => s.updated_at))}.
         </p>
       </div>
     </section>

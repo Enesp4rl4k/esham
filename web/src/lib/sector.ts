@@ -3,7 +3,7 @@
  * Şüpheli (uç değer / Yahoo çapraz kontrolü), izleme pazarındaki ve bayat hisseler istatistikten (medyan, sıra, aralık) hariç tutulur.
  */
 import type { UniverseStock } from "./stocks";
-import { MIN_MEDIAN_N, median, round2, sectorValues } from "./programmatic.ts";
+import { MIN_MEDIAN_N, median, medianEligible, round2, sectorValues } from "./programmatic.ts";
 
 export { median };
 
@@ -75,7 +75,8 @@ export function sectorPositions(stock: UniverseStock, all: UniverseStock[], now:
     const norm = (v: number | null) =>
       v === null || lo === null || hi === null || hi === lo ? null : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
     let rank: number | null = null;
-    if (value !== null && enough && !annual && !unusual) {
+    // medyana girmeyen (şüpheli / izleme pazarı / bayat) hisse sıralanmaz: kümede olmadığı için "6 hissede 7." çıkardı
+    if (value !== null && enough && !annual && !unusual && medianEligible(stock, now)) {
       const better = vals.filter((v) => (def.better === "low" ? v < value : v > value)).length;
       rank = 1 + better;
     }

@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 import type { FundDetail, FundUniverse } from "./funds";
-import { blankBrokenDetail, blankBrokenRows, lastImpliedPriceBreak, lastPriceBreak } from "./funds.ts";
+import { blankBrokenDetail, cleanFundRows, lastImpliedPriceBreak, lastPriceBreak, rowDetailFix, type FundRowCleanup } from "./funds.ts";
 import type { FundSeriesDoc } from "./fund-series";
 
 const DATA = () => path.join(process.cwd(), "public", "data");
@@ -25,15 +25,17 @@ function readFund(code: string): FundDetail | null {
   }
 }
 
-let breakCache: Record<string, string> | undefined;
+let cleanupCache: FundRowCleanup | undefined;
 
 /**
- * Fiyat serisi kırık fonlar: kod → son kırılma günü (bkz. lib/funds "Kırık fiyat serisi"). Ayrıntı dosyası olan fonda günlük
- * fiyat serisine, olmayanda aylık seriden türeyen birim fiyata (büyüklük ÷ pay) bakılır. Süreç başına bir kez okunur.
+ * Fon listesi temizliğinin girdisi (bkz. lib/funds). Süreç başına bir kez okunur.
+ * `breaks`: fiyat serisi kırık fonlar, kod → son kırılma günü. Ayrıntı dosyası olan fonda günlük fiyat serisine, olmayanda
+ * aylık seriden türeyen birim fiyata (büyüklük ÷ pay) bakılır.
+ * `fixes`: ayrıntı dosyası olan fonda liste satırı ayrıntıdan büyük ayrışıyorsa satıra yazılacak getiriler.
  */
-export function fundPriceBreaks(): Record<string, string> {
-  if (breakCache) return breakCache;
-  const out: Record<string, string> = {};
+export function fundRowCleanup(): FundRowCleanup {
+  if (cleanupCache) return cleanupCache;
+  const out: FundRowCleanup = { breaks: {}, fixes: {} };
   const series = loadFundSeriesDoc();
   for (const f of readUniverse()?.funds ?? []) {
     const detail = f.detail === true ? readFund(f.code) : null;
@@ -41,17 +43,22 @@ export function fundPriceBreaks(): Record<string, string> {
     let at: string | null = null;
     if (detail) at = lastPriceBreak(detail.prices);
     else if (s && Array.isArray(series?.dates)) at = lastImpliedPriceBreak(series.dates, s.aum, s.shares);
-    if (at) out[f.code] = at;
+    if (at) out.breaks[f.code] = at;
+    const fix = detail ? rowDetailFix(f, detail) : null;
+    if (fix) out.fixes[f.code] = fix;
   }
-  breakCache = out;
+  cleanupCache = out;
   return out;
 }
 
-/** Fon evreni; fiyat serisi kırık fonların etkilenen getiri ve risk alanları boşaltılmış olarak döner. */
+/** Fiyat serisi kırık fonlar: kod → son kırılma günü. */
+export const fundPriceBreaks = (): Record<string, string> => fundRowCleanup().breaks;
+
+/** Fon evreni; ayrıntıdan ayrışan satırlar ayrıntıya uydurulmuş, kırık serili fonların etkilenen alanları boşaltılmış olarak döner. */
 export function loadFundUniverse(): FundUniverse | null {
   if (uniCache !== undefined) return uniCache;
   const raw = readUniverse();
-  uniCache = raw ? { ...raw, funds: blankBrokenRows(raw.funds, fundPriceBreaks()) } : null;
+  uniCache = raw ? { ...raw, funds: cleanFundRows(raw.funds, fundRowCleanup()) } : null;
   return uniCache;
 }
 

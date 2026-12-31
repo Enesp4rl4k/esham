@@ -220,14 +220,50 @@ test("kırık serili fon sayfası: getiri cümlesi kurulmaz, sayılar boşalır,
 test("fon okuyucuları kırık seriyi kaynakta temizler; istemci tam listeye aynı kuralı uygular", () => {
   const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
   const data = read("./funds-data.ts");
-  assert.match(data, /uniCache = raw \? \{ \.\.\.raw, funds: blankBrokenRows\(raw\.funds, fundPriceBreaks\(\)\) \}/);
+  assert.match(data, /uniCache = raw \? \{ \.\.\.raw, funds: cleanFundRows\(raw\.funds, fundRowCleanup\(\)\) \}/);
   assert.match(data, /blankBrokenDetail\(raw, lastPriceBreak\(raw\.prices\)\)/);
-  assert.match(read("../components/FundScreenerClient.tsx"), /setAll\(blankBrokenRows\(d\.funds, breaks\)\)/);
-  assert.match(read("../app/fonlar/page.tsx"), /breaks=\{fundPriceBreaks\(\)\}/);
+  assert.match(read("../components/FundScreenerClient.tsx"), /setAll\(cleanFundRows\(d\.funds, cleanup\)\)/);
+  assert.match(read("../app/fonlar/page.tsx"), /cleanup=\{fundRowCleanup\(\)\}/);
 });
 
 test("fon fiyat grafiği: kırık adımı içeren aralıkta dönem değişimi yazılmaz", () => {
   const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
   assert.match(read("../components/PriceChart.tsx"), /const broken = breakDate !== null && pts\[0\]\[0\] < breakDate;/);
-  assert.match(read("../app/fon/[kod]/page.tsx"), /breakDate=\{lastPriceBreak\(f\.prices\)\}/);
+  assert.match(read("../app/fon/[kod]/page.tsx"), /breakDate=\{priceBreak\}/);
+});
+
+import { PRICE_BREAK_NOTE, ROW_DETAIL_MAX_GAP, cleanFundRows, rowDetailFix } from "./funds.ts";
+
+test("liste satırı ayrıntıdan büyük ayrışıyorsa ayrıntıdaki getiriler yazılır (BTJ)", () => {
+  // BTJ: toplu çağrı satırı −%89, fonun kendi günlük serisi +%12; günlük seride kırılma yok
+  const btj = row({ code: "BTJ", category: "Serbest", detail: true, as_of: "2026-12-28", r1m: -90.2388, r3m: -91.4534, r6m: -90.8199, ytd: -89.3696, r1y: -89.3187, real_1y: -91.7885, vol: 20.17, mdd: -19.39, rank: 347, rank_of: 376 });
+  const d = { returns: { "1m": 2.3334, "3m": -10.2226, "6m": -3.6909, ytd: 11.4457, "1y": 12.3351, "3y": null, "5y": null }, real_1y: -13.6394, category_rank: { rank: 231, of: 376, by: "1y" } };
+  assert.equal(ROW_DETAIL_MAX_GAP, 25);
+  const fix = rowDetailFix(btj, d);
+  assert.deepEqual(fix, { real_1y: -13.6394, rank: 231, rank_of: 376, r1m: 2.3334, r3m: -10.2226, r6m: -3.6909, ytd: 11.4457, r1y: 12.3351, r3y: null, r5y: null });
+  const [b] = cleanFundRows([btj], { breaks: {}, fixes: { BTJ: fix } });
+  assert.deepEqual([b.r1m, b.r1y, b.real_1y, b.rank, b.vol, b.mdd], [2.3334, 12.3351, -13.6394, 231, 20.17, -19.39]);
+  // kategori sayfasındaki "en düşük getiri" seçimi artık BTJ değil
+  const cat = cleanFundRows([btj, row({ code: "A", r1y: 40 }), row({ code: "C", r1y: -30 })], { breaks: {}, fixes: { BTJ: fix } });
+  assert.equal(sortBy(cat.filter((f) => f.r1y !== null && !isTefasClosed(f)), "r1y", 1)[0].code, "C");
+});
+
+test("ayrıntıya uydurma: eşik altı fark ve uzun dönem farkı satırı değiştirmez; kırık seri boşaltması sonra uygulanır", () => {
+  const d = (returns) => ({ returns: { "1m": null, "3m": null, "6m": null, ytd: null, "1y": null, "3y": null, "5y": null, ...returns }, real_1y: null, category_rank: null });
+  assert.equal(rowDetailFix(row({ r1y: -1.1186, r1m: -15.7634 }), d({ "1y": 20.086, "1m": -0.2134 })), null); // 21,2 puan: eşiğin altında
+  assert.equal(rowDetailFix(row({ r1y: 10 }), d({ "1y": 35 })), null); // tam 25: aşmıyor
+  assert.notEqual(rowDetailFix(row({ r1y: 10 }), d({ "1y": 35.01 })), null);
+  assert.equal(rowDetailFix(row({ r1y: 30, r5y: 2230.6 }), d({ "1y": 30, "5y": 2054.1 })), null); // 5 yıllıkta mutlak fark ölçüt değil
+  assert.equal(rowDetailFix(row({ r1y: null }), d({ "1y": 50 })), null); // karşılaştırılacak değer yok
+  const fix = rowDetailFix(row({ r1m: -37.3592, r1y: -51.7476 }), d({ "1m": 2.6362, "1y": -20.3414 })); // KLH: 1 ayda 40, 1 yılda 31 puan
+  assert.deepEqual([fix.r1m, fix.r1y], [2.6362, -20.3414]);
+  // uydurulan satırda günlük seri kırıksa boşaltma yine geçerli
+  const [x] = cleanFundRows([row({ code: "X", as_of: "2026-12-28", r1y: -99 })], { breaks: { X: "2026-12-02" }, fixes: { X: { r1y: -98, r5y: 5 } } });
+  assert.deepEqual([x.r1y, x.r5y], [null, null]);
+});
+
+test("kırık serili fon sayfasında tek açıklama cümlesi, yalnız kırılma varken", () => {
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
+  assert.equal(PRICE_BREAK_NOTE, "Fiyat serisinde açıklanamayan bir sıçrama olduğu için bu sıçramayı içeren dönemlerin getirileri gösterilmiyor.");
+  assert.match(read("../app/fon/[kod]/page.tsx"), /\{priceBreak !== null && <p [^>]*data-price-break-note>\{PRICE_BREAK_NOTE\}<\/p>\}/);
 });

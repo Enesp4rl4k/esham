@@ -24,6 +24,9 @@ export function SectorPeersCard({
     .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
     .slice(0, 12);
   if (peers.length < 3 || !peers.some((s) => s.ticker === ticker)) return null;
+  // Gösterilen dört orandan hiçbirinin medyanı yoksa (boş nesne) hepsi "—" olan satır çizilmez
+  const med: Record<string, number> = median ?? {};
+  const hasMedian = ["pe", "pb", "roe", "net_margin"].some((k) => typeof med[k] === "number");
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6 shadow-xl">
@@ -69,14 +72,14 @@ export function SectorPeersCard({
                 </tr>
               );
             })}
-            {median && (
+            {hasMedian && (
               <tr className="text-zinc-400">
                 <td className="py-2.5 font-sans">Sektör medyanı</td>
-                <td className="py-2.5 text-right">{x(median.pe ?? null)}</td>
-                <td className="py-2.5 text-right">{x(median.pb ?? null)}</td>
+                <td className="py-2.5 text-right">{x(med.pe ?? null)}</td>
+                <td className="py-2.5 text-right">{x(med.pb ?? null)}</td>
                 <td className="py-2.5 text-right">—</td>
-                <td className="py-2.5 text-right">{p(median.roe ?? null)}</td>
-                <td className="py-2.5 text-right">{p(median.net_margin ?? null)}</td>
+                <td className="py-2.5 text-right">{p(med.roe ?? null)}</td>
+                <td className="py-2.5 text-right">{p(med.net_margin ?? null)}</td>
               </tr>
             )}
           </tbody>
