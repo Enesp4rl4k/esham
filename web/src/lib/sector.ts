@@ -1,8 +1,11 @@
 /**
  * Sektör içi konum hesapları — saf fonksiyonlar (universe.json satırları üzerinde).
- * Şüpheli (uç değer / Yahoo çapraz kontrolü) hisseler istatistikten (medyan, sıra, aralık) hariç tutulur.
+ * Şüpheli (uç değer / Yahoo çapraz kontrolü), izleme pazarındaki ve bayat hisseler istatistikten (medyan, sıra, aralık) hariç tutulur.
  */
 import type { UniverseStock } from "./stocks";
+import { MIN_MEDIAN_N, median, round2, sectorValues } from "./programmatic.ts";
+
+export { median };
 
 export type MetricKey = "pe" | "pb" | "ev_ebitda" | "roe" | "net_margin" | "dividend_yield" | "net_debt_ebitda";
 
@@ -51,28 +54,22 @@ function percentile(sorted: number[], p: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
 }
 
-export function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
-/** Bir hissenin sektöründeki konumu. Sektörde ≥ 3 geçerli değer yoksa medyan/sıra null. */
-export function sectorPositions(stock: UniverseStock, all: UniverseStock[]): MetricPosition[] {
-  const peers = all.filter((s) => s.sector === stock.sector && !s.suspect);
+/**
+ * Bir hissenin sektöründeki konumu. Sektörde ≥ 3 geçerli değer yoksa medyan/sıra null.
+ * Medyan, sıra ve aralık aynı değer kümesinden çıkar: `sectorValues` (sitedeki tek sektör medyanı kuralı).
+ */
+export function sectorPositions(stock: UniverseStock, all: UniverseStock[], now: number = Date.now()): MetricPosition[] {
+  const peers = all.filter((s) => s.sector === stock.sector);
   return METRICS.filter((d) => !(d.nonFinancialOnly && stock.financial)).map((def) => {
     const annual = stock.annual_ratios?.[def.key]; // yıllık esaslı değer son 12 aylık medyan ve sıraya girmez
     const unusual = stock.unusual_ratios?.includes(def.key) ?? false;
     const raw = stock[def.key] as number | null;
     const value = raw !== null && def.valid(raw) ? raw : null;
-    const vals = peers
-      .filter((p) => !p.annual_ratios?.[def.key] && !p.unusual_ratios?.includes(def.key))
-      .map((p) => p[def.key] as number | null)
-      .filter((v): v is number => v !== null && def.valid(v));
-    const enough = vals.length >= 3;
+    const vals = sectorValues(peers, def.key, now);
+    const enough = vals.length >= MIN_MEDIAN_N;
     const sorted = [...vals].sort((a, b) => a - b);
-    const med = enough ? median(vals) : null;
+    const m = enough ? median(vals) : null;
+    const med = m === null ? null : round2(m); // bot ve diğer kartlarla aynı yuvarlama
     const lo = enough ? percentile(sorted, 0.1) : null;
     const hi = enough ? percentile(sorted, 0.9) : null;
     const norm = (v: number | null) =>

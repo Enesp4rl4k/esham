@@ -466,6 +466,8 @@ export interface MultipleRow {
   hasMedian: boolean;
   /** "sektör medyanının %43,0 altında" gibi; medyan yoksa null */
   statement: string | null;
+  /** n'e şirketin kendisi de dahil mi (şüpheli / izleme pazarı / bayat satır medyana girmez); bilinmiyorsa true */
+  selfIn: boolean;
   /** Medyanın dayandığı, o sektördeki geçerli değerli şirket sayısı (şirket dahil); bilinmiyorsa null */
   n: Num;
   /** 0..1 aralığı: şirket ve medyan çubuğunun ortak ölçeğe göre konumu */
@@ -477,8 +479,11 @@ export interface MultipleRow {
   unusual: string | null;
 }
 export const MIN_SECTOR_N = 5;
-/** sectorRows: evrendeki aynı sektör satırları (çarpan anahtarlarıyla); verilirse n sayılır ve n < 5 ise karşılaştırma cümlesi kurulmaz. */
-export function multiples(d: StockData, sectorMedian: Record<string, number> | null | undefined, sectorRows?: Record<string, unknown>[] | null): MultipleRow[] {
+/**
+ * sectorMedian ve sectorN aynı hesaptan gelir (lib/programmatic `sectorSummary`): n, medyanın dayandığı şirket sayısıdır.
+ * sectorN verilirse n < 5 iken karşılaştırma cümlesi kurulmaz. selfIn: şirketin kendisi o medyana giriyor mu.
+ */
+export function multiples(d: StockData, sectorMedian: Record<string, number> | null | undefined, sectorN?: Record<string, number> | null, selfIn = true): MultipleRow[] {
   const defs: [string, string, string][] = [["pe", "F/K", "fiyat ÷ net kâr"], ["pb", "PD/DD", "piyasa değeri ÷ özkaynak"]];
   if (!d.financial) {
     defs.push(["ev_ebitda", "FD/FAVÖK", "firma değeri ÷ FAVÖK"], ["ev_sales", "FD/Satış", "firma değeri ÷ satışlar"], ["p_sales", "F/Satış", "piyasa değeri ÷ satışlar"]);
@@ -487,11 +492,11 @@ export function multiples(d: StockData, sectorMedian: Record<string, number> | n
   return defs.map(([key, name, formula]) => {
     const value = n(d.ratios[key]);
     const m = n(med[key]);
-    const count = sectorRows ? sectorRows.filter((r) => n(r[key]) !== null && !rec(r.annual_ratios)[key] && !(Array.isArray(r.unusual_ratios) && r.unusual_ratios.includes(key))).length : null;
+    const count = sectorN ? n(sectorN[key]) ?? 0 : null;
     const tag = key === "pb" ? null : ratioTag(d, key);
     const annual = value !== null && tag !== null && tag !== "TTM" ? tag : null;
     const unusual = value !== null ? unusualText(d, key) : null;
-    const base = { annual, unusual, key, name, formula, value, median: m, n: count, hasMedian: false, statement: null as string | null, barFrac: 0, medFrac: null as number | null };
+    const base = { annual, unusual, key, name, formula, value, median: m, n: count, selfIn, hasMedian: false, statement: null as string | null, barFrac: 0, medFrac: null as number | null };
     if (value === null) return { ...base, status: "nodata" as const };
     if (value <= 0) return { ...base, status: "negative" as const };
     const hasMedian = m !== null && m > 0 && annual === null && unusual === null;

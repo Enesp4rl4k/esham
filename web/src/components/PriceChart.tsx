@@ -27,10 +27,12 @@ interface PriceChartProps {
   readonly ranges?: ChartRange[];
   readonly digits?: number;
   readonly caption?: string;
+  /** Serideki son kırılma günü (lib/funds `lastPriceBreak`): görünen aralık bu adımı içeriyorsa dönem değişimi "—" yazılır. */
+  readonly breakDate?: string | null;
 }
 
 /** Gerçek fiyat serisi (hisse: `esham stocks` haftalık; fon: `esham funds` günlük). Sentetik veri yok. */
-export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digits = 2, caption = STOCK_CAPTION }: PriceChartProps) {
+export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digits = 2, caption = STOCK_CAPTION, breakDate = null }: PriceChartProps) {
   const nf = nfFor(digits);
   const [fetched, setFetched] = useState<Point[] | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing">(given ? "ok" : "loading");
@@ -82,6 +84,7 @@ export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digit
   const first = pts[0][1], last = pts[pts.length - 1][1];
   const change = (last / first - 1) * 100;
   const up = change >= 0;
+  const broken = breakDate !== null && pts[0][0] < breakDate; // kırık adımı içeren aralığın değişimi getiri değildir
   const color = up ? "#22c55e" : "#ef4444";
   const act = hover !== null ? pts[hover] : pts[pts.length - 1];
   const ticks = [hi, (hi + lo) / 2, lo];
@@ -100,9 +103,13 @@ export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digit
           <p className="font-mono text-2xl font-bold text-white tabular-nums">{nf.format(act[1])} ₺</p>
           <p className="text-xs text-zinc-400 mt-0.5">
             {fmtDate(act[0])}{given ? "" : " haftası"} ·{" "}
-            <span style={{ color }} className="font-mono font-semibold">
-              {up ? "▲" : "▼"} %{nf.format(Math.abs(change))}
-            </span>{" "}
+            {broken ? (
+              <span className="font-mono font-semibold">—</span>
+            ) : (
+              <span style={{ color }} className="font-mono font-semibold">
+                {up ? "▲" : "▼"} %{nf.format(Math.abs(change))}
+              </span>
+            )}{" "}
             <span>({(ranges.find((r) => r.id === range) ?? ranges[0]).label} değişim)</span>
           </p>
         </div>

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { sectorSummary } from "./programmatic.ts";
 import {
   splitSegments, isBank, financeNoun, SHARES_NOTE, num, pct, spct, ratio, money, dmy, normalizeStock, normalizePrices, quarterlySection, annualSection, multiples, yields, margins, capitalReturns,
   debt, cashQuality, workingCapital, dividends, flowTag, ratioTag, periodText, annualText, latestBuybackPrograms, checklist, HOLDING_CASH_NOTE, historicalBand, fiscalYearAsOf, addDays, sparkline, hasValues,
@@ -550,17 +551,19 @@ test("'banka' yalnız Bankacılık sektöründe; sigorta/aracı kurum 'finansal 
 
 test("sektör medyanı: n sayılır (şirket dahil); n < 5 iken karşılaştırma cümlesi kurulmaz", () => {
   const d = stock("OYAKC");
-  const rows = (k) => Array.from({ length: k }, () => ({ pe: 10, pb: 1, ev_ebitda: 5 }));
+  const rows = (k) => ({ pe: k, pb: k, ev_ebitda: k }); // n: medyanla aynı hesaptan gelir (lib/programmatic sectorSummary)
   const small = multiples(d, med(d), rows(3)).find((r) => r.name === "F/K");
   assert.equal(small.n, 3);
   assert.equal(small.statement, "sektörde karşılaştırma için yeterli şirket yok (n = 3)");
   const ok = multiples(d, med(d), rows(5)).find((r) => r.name === "F/K");
   assert.equal(ok.n, 5);
   assert.match(ok.statement, /sektör medyanının %43,0 altında/);
-  assert.equal(multiples(d, med(d), [{ pe: null }, { pe: 3 }]).find((r) => r.name === "F/K").n, 1); // yalnız geçerli değerliler
+  assert.equal(multiples(d, med(d), { pb: 4 }).find((r) => r.name === "F/K").n, 0); // sayısı gelmeyen oran: 0
+  assert.equal(multiples(d, med(d)).find((r) => r.name === "F/K").n, null); // sayım verilmediyse n yazılmaz
+  assert.deepEqual([ok.selfIn, multiples(d, med(d), rows(5), false).find((r) => r.name === "F/K").selfIn], [true, false]);
   // THYAO: küçük sektör
   const t = stock("THYAO");
-  const real = multiples(t, med(t), universe.stocks.filter((s) => s.sector === t.sector));
+  const real = multiples(t, med(t), sectorSummary(universe.stocks.filter((s) => s.sector === t.sector), Date.parse(universe.updated_at)).n);
   for (const r of real.filter((x) => x.hasMedian)) assert.match(r.statement, /yeterli şirket yok \(n = \d\)/);
 });
 
@@ -617,11 +620,11 @@ test("esas: yeni alanları olmayan eski dosya kırılmaz; yıllık esasta as_of 
 
 test("esas: yıllık esaslı hissede hiçbir hesap TTM etiketi basmaz, yıllık çarpan son 12 aylık medyanla karşılaştırılmaz", () => {
   const d = annualStock();
-  const m = multiples(d, { pe: 10, pb: 1 }, [{ pe: 9 }, { pe: 11 }, { pe: 8, annual_ratios: { pe: "2025-12-31" } }]);
+  const m = multiples(d, { pe: 10, pb: 1 }, { pe: 2 });
   assert.equal(m[0].annual, "Yıllık · 2025");
   assert.equal(m[0].hasMedian, false);
   assert.equal(m[0].statement, null);
-  assert.equal(m[0].n, 2); // medyana girmeyen yıllık satır sayılmaz
+  assert.equal(m[0].n, 2);
   assert.equal(capitalReturns(d).tag, "Yıllık · 2025");
   assert.deepEqual(cashQuality(d).labels, ["2025"]); // aynı yıl ikinci kez "TTM" diye çizilmez
   assert.deepEqual(labels(debt(d).netDebtBars), ["2025"]);
@@ -679,7 +682,7 @@ test("olağan dışı: değer durur, açıklama ham pay ve paydayı yazar", () =
   assert.equal(tile.v, "1.053.937,38×");
   assert.equal(tile.cap, "Olağan dışı. Payda çok küçük: faiz gideri 893 TL, FVÖK 941,2 mn TL");
   assert.match(debt(d).netDebtUnusual, /FAVÖK 8,0 mn TL, net borç 700,0 mn TL$/);
-  const m = multiples(d, { pe: 10 }, [{ pe: 9 }, { pe: 11 }, { pe: 7063.8, unusual_ratios: ["pe"] }])[0];
+  const m = multiples(d, { pe: 10 }, { pe: 2 })[0];
   assert.deepEqual([m.value, m.status, m.hasMedian, m.statement, m.medFrac, m.n], [7063.8, "ok", false, null, null, 2]);
   assert.match(m.unusual, /piyasa değeri 2,9 mr TL$/);
 });

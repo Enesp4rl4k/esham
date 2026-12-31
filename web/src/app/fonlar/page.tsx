@@ -6,7 +6,7 @@ import { FundScreener } from "@/components/FundScreener";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
 import { categoryGroups, fmtPct, hasDetail, topBy } from "@/lib/funds";
 import { accessExplain, isNitelikli } from "@/lib/fund-access";
-import { loadFundUniverse } from "@/lib/funds-data";
+import { fundPriceBreaks, loadFundUniverse } from "@/lib/funds-data";
 
 export const metadata: Metadata = {
   title: "Yatırım Fonları Tarayıcı — Getiri, Risk, Büyüklük",
@@ -60,7 +60,7 @@ export default function FonlarPage() {
           )}
 
           <Suspense fallback={<p className="text-sm text-zinc-400">Yükleniyor…</p>}>
-            <FundScreener funds={u.funds} categories={cats.map((c) => c.name)} />
+            <FundScreener funds={u.funds} categories={cats.map((c) => c.name)} breaks={fundPriceBreaks()} />
           </Suspense>
         </>
       ) : (

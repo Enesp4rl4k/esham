@@ -66,8 +66,8 @@ function AnnualCard({ d }: { d: StockData }) {
   );
 }
 
-function ValuationCard({ d, median, sectorRows }: { d: StockData; median: Record<string, number> | null | undefined; sectorRows?: Record<string, unknown>[] | null }) {
-  const rows = multiples(d, median, sectorRows);
+function ValuationCard({ d, median, sectorN, selfInMedian }: { d: StockData; median: Record<string, number> | null | undefined; sectorN?: Record<string, number> | null; selfInMedian?: boolean }) {
+  const rows = multiples(d, median, sectorN, selfInMedian ?? true);
   return (
     <StockCard id="carpanlar" title="Değerleme çarpanları ve sektör medyanı">
       {rows.map((r) => <MultipleBullet key={r.key} row={r} sector={d.sector} />)}
@@ -331,9 +331,9 @@ function ChecklistCard({ d }: { d: StockData }) {
 
 /** Mock sırası + yeni "Çarpanın kendi geçmişi" kartı. Her kart eksik veride kendi "veri yok" durumuna düşer. */
 export function StockGrid({
-  d, prices, sectorMedian, sectorRows, dividendsDoc, buybacksDoc,
+  d, prices, sectorMedian, sectorN, selfInMedian, dividendsDoc, buybacksDoc,
 }: {
-  d: StockData; prices: Price[] | null; sectorMedian: Record<string, number> | null | undefined; sectorRows?: Record<string, unknown>[] | null; dividendsDoc: DividendDoc | null; buybacksDoc: BuybackDoc | null;
+  d: StockData; prices: Price[] | null; sectorMedian: Record<string, number> | null | undefined; sectorN?: Record<string, number> | null; selfInMedian?: boolean; dividendsDoc: DividendDoc | null; buybacksDoc: BuybackDoc | null;
 }) {
   return (
     <>
@@ -349,7 +349,7 @@ export function StockGrid({
       )}
       <QuarterlyCard d={d} />
       <AnnualCard d={d} />
-      <ValuationCard d={d} median={sectorMedian} sectorRows={sectorRows} />
+      <ValuationCard d={d} median={sectorMedian} sectorN={sectorN} selfInMedian={selfInMedian} />
       <YieldCard d={d} />
       <BandCard d={d} prices={prices} />
       <MarginCard d={d} />

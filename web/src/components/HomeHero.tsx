@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroSearch } from "./HeroSearch";
 import { statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
-import { SCANS, isStale, runScan, ttmOnly } from "@/lib/programmatic";
+import { SCANS, isStale, runScan, sectorMedian, ttmOnly } from "@/lib/programmatic";
 import { PROMISE_H1, stocksPhrase } from "@/lib/site-copy";
 import { buildTime } from "@/lib/build-time";
 import { DataDate } from "./DataDate";
@@ -89,7 +89,7 @@ export function HomeHero({ u }: { u: Universe | null }) {
           </div>
           {preview && u && (
             <div className="lg:col-span-5">
-              <PreviewCard s={preview} median={u.sector_median[preview.sector]?.pe} builtAt={builtAt} />
+              <PreviewCard s={preview} median={sectorMedian(u.stocks.filter((x) => x.sector === preview.sector), "pe").median ?? undefined} builtAt={builtAt} />
             </div>
           )}
         </div>

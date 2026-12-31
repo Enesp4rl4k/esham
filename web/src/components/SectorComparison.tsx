@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BarChart3 } from "lucide-react";
 import { sectorPositions, type MetricPosition } from "@/lib/sector";
 import type { UniverseStock } from "@/lib/stocks";
+import { medianEligible } from "@/lib/programmatic";
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = (v: number | null, u: "x" | "%") =>
@@ -10,7 +11,7 @@ const fmt = (v: number | null, u: "x" | "%") =>
 /** Şirketin sektöründeki konumu: değer, sektör medyanı, sıra ve %10–%90 aralığında çubuk. */
 export function SectorComparison({ stock, universe }: { stock: UniverseStock; universe: UniverseStock[] }) {
   const peers = universe.filter((s) => s.sector === stock.sector);
-  const usable = peers.filter((s) => !s.suspect).length;
+  const usable = peers.filter((s) => medianEligible(s)).length; // medyanla aynı ölçüt
   const rows = sectorPositions(stock, universe);
   if (peers.length < 3) return null;
 

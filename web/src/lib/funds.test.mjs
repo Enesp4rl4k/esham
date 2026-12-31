@@ -144,3 +144,90 @@ test("metinler nötr; rozet/bildirim kaynakta bağlı", () => {
   assert.match(page, /isTefasClosed\(listRow\)/);
   assert.match(page, /listRow\?\.fund_type === "BYF"/);
 });
+
+import { PRICE_BREAK_LOW, PRICE_BREAK_HIGH, blankBrokenDetail, blankBrokenRow, blankBrokenRows, lastImpliedPriceBreak, lastPriceBreak, periodBroken } from "./funds.ts";
+
+// HPH (para piyasası katılım fonu) serisinden alınmış gerçek noktalar: tek adımda 0,616952 → 0,004635.
+const HPH_PRICES = [["2026-11-25", 0.61597], ["2026-11-26", 0.616485], ["2026-11-27", 0.616952], ["2026-12-02", 0.004635], ["2026-12-03", 0.00473], ["2026-12-28", 0.007997]];
+
+test("kırık fiyat serisi: tek adımda aşırı oran yakalanır, olağan büyük hareket yakalanmaz", () => {
+  assert.deepEqual([PRICE_BREAK_LOW, PRICE_BREAK_HIGH], [0.5, 2]);
+  assert.equal(lastPriceBreak(HPH_PRICES), "2026-12-02");
+  assert.equal(lastPriceBreak([["2026-01-02", 1], ["2026-01-05", 0.6], ["2026-01-06", 1.15]]), null); // bir günde −%40 ve +%92: kırılma değil
+  assert.equal(lastPriceBreak([["2026-01-02", 1], ["2026-01-05", 0.49]]), "2026-01-05");
+  assert.equal(lastPriceBreak([["2026-01-02", 1], ["2026-01-05", 2.01], ["2026-02-05", 2.1]]), "2026-01-05");
+  assert.equal(lastPriceBreak([["2022-02-10", 1], ["2022-02-17", 0.003], ["2022-02-24", 1.8], ["2026-12-30", 3]]), "2022-02-24"); // son kırılma
+  assert.equal(lastPriceBreak([]), null);
+  assert.equal(lastPriceBreak(null), null);
+  assert.equal(lastPriceBreak([["2026-01-02", 1], ["2026-01-05", 0], ["2026-01-06", null], ["2026-01-07", 1.01]]), null); // geçersiz nokta atlanır
+});
+
+test("kırık fiyat serisi: ayrıntısız fonda aylık büyüklük ÷ pay sayısından aynı ölçüt", () => {
+  const dates = ["2026-09-30", "2026-10-31", "2026-11-30", "2026-12-30"];
+  assert.equal(lastImpliedPriceBreak(dates, [100, 110, 2, 2.1], [100, 100, 100, 100]), "2026-11-30");
+  assert.equal(lastImpliedPriceBreak(dates, [100, 110, 90, 95], [100, 100, 100, 100]), null);
+  assert.equal(lastImpliedPriceBreak(dates, [100, 50, 40, 30], [100, 50, 40, 30]), null); // para çıkışı fiyat değişimi değildir
+  assert.equal(lastImpliedPriceBreak(dates, [100, null, 2, 2], [100, 100, null, 100]), "2026-12-30"); // eksik ay atlanır
+  assert.equal(lastImpliedPriceBreak(dates, undefined, undefined), null);
+});
+
+test("kırılma yalnız içine düştüğü dönemleri boşaltır", () => {
+  assert.equal(periodBroken("2026-12-28", "1m", "2026-12-02"), true);
+  assert.equal(periodBroken("2026-12-28", "1m", "2026-11-28"), false); // dönem başı gününe kadar olan adım dönemin dışında
+  assert.equal(periodBroken("2026-12-28", "1y", "2025-12-02"), false);
+  assert.equal(periodBroken("2026-12-28", "3y", "2025-12-02"), true);
+  assert.equal(periodBroken("2026-12-28", "ytd", "2026-01-02"), true);
+  assert.equal(periodBroken("2026-12-28", "ytd", "2025-12-31"), false);
+  assert.equal(periodBroken("2026-03-31", "1m", "2026-02-28"), false); // ay sonu taşması: 31 Mart − 1 ay = 28 Şubat
+  assert.equal(periodBroken(null, "1m", "2020-01-01"), true); // veri günü bilinmiyorsa güvenilmez
+  assert.equal(periodBroken("2026-12-28", "5y", null), false);
+});
+
+test("kırık serili fonun getiri ve risk alanları boş gösterilir; sıralamaya ve en yüksek/en düşük seçimine girmez", () => {
+  const hph = row({ code: "HPH", as_of: "2026-12-28", daily: 2.6, r1m: -98.7, r3m: -99.65, r6m: -99.62, ytd: -99.55, r1y: -99.55, real_1y: -99.65, vol: 126.72, mdd: -99.81, sharpe: -1.11, rank: 80, rank_of: 80 });
+  const b = blankBrokenRow(hph, lastPriceBreak(HPH_PRICES));
+  assert.deepEqual([b.r1m, b.r3m, b.r6m, b.ytd, b.r1y, b.r3y, b.r5y, b.real_1y, b.vol, b.mdd, b.sharpe, b.rank, b.rank_of], Array(13).fill(null));
+  assert.deepEqual([b.daily, b.price, b.aum, b.code], [2.6, 1, 1e9, "HPH"]); // kırılma son adım değil: günlük değişim ve diğer alanlar durur
+  assert.equal(fmtSigned(b.r1y), "—");
+  assert.equal(hph.r1y, -99.55); // girdi değişmez
+  assert.equal(blankBrokenRow(hph, null), hph);
+  assert.equal(blankBrokenRow({ ...hph, as_of: "2026-12-02" }, "2026-12-02").daily, null); // son adım kırılmaysa günlük değişim de boş
+
+  // kategori sayfasındaki seçimle aynı çağrılar: en düşük getiri artık kırık fon değil
+  const cat = blankBrokenRows([hph, row({ code: "A", r1y: 40 }), row({ code: "B", r1y: 55 }), row({ code: "C", r1y: 12 })], { HPH: "2026-12-02" });
+  const worst = sortBy(cat.filter((f) => f.r1y !== null && !isTefasClosed(f)), "r1y", 1)[0];
+  assert.deepEqual([topBy(cat, "r1y", 1)[0].code, worst.code], ["B", "C"]);
+  assert.deepEqual(sortBy(cat, "r1y", -1).map((f) => f.code), ["B", "A", "C", "HPH"]); // boş değer listenin sonunda
+
+  // eski kırılma: 1 yıllık getiri gerçek, yalnız kırılmayı içeren uzun dönem boşalır
+  const old = blankBrokenRow(row({ code: "NBH", as_of: "2026-12-30", r1y: 66.6, r3y: 245.9, r5y: 1575.2, vol: 2.25, rank: 6, rank_of: 376 }), "2022-03-31");
+  assert.deepEqual([old.r1y, old.r3y, old.r5y, old.vol, old.rank], [66.6, 245.9, null, 2.25, 6]);
+});
+
+test("kırık serili fon sayfası: getiri cümlesi kurulmaz, sayılar boşalır, fiyat serisi değişmez", () => {
+  const d = detail({ code: "HPH", category: "Katılım", as_of: "2026-12-28", returns: { "1m": -98.7, "3m": -99.67, "6m": -99.65, ytd: -99.57, "1y": -99.57, "3y": null, "5y": null },
+    real_1y: -99.65, usd_1y: -99.6, metrics: { volatility: 126.72, max_drawdown: -99.81, sharpe: -1.11 }, category_rank: { rank: 80, of: 80, by: "1y" }, prices: HPH_PRICES });
+  assert.match(describeFund(d).join(" "), /−%99,57/); // düzeltmeden önce: sahte getiri gerçek gibi yazılıyordu
+  const b = blankBrokenDetail(d, lastPriceBreak(d.prices));
+  assert.deepEqual(Object.values(b.returns), Array(7).fill(null));
+  assert.deepEqual([b.real_1y, b.usd_1y, b.category_rank, b.metrics], [null, null, null, { volatility: null, max_drawdown: null, sharpe: null }]);
+  assert.equal(b.prices, d.prices);
+  const text = describeFund(b).join(" ");
+  assert.doesNotMatch(text, /99|getirisi|oynaklığı|düşüş|Sharpe|sırada/);
+  assert.equal(blankBrokenDetail(d, null), d);
+});
+
+test("fon okuyucuları kırık seriyi kaynakta temizler; istemci tam listeye aynı kuralı uygular", () => {
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
+  const data = read("./funds-data.ts");
+  assert.match(data, /uniCache = raw \? \{ \.\.\.raw, funds: blankBrokenRows\(raw\.funds, fundPriceBreaks\(\)\) \}/);
+  assert.match(data, /blankBrokenDetail\(raw, lastPriceBreak\(raw\.prices\)\)/);
+  assert.match(read("../components/FundScreenerClient.tsx"), /setAll\(blankBrokenRows\(d\.funds, breaks\)\)/);
+  assert.match(read("../app/fonlar/page.tsx"), /breaks=\{fundPriceBreaks\(\)\}/);
+});
+
+test("fon fiyat grafiği: kırık adımı içeren aralıkta dönem değişimi yazılmaz", () => {
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
+  assert.match(read("../components/PriceChart.tsx"), /const broken = breakDate !== null && pts\[0\]\[0\] < breakDate;/);
+  assert.match(read("../app/fon/[kod]/page.tsx"), /breakDate=\{lastPriceBreak\(f\.prices\)\}/);
+});

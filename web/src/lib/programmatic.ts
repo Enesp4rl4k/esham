@@ -82,7 +82,7 @@ export function emptyStateText(sum: StaleSummary): string | null {
 const fold = (s: string) =>
   s.replace(/İ/g, "i").replace(/I/g, "i").toLowerCase().replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-function median(values: number[]): number | null {
+export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -114,18 +114,82 @@ export function sectorGroups(u: Universe): SectorGroup[] {
     .sort((a, b) => b.stocks.length - a.stocks.length || a.name.localeCompare(b.name, "tr"));
 }
 
+// ─── Sektör medyanı: sitedeki TEK hesap ────────────────────────────────────
+// Kural bot'unkiyle aynıdır (bot/esham/jobs/publish_stocks.py `sector_medians`): yalnız taze, şüphesiz ve izleme dışı
+// satırlar; yıllık tabloya dayanan ve olağan dışı işaretli oran girmez; bir oranda en az MIN_MEDIAN_N değer yoksa
+// medyan yoktur. Hisse sayfasındaki her kart, sektör sayfası ve karşılaştırma sayfası bu fonksiyonları okur;
+// hisse dosyasındaki (stocks/<KOD>.json) `sector_median` eski bir kopya olabildiği için gösterimde kullanılmaz.
+
+/** Bir oranda sektör medyanı için gereken en az değer sayısı (bot: MIN_MEDIAN_N). */
+export const MIN_MEDIAN_N = 3;
+
+/** Bot'un sektör medyanı yayımladığı oranlar (bot: MEDIAN_KEYS). */
+export const MEDIAN_KEYS = ["pe", "pb", "ev_ebitda", "ev_sales", "p_sales", "net_debt_ebitda", "roe", "roic", "net_margin", "dividend_yield"] as const;
+
+type MedianRow = Pick<UniverseStock, "suspect" | "watch" | "stale" | "updated_at" | "annual_ratios" | "unusual_ratios">;
+
+/** Satır sektör medyanına (ve taramalara) girebilir mi: şüphesiz, izleme dışı (Alt Pazar / Yakın İzleme / PÖİP değil) ve taze. */
+export function medianEligible(s: MedianRow, now: number = Date.now()): boolean {
+  return !s.suspect && !s.watch && !isStale(s, now);
+}
+
+/** Bir oranın sektör medyanına giren değerleri. `rows` tek sektörün satırlarıdır. */
+export function sectorValues(rows: MedianRow[], key: string, now: number = Date.now()): number[] {
+  const out: number[] = [];
+  for (const r of rows) {
+    if (!medianEligible(r, now) || r.annual_ratios?.[key] || r.unusual_ratios?.includes(key)) continue;
+    const v = (r as unknown as Record<string, unknown>)[key];
+    if (typeof v === "number" && Number.isFinite(v)) out.push(v);
+  }
+  return out;
+}
+
+/**
+ * 2 ondalığa yuvarlama, bot'un (Python `round(x, 2)`) verdiği sonuçla aynı: sayının tam ondalık değerine göre,
+ * tam ortadaysa (yalnız …,125 / …,375 / …,625 / …,875) çift basamağa. `Math.round(x * 100) / 100` 2,465'i 2,47 yapar; bot 2,46 yazar.
+ */
+export function round2(x: number): number {
+  if (Number.isInteger(x * 8) && !Number.isInteger(x * 4)) {
+    const lo = Math.floor(x * 100);
+    return (lo % 2 === 0 ? lo : lo + 1) / 100;
+  }
+  return Number(x.toFixed(2));
+}
+
+/** Bir oranın sektör medyanı (2 ondalık, bot gibi) ve dayandığı şirket sayısı; n < MIN_MEDIAN_N ise medyan null. */
+export function sectorMedian(rows: MedianRow[], key: string, now: number = Date.now()): { median: number | null; n: number } {
+  const vals = sectorValues(rows, key, now);
+  const m = vals.length >= MIN_MEDIAN_N ? median(vals) : null;
+  return { median: m === null ? null : round2(m), n: vals.length };
+}
+
+export interface SectorSummary {
+  /** oran → medyan; medyanı olmayan oran YOKTUR (universe.json `sector_median[sektör]` ile aynı biçim) */
+  median: Record<string, number>;
+  /** oran → medyanın dayandığı şirket sayısı */
+  n: Record<string, number>;
+}
+
+/** Bir sektörün tüm oranları için medyan ve n: hisse sayfasındaki kartların ortak girdisi. */
+export function sectorSummary(rows: MedianRow[], now: number = Date.now()): SectorSummary {
+  const out: SectorSummary = { median: {}, n: {} };
+  for (const k of MEDIAN_KEYS) {
+    const m = sectorMedian(rows, k, now);
+    out.n[k] = m.n;
+    if (m.median !== null) out.median[k] = m.median;
+  }
+  return out;
+}
+
 export function sectorStats(stocks: UniverseStock[]) {
-  // `watch` (Alt Pazar / Yakın İzleme / PÖİP) satırları listelenir ama medyana girmez (bot da aynısını yapar).
-  const ok = stocks.filter((s) => !s.suspect && !s.watch && !isStale(s)).map(ttmOnly);
-  const pick = (k: keyof UniverseStock, valid: (v: number) => boolean) =>
-    median(ok.map((s) => s[k] as number | null).filter((v): v is number => typeof v === "number" && valid(v)));
+  const pick = (k: string) => sectorMedian(stocks, k).median;
   return {
     count: stocks.length,
     staleCount: stocks.filter((s) => isStale(s)).length,
-    pe: pick("pe", (v) => v > 0),
-    pb: pick("pb", (v) => v > 0),
-    roe: pick("roe", (v) => Math.abs(v) < 200),
-    dividend_yield: pick("dividend_yield", () => true),
+    pe: pick("pe"),
+    pb: pick("pb"),
+    roe: pick("roe"),
+    dividend_yield: pick("dividend_yield"),
   };
 }
 
@@ -181,9 +245,17 @@ export const SCANS: Scan[] = [
   },
 ];
 
+/**
+ * Satır bu taramanın koşulunu sağlıyor mu. Tarama sayfası (/hisseler/tarama/<slug>) ile hisse tarayıcıdaki ön ayar
+ * (/hisseler?f=<id>) AYNI ölçütü buradan okur: şüpheli, izleme pazarındaki ve bayat satır hiçbir taramaya girmez.
+ */
+export function scanMatch(s: UniverseStock, sc: Scan, now: number = Date.now()): boolean {
+  return medianEligible(s, now) && sc.test(ttmOnly(s));
+}
+
 export function runScan(u: Universe, sc: Scan): UniverseStock[] {
   return u.stocks
-    .filter((s) => !s.suspect && !s.watch && !isStale(s) && sc.test(ttmOnly(s)))
+    .filter((s) => scanMatch(s, sc))
     .sort((a, b) => sc.dir * ((a[sc.metric] as number) - (b[sc.metric] as number)));
 }
 

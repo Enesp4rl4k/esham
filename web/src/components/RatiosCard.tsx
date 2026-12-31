@@ -117,7 +117,9 @@ function position(v: number | null | undefined, median: number | undefined) {
   return v < median ? { glyph: "▼", text: "medyanın altında" } : { glyph: "▲", text: "medyanın üstünde" };
 }
 
-export function RatiosCard({ data }: { data: StockRatiosData }) {
+/** sectorMedian: sayfadaki diğer kartlarla aynı hesap (lib/programmatic `sectorSummary`); verilmezse dosyadaki kopya. */
+export function RatiosCard({ data, sectorMedian }: Readonly<{ data: StockRatiosData; sectorMedian?: Record<string, number> }>) {
+  const medians = sectorMedian ?? data.sector_median;
   const sources = stockSources(data);
   const d = normalizeStock(data);
   const period = d.period || (d.basis === null ? d.asOf : "");
@@ -177,7 +179,7 @@ export function RatiosCard({ data }: { data: StockRatiosData }) {
                     const tag = flowRatio(r.key) && v !== null && v !== undefined ? ratioTag(d, r.key) : null;
                     const annual = tag !== null && tag !== "TTM" ? tag : null;
                     const unusual = unusualText(d, r.key);
-                    const med = annual || unusual ? undefined : data.sector_median[r.key]; // medyan son 12 aylık: yıllık ya da olağan dışı değerle karşılaştırılmaz
+                    const med = annual || unusual ? undefined : medians[r.key]; // medyan son 12 aylık: yıllık ya da olağan dışı değerle karşılaştırılmaz
                     return (
                       <tr key={r.key} title={annual ? r.hint.replace("son 12 ay ", "") : r.hint}>
                         <td className="py-2 text-zinc-400">{r.label}{annual && <span className="block text-zinc-500">{annual}</span>}{unusual && <span className="block text-zinc-500">{unusual}</span>}</td>
