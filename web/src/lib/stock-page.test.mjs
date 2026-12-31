@@ -717,7 +717,15 @@ test("değerleme kartı notu: şirket medyana giriyorsa 'dahildir', girmiyorsa '
   assert.equal(outNote.replace(/\(.*?\)/, "()"), inNote.replace(/\(.*?\)/, "()")); // notun geri kalanı aynı
   // kart notu sabit metin değil, satırlarla aynı bayraktan (selfInMedian) kurulur
   const src = readFileSync(new URL("../components/stock/StockSections.tsx", import.meta.url), "utf8");
-  assert.match(src, /<Note>\{valuationNote\(d\.sector, selfInMedian \?\? true\)\}<\/Note>/);
+  assert.match(src, /<Note>\{valuationNote\(d\.sector, selfInMedian \?\? true, inUniverse \?\? true\)\}<\/Note>/);
+  // şirket evren dosyasında hiç yoksa gerekçe bilinmez: bayrak/izleme/bayat denmez, yalnız "dahil değildir"
+  const absent = valuationNote("Çimento", false, false);
+  assert.match(absent, /\(bu şirket medyana dahil değildir; n = medyanın dayandığı şirket sayısı\)/);
+  assert.doesNotMatch(absent, /bayrağı|izleme|bayat|kendisi de dahildir/);
+  assert.equal(valuationNote("Çimento", true, true), inNote);
+  assert.equal(valuationNote("Çimento", false, true), outNote);
+  const page = readFileSync(new URL("../app/hisse/[ticker]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /selfInMedian=\{stockRow \? medianEligible\(stockRow\) : false\} inUniverse=\{stockRow !== null\}/);
   assert.doesNotMatch(src, /medyana şirketin kendisi de dahildir/);
   // hesap değişmedi: medyan ve n şirketin kendisini de sayar (bot `sector_medians` ile aynı; şirket dışarıda bırakılmaz)
   const peer = (ticker, pe) => ({ ticker, sector: "S", pe, updated_at: "2026-12-31T10:00:00+00:00" });

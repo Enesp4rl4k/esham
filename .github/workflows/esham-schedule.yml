@@ -170,7 +170,7 @@ jobs:
             "50 12 * * 1-5")             CMD="macro" ;;
             "0 6 * * 1")                 CMD="sector" ;;
             "15 6 * * 1")
-              # Haftalık peer kıyası — sektör ISO haftasına göre döner
+              # Haftalık peer kıyası — her Pazartesi sıradaki sektör (kesintisiz hafta sayacı; yıl sınırında atlamaz)
               SEC=$(python -c "from esham.sources.peer import sector_for_today; print(sector_for_today())")
               CMD="peer --sector $SEC"
               ;;

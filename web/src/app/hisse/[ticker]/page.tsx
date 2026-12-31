@@ -299,7 +299,7 @@ export default async function TickerPage({
           {sd ? (
             <div className="sp">
               <div className="sp-grid">
-                <StockGrid d={sd} prices={normPrices} sectorMedian={sectorSum?.median} sectorN={sectorSum?.n} selfInMedian={stockRow ? medianEligible(stockRow) : false} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
+                <StockGrid d={sd} prices={normPrices} sectorMedian={sectorSum?.median} sectorN={sectorSum?.n} selfInMedian={stockRow ? medianEligible(stockRow) : false} inUniverse={stockRow !== null} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
               </div>
             </div>
           ) : (
