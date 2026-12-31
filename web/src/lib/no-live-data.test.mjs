@@ -10,7 +10,6 @@ const here = new URL("./", import.meta.url);
 const ALLOWED_LIVE_READERS = {
   "no-live-data.test.mjs": "bu koruma testi",
   "turib-neutral.test.mjs": "yasaklı ifade taraması (değer beklemez)",
-  "visible-copy.test.mjs": "yasaklı ifade taraması: veri yalnızca 'bu eşleşme kaynak metninden mi' ayrımı için okunur (değer beklemez); derlenmiş çıktı yoksa atlanır",
   "veri.test.mjs": "veri seti şema/yapı denetimi (değer beklemez)",
   "stock-page.test.mjs": "yalnızca live* süpürmeleri: hata/NaN yok, madde sayısı tutarlılığı",
 };
