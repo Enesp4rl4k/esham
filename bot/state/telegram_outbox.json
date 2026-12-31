@@ -3385,7 +3385,7 @@
     },
     {
       "key": "rapor:bitcoin-onceki-gunluk-kapanisa-utc-gore-1-84-50-858-2026-12-31",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "bitcoin-onceki-gunluk-kapanisa-utc-gore-1-84-50-858-2026-12-31",
       "kap_index": "",
@@ -3399,18 +3399,19 @@
       "image_card": "web/public/cards/bitcoin-onceki-gunluk-kapanisa-utc-gore-1-84-50-858-2026-12-31.png",
       "created_at": 1798726068.2632234,
       "created_run": "52978457323-1",
-      "claim_run": "",
+      "claim_run": "52978457323-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798726351.7339287,
+      "deployed_sha": "54b8e98f019f82d2a89d9143c7d278f79535678b",
+      "claimed_at": 1798726351.7374072
     },
     {
       "key": "rapor:sanghay-onceki-kapanisa-gore-1-36-3-610-97-2026-12-31",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "sanghay-onceki-kapanisa-gore-1-36-3-610-97-2026-12-31",
       "kap_index": "",
@@ -3424,18 +3425,19 @@
       "image_card": "web/public/cards/sanghay-onceki-kapanisa-gore-1-36-3-610-97-2026-12-31.png",
       "created_at": 1798726069.5295546,
       "created_run": "52978457323-1",
-      "claim_run": "",
+      "claim_run": "52978457323-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798726351.7339299,
+      "deployed_sha": "54b8e98f019f82d2a89d9143c7d278f79535678b",
+      "claimed_at": 1798726351.7374072
     },
     {
       "key": "rapor:yabanci-ulke-ve-firmalar-turkiye-deki-uluslararasi-fuarlara-sadece-teshir-amaciyla-katilabilecek-2026-12-31",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "yabanci-ulke-ve-firmalar-turkiye-deki-uluslararasi-fuarlara-sadece-teshir-amaciyla-katilabilecek-2026-12-31",
       "kap_index": "",
@@ -3449,18 +3451,19 @@
       "image_card": "web/public/cards/yabanci-ulke-ve-firmalar-turkiye-deki-uluslararasi-fuarlara-sadece-teshir-amaciyla-katilabilecek-2026-12-31.png",
       "created_at": 1798726072.1473477,
       "created_run": "52978457323-1",
-      "claim_run": "",
+      "claim_run": "52978457323-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798726351.7339306,
+      "deployed_sha": "54b8e98f019f82d2a89d9143c7d278f79535678b",
+      "claimed_at": 1798726351.7374072
     },
     {
       "key": "rapor:meta-ai-hakkinda-gunesli-bir-hikaye-satiyor-ancak-ozel-olarak-bas-ai-yetkilisi-farkli-bir-tablo-cizdi-2026-12-31",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "event",
       "slug": "meta-ai-hakkinda-gunesli-bir-hikaye-satiyor-ancak-ozel-olarak-bas-ai-yetkilisi-farkli-bir-tablo-cizdi-2026-12-31",
       "kap_index": "",
@@ -3474,18 +3477,19 @@
       "image_card": "web/public/cards/meta-ai-hakkinda-gunesli-bir-hikaye-satiyor-ancak-ozel-olarak-bas-ai-yetkilisi-farkli-bir-tablo-cizdi-2026-12-31.png",
       "created_at": 1798726074.0172455,
       "created_run": "52978457323-1",
-      "claim_run": "",
+      "claim_run": "52978457323-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798726351.733931,
+      "deployed_sha": "54b8e98f019f82d2a89d9143c7d278f79535678b",
+      "claimed_at": 1798726351.7374072
     },
     {
       "key": "kap:1720103",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "kap",
       "slug": "torunlar-gayrimenkul-yatirim-ortakligi-a-s-sirketimizin-100-hissedari-oldugu-bagli-ortakligi-ile-kolaylastirilmis-usulde-birlesmesine-iliskin-ticaret-sicil-onayi-1720103-2026-12-31",
       "kap_index": "1720103",
@@ -3500,14 +3504,15 @@
       "image_card": "web/public/cards/torunlar-gayrimenkul-yatirim-ortakligi-a-s-sirketimizin-100-hissedari-oldugu-bagli-ortakligi-ile-kolaylastirilmis-usulde-birlesmesine-iliskin-ticaret-sicil-onayi-1720103-2026-12-31.png",
       "created_at": 1798726076.7342098,
       "created_run": "52978457323-1",
-      "claim_run": "",
+      "claim_run": "52978457323-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798726351.7339313,
+      "deployed_sha": "54b8e98f019f82d2a89d9143c7d278f79535678b",
+      "claimed_at": 1798726351.7374072
     }
   ]
 }
