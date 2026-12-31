@@ -511,6 +511,19 @@ export function multiples(d: StockData, sectorMedian: Record<string, number> | n
   });
 }
 
+/**
+ * Değerleme kartının altındaki not. Medyan, sektördeki geçerli şirketlerin TAMAMINDAN hesaplanır; şirketin kendisi de
+ * geçerliyse içindedir (bot `sector_medians` ve web `sectorSummary` aynı hesabı yapar, şirketi dışarıda bırakmaz).
+ * Şirket medyana girmiyorsa (veri tutarsızlığı bayrağı, izleme pazarı ya da bayat satır) not bunu söyler; satırdaki
+ * "(n = …, şirket dahil)" ifadesiyle aynı bayraktan (`selfIn`) kurulur.
+ */
+export function valuationNote(sector: string, selfIn: boolean): string {
+  const self = selfIn
+    ? "medyana şirketin kendisi de dahildir"
+    : "bu şirket medyana dahil değildir: veri tutarsızlığı bayrağı taşıyan, izleme pazarındaki ve verisi bayat şirketler medyana girmez";
+  return `Sektör: ${sector}. Medyan: universe.json sektör medyanları (${self}; n = medyanın dayandığı şirket sayısı). Çubuk = şirket, dikey çizgi ▾ = sektör medyanı. Bir çarpanın medyanı kaynakta yoksa yalnızca şirket değeri gösterilir. Yüksek/düşük değer bir yargı taşımaz.`;
+}
+
 // ------------------------------------------------------------------ 5. getiri
 export interface YieldsSection {
   items: BarItem[];

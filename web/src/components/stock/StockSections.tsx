@@ -2,7 +2,7 @@ import type { BuybackItem, DividendItem } from "@/lib/kap-events";
 import { footerSourceText, sourceName, stockSources } from "@/lib/source-labels";
 import {
   annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, financeNoun, isBank, dividends, dmy, hasValues, historicalBand,
-  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, unusualText, withTag, workingCapital, yields,
+  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, unusualText, valuationNote, withTag, workingCapital, yields,
   type BuybackDoc, type DividendDoc, type Price, type StockData,
 } from "@/lib/stock-page";
 import { priceDateText } from "@/lib/data-date";
@@ -71,9 +71,7 @@ function ValuationCard({ d, median, sectorN, selfInMedian }: { d: StockData; med
   return (
     <StockCard id="carpanlar" title="Değerleme çarpanları ve sektör medyanı">
       {rows.map((r) => <MultipleBullet key={r.key} row={r} sector={d.sector} />)}
-      <Note>
-        Sektör: {d.sector}. Medyan: universe.json sektör medyanları (medyana şirketin kendisi de dahildir; n = medyanın dayandığı şirket sayısı). Çubuk = şirket, dikey çizgi ▾ = sektör medyanı. Bir çarpanın medyanı kaynakta yoksa yalnızca şirket değeri gösterilir. Yüksek/düşük değer bir yargı taşımaz.
-      </Note>
+      <Note>{valuationNote(d.sector, selfInMedian ?? true)}</Note>
     </StockCard>
   );
 }
