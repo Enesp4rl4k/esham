@@ -3,7 +3,7 @@
  * Türkiye yıl boyu UTC+3'tür; gün ve saat buna göre okunur.
  *
  * Kapsam: hafta sonu ve SABİT tarihli resmî tatiller. Dinî bayramlar (Ramazan, Kurban) her yıl kayar ve depoda
- * doğrulanmış bir takvim yoktur; o günler burada bilinmez (liste eklendiğinde `RELIGIOUS_HOLIDAYS` doldurulur).
+ * doğrulanmış bir takvim yoktur; o günler burada bilinmez (doğrulanmış tarihler eklenince `isMarketHoliday` onları da okumalıdır).
  */
 
 const TR_OFFSET_MS = 3 * 3600 * 1000;
@@ -15,9 +15,6 @@ export const FIXED_HOLIDAYS: readonly string[] = ["01-01", "04-23", "05-01", "05
 export const FIXED_HALF_DAYS: readonly string[] = ["10-28"];
 /** Yarım günde pay piyasasının kapanış saati (12:40), ondalık saat. */
 const HALF_DAY_CLOSE = 12 + 40 / 60;
-
-/** Tam tarihli (YYYY-AA-GG) kapalı günler: doğrulanmış dinî bayram günleri buraya yazılır. Şimdilik boş. */
-export const RELIGIOUS_HOLIDAYS: readonly string[] = [];
 
 export const MARKET_CLOSED_LABEL = "Piyasalar Kapalı (Yeni Seans 08:30)";
 
@@ -37,8 +34,7 @@ export function trDateKey(now: Date): string {
 /** Borsa o gün hiç açılmıyor mu: cumartesi, pazar ya da listedeki resmî tatil. */
 export function isMarketHoliday(now: Date): boolean {
   const dow = trShifted(now).getUTCDay(); // 0 = pazar, 6 = cumartesi
-  const day = trDateKey(now);
-  return dow === 0 || dow === 6 || FIXED_HOLIDAYS.includes(day.slice(5)) || RELIGIOUS_HOLIDAYS.includes(day);
+  return dow === 0 || dow === 6 || FIXED_HOLIDAYS.includes(trDateKey(now).slice(5));
 }
 
 /** Seans fazı: kapalı günde saat ne olursa olsun "Piyasalar Kapalı"; yarım günde kapanıştan sonra da öyle. */

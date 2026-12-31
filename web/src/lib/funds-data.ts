@@ -38,7 +38,9 @@ export function fundPriceBreaks(): Record<string, string> {
   for (const f of readUniverse()?.funds ?? []) {
     const detail = f.detail === true ? readFund(f.code) : null;
     const s = series?.funds?.[f.code];
-    const at = detail ? lastPriceBreak(detail.prices) : s && Array.isArray(series?.dates) ? lastImpliedPriceBreak(series.dates, s.aum, s.shares) : null;
+    let at: string | null = null;
+    if (detail) at = lastPriceBreak(detail.prices);
+    else if (s && Array.isArray(series?.dates)) at = lastImpliedPriceBreak(series.dates, s.aum, s.shares);
     if (at) out[f.code] = at;
   }
   breakCache = out;

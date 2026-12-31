@@ -118,7 +118,7 @@ function position(v: number | null | undefined, median: number | undefined) {
 }
 
 /** sectorMedian: sayfadaki diğer kartlarla aynı hesap (lib/programmatic `sectorSummary`); verilmezse dosyadaki kopya. */
-export function RatiosCard({ data, sectorMedian }: { data: StockRatiosData; sectorMedian?: Record<string, number> }) {
+export function RatiosCard({ data, sectorMedian }: Readonly<{ data: StockRatiosData; sectorMedian?: Record<string, number> }>) {
   const medians = sectorMedian ?? data.sector_median;
   const sources = stockSources(data);
   const d = normalizeStock(data);

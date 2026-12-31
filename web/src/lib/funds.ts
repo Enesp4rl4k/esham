@@ -156,7 +156,7 @@ export function lastPriceBreak(prices: readonly (readonly [string, number])[] | 
   let prev: number | null = null;
   let at: string | null = null;
   for (const p of Array.isArray(prices) ? prices : []) {
-    if (!Array.isArray(p) || typeof p[0] !== "string" || typeof p[1] !== "number" || !(p[1] > 0)) continue;
+    if (!Array.isArray(p) || typeof p[0] !== "string" || typeof p[1] !== "number" || !Number.isFinite(p[1]) || p[1] <= 0) continue;
     if (prev !== null && isBreak(prev, p[1])) at = p[0];
     prev = p[1];
   }
