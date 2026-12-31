@@ -430,6 +430,7 @@ def test_news_with_untranslatable_body_waits_then_is_given_up_with_a_warning(env
     for attempt in range(1, 4):
         det = _detector(**{kwarg: [item]})
         assert getattr(det, scan)() == [] and det.translation_drops == 1
+        det._settle_service_failures()  # tek tük servis hatası (başlık çevrildi): deneme sayılır
         out = capsys.readouterr().out
         assert "::warning title=Haber çevrilemedi" in out and title[:40] in out
         assert ("bırakıldı" in out) is (attempt == 3)
@@ -486,3 +487,72 @@ def test_attempt_counters_are_pruned_with_the_retention_period(env, monkeypatch)
     st.clear_attempt("yok")
     assert st.bump_attempt("event:news:https://example.com/dorduncu") == 1
     assert sorted(k.rsplit("/", 1)[1] for k in st.get("publish_attempts")) == ["dorduncu", "ucuncu"]
+
+
+# ---- 5) çeviri kesintisi deneme saymaz; yalnız özel addan oluşan kısa açıklama haberi düşürmez -----------
+
+def _outage_items():
+    return [GlobalNewsItem(f"Bitcoin rally number {i} lifts crypto funds", f"https://example.com/{i}", source="CoinDesk")
+            for i in range(4)]
+
+
+def test_translation_outage_does_not_use_up_the_retry_budget(env, monkeypatch, capsys):
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    # Servis tümden kapalı: 5 koşu boyunca hiçbir haber çevrilemiyor.
+    _translator(monkeypatch, lambda text: None)
+    for _ in range(5):
+        monkeypatch.setattr(translation, "_consecutive_failures", 0)  # yeni süreç
+        det = _detector(crypto_news=_outage_items())
+        assert det.scan() == [] and det.translation_drops == 4
+    out = capsys.readouterr().out
+    assert "bırakıldı" not in out and "deneme sayılmadı" in out
+    assert not state_mod.get_state().get("publish_attempts")
+    # Servis dönünce haberler kayıp değil: hepsi yayınlanır.
+    monkeypatch.setattr(translation, "_consecutive_failures", 0)
+    _translator(monkeypatch, lambda text: TURKISH)
+    assert len(_detector(crypto_news=_outage_items()).scan()) == 4
+
+
+def test_isolated_service_error_and_unchanged_output_still_count_as_attempts(env, monkeypatch, capsys):
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    title = "Bitcoin rally number 0 lifts crypto funds"
+    item = GlobalNewsItem(title, "https://example.com/0", source="CoinDesk")
+    # Servis çalışıyor ama bu başlığı aynen geri veriyor → deneme sayılır, 3 koşuda bırakılır.
+    calls = _translator(monkeypatch, lambda text: text)
+    for _ in range(3):
+        monkeypatch.setattr(translation, "_consecutive_failures", 0)
+        assert _detector(crypto_news=[item]).scan() == []
+    assert "bırakıldı" in capsys.readouterr().out
+    calls.clear()
+    assert _detector(crypto_news=[item]).scan() == [] and calls == []
+
+    # Tek tük servis hatası (kesinti değil: aynı koşuda başka çeviriler çalışıyor) da deneme sayılır.
+    other = GlobalNewsItem("Ethereum whale moves record funds", "https://example.com/tek", source="CoinDesk")
+    _translator(monkeypatch, lambda text: None)
+    for _ in range(3):
+        monkeypatch.setattr(translation, "_consecutive_failures", 0)
+        assert _detector(crypto_news=[other]).scan() == []
+    assert "bırakıldı" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("desc,published", [
+    ("Coinbase Global Inc. (COIN) Q4 2026", True),               # yalnız özel ad/sayı: çeviride aynen döner
+    ("BTC-USD 98,450 | ETH-USD 3,410", True),
+    ("coinbase confirms an exploit and says funds are safe", False),  # düz İngilizce cümle: çevrilmeliydi
+    ("Coinbase Global Inc. (COIN) Q4 2026 Earnings Call Transcript And Full Management Commentary For Investors", False),
+])
+def test_short_description_of_only_names_does_not_drop_the_news(env, monkeypatch, desc, published):
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    item = GlobalNewsItem(ENGLISH, "https://example.com/coinbase", source="CoinDesk", description=desc)
+    _translator(monkeypatch, lambda text: TURKISH if text == ENGLISH else text)  # açıklama aynen geri dönüyor
+    events = _detector(crypto_news=[item]).scan()
+    assert [(e.headline, e.details) for e in events] == ([(TURKISH, "")] if published else [])
+
+
+def test_names_only_description_is_not_dropped_into_the_report_when_service_is_down(env, monkeypatch):
+    # Servis hatası "aynen döndü" değildir: kısa/özel adlı açıklamada da haber bekler (gövdesiz yayınlanmaz).
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    item = GlobalNewsItem(ENGLISH, "https://example.com/coinbase", source="CoinDesk",
+                          description="Coinbase Global Inc. (COIN) Q4 2026")
+    _translator(monkeypatch, lambda text: TURKISH if text == ENGLISH else None)
+    assert _detector(crypto_news=[item]).scan() == []

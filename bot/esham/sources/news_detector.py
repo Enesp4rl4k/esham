@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
+from .. import translation as _translation
 from ..config import get_logger
 from ..formatting import TR_TZ, parse_tr_pct, tr_date, tr_datetime, tr_number, tr_pct
 from ..translation import ensure_turkish, is_mostly_english, looks_untranslated, translate_to_turkish
@@ -74,6 +75,9 @@ MAX_TRANSLATION_ATTEMPTS = 3
 # Çeviriye gönderilen açıklamanın üst sınırı (karakter): RSS açıklaması makalenin tamamı olabilir; çok uzun
 # istek servis tarafından reddedilir ve haber hiç yayınlanamaz.
 MAX_DETAILS_CHARS = 1500
+# Çeviride AYNEN geri dönen açıklama bu kadar kısaysa ve neredeyse yalnız özel ad/sayıdan oluşuyorsa (şirket adı,
+# sembol, dönem) çevrilecek bir şey yoktur: açıklama atılır, haber başlıkla yayınlanır.
+NAMES_ONLY_MAX_CHARS = 80
 
 _NEWS_KEY_PREFIXES = ("news:", "cryptonews:", "tech:")
 _DATA_TIME_RE = re.compile(r"veri zamanı:\s*(\d{2})\.(\d{2})\.(\d{4})")
@@ -196,6 +200,20 @@ def _is_recent(as_of: datetime | None, now: datetime) -> bool:
     aware = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone.utc)
     age = _weekday_age(aware, now)
     return timedelta(hours=-1) <= age <= timedelta(hours=MACRO_EVENT_MAX_AGE_HOURS)
+
+
+def _names_only(text: str) -> bool:
+    """Kısa ve harf içeren kelimelerinin hemen hepsi özel ad/kısaltma (büyük harfle başlayan) olan metin mi?
+
+    Yalnız çevirinin aynen geri verdiği açıklamayı atmak için kullanılır; emin olunamayan her durumda False.
+    """
+    if not text or len(text) > NAMES_ONLY_MAX_CHARS:
+        return False
+    words = [w for w in re.findall(r"[^\W\d_]+", text) if len(w) > 1]
+    if not words:
+        return bool(re.search(r"\d", text))  # yalnız sayı/sembol
+    lower = [w for w in words if not w[0].isupper()]
+    return not lower or (len(words) >= 5 and len(lower) == 1 and len(lower[0]) <= 3)
 
 
 def _dedup_key(prefix: str, label: str, day: str | None = None) -> str:
@@ -451,6 +469,7 @@ class NewsDetector:
         events.extend(self._scan_crypto())
         events.extend(self._scan_crypto_news())
         events.extend(self._scan_tech_news())
+        self._settle_service_failures()
         return events
 
     # ---- makro tarama -----------------------------------------------------------
@@ -913,13 +932,19 @@ class NewsDetector:
             cut = desc[:MAX_DETAILS_CHARS]
             end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "), cut.rfind("\n"))
             desc = cut[:end + 1].strip() if end > MAX_DETAILS_CHARS // 2 else cut.rsplit(" ", 1)[0]
-        return translate_to_turkish(desc, force=True) or None
+        translated = translate_to_turkish(desc, force=True)
+        if not translated and _translation.last_failure == "same" and _names_only(desc):
+            # Servis çalıştı ve metni aynen geri verdi; metin yalnız özel ad/sayı. Çevrilecek bir şey yok:
+            # açıklama atılır (İngilizce metin yayınlanmaz), haber başlıkla yayınlanır.
+            return ""
+        return translated or None
 
     def _turkish_texts(self, key: str, item: object, ai_title: str | None) -> tuple[str, str]:
         """(Türkçe başlık, Türkçe gövde). Biri üretilemiyorsa ("", "") döner ve haber YAYINLANMAZ: İngilizce ya
         da gövdesiz yayın yerine sonraki koşuda yeniden denenir; MAX_TRANSLATION_ATTEMPTS koşudan sonra
         bırakılır (kalıcı işaret). Her düşen haber Actions'ta uyarı olarak görünür."""
         attempt_key = f"translate:{key}"
+        _translation.last_failure = ""
         headline = self._turkish_headline(item, ai_title)
         details = self._turkish_details(item) if headline else None
         if headline and details is not None:
@@ -930,6 +955,29 @@ class NewsDetector:
             return headline, details
         part = "gövde" if headline else "başlık"
         self.translation_drops = getattr(self, "translation_drops", 0) + 1
+        if _translation.last_failure == "service":
+            # Servis hatası: deneme sayılıp sayılmayacağına tarama sonunda karar verilir (kesintiyse sayılmaz).
+            self.__dict__.setdefault("_service_failed", []).append((key, item, part))
+            return "", ""
+        self._count_translation_attempt(key, item, part)
+        return "", ""
+
+    def _settle_service_failures(self) -> None:
+        """Çeviri servisi hatası yüzünden bekleyen haberler: servis KESİNTİDEYSE (üst üste hata) deneme
+        sayılmaz — acil durdurmadaki gibi; yoksa kesinti boyunca her haberin 3 hakkı tükenir ve servis
+        dönünce haberler kayıp olurdu. Tek tük servis hatası (kesinti değil) normal deneme sayılır."""
+        failed = self.__dict__.pop("_service_failed", [])
+        if not failed:
+            return
+        if _translation.service_down():
+            print(f"::warning title=Haber çevrilemedi::Çeviri servisi kesintide; {len(failed)} haber yayınlanmadı, "
+                  "deneme sayılmadı, servis dönünce yeniden denenecek.")
+            return
+        for key, item, part in failed:
+            self._count_translation_attempt(key, item, part)
+
+    def _count_translation_attempt(self, key: str, item: object, part: str) -> None:
+        attempt_key = f"translate:{key}"
         try:
             attempts = int(self._state.bump_attempt(attempt_key))
         except Exception:  # noqa: BLE001 — sayaç tutulamıyorsa sonsuz deneme yerine hemen bırak
@@ -947,7 +995,6 @@ class NewsDetector:
         else:
             print(f"::warning title=Haber çevrilemedi::{part} Türkçeye çevrilemedi (deneme {attempts}/"
                   f"{MAX_TRANSLATION_ATTEMPTS}); haber yayınlanmadı, sonraki koşuda yeniden denenecek [{source}]: {title}")
-        return "", ""
 
     def reset(self) -> None:
         """Görülmüş anahtarları sıfırlar — test veya günlük reset için."""
