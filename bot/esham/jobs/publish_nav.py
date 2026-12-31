@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
+from ..formatting import today_tr
 from ..kap_http import KapUnavailable, gate
 from ..sources.kap_financials import KapFinancials, iter_fr_rows
 from ..sources.kap_holdings import KapHoldings, fold_title, match_listed
@@ -34,7 +35,7 @@ def title_to_ticker(prefer: set[str], days: int = 150, step: int = 10) -> dict[s
     Bir şirketin birden çok kodu olabilir (ör. "YKBNK, YKB"): evrendeki (``prefer``) kod önceliklidir."""
     kf = KapFinancials()
     out: dict[str, str] = {}
-    end = date.today()
+    end = today_tr()
     w = end - timedelta(days=days)
     while w < end:
         w_end = min(w + timedelta(days=step), end)

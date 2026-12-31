@@ -28,6 +28,7 @@ from typing import Any
 import requests
 
 from ..config import default_headers, get_logger, settings
+from ..formatting import today_tr
 from ..kap_http import KapUnavailable, kap_get, kap_post
 from ..ratios import Period
 
@@ -130,6 +131,21 @@ def decode_page(raw: bytes) -> str:
     return "".join(json.loads(p) for p in parts) if parts else text
 
 
+def _align_cells(cells: list[float | None], n_cols: int) -> list[float | None] | None:
+    """Satırın değer hücrelerini başlıktaki dönem sütunlarıyla hizalar; hizalanamıyorsa None (satır atlanır).
+
+    Boş hücre YERİNDE kalır (None): eskiden boşlar atılıyor, kalan değerler sola kayıyor ve önceki dönemin rakamı
+    cari dönem sütununa düşüyordu. Hücre sayısı sütun sayısından farklıysa yalnız dolu hücre sayısı sütun sayısına
+    eşitken (fazlalık boş hücre dönem sütunu değildir) değerler sırayla alınır; aksi hâlde hangi değerin hangi
+    döneme ait olduğu bilinemez. Başlık tanınmadıysa (``n_cols == 0``) hücreler olduğu gibi döner."""
+    if not n_cols or len(cells) == n_cols:
+        return cells
+    filled = [v for v in cells if v is not None]
+    if not filled:
+        return [None] * n_cols
+    return filled if len(filled) == n_cols else None
+
+
 def parse_report(html: str) -> dict[str, Any]:
     """Gömülü HTML → {scale, currency, consolidated, statements: {balance|income|cashflow: {columns, rows}}}.
 
@@ -158,16 +174,6 @@ def parse_report(html: str) -> dict[str, Any]:
         kind = classify_statement(concepts)
         if not kind or (kind in statements and len(trs) <= statements[kind]["n_rows"]):
             continue
-        rows: dict[str, list[float | None]] = {}
-        for tr in trs:
-            c = _concept(tr)
-            if not c:
-                continue
-            vals = [parse_tr_number(td.get_text(" ", strip=True)) for td in tr.select("td.taxonomy-context-value")]
-            vals = [v for v in vals if v is not None]
-            if not vals:
-                continue
-            rows.setdefault(_bare(c), vals)
         table = trs[0].find_parent("table")
         head = re.sub(r"\s+", " ", table.get_text(" ")) if table else ""
         cols = []
@@ -178,6 +184,19 @@ def parse_report(html: str) -> dict[str, Any]:
                 "start": _iso(mt.group(3)) if mt.group(4) else None,
                 "end": _iso(mt.group(4) or mt.group(3)),
             })
+        rows: dict[str, list[float | None]] = {}
+        for tr in trs:
+            c = _concept(tr)
+            if not c:
+                continue
+            vals = _align_cells(
+                [parse_tr_number(td.get_text(" ", strip=True)) for td in tr.select("td.taxonomy-context-value")], len(cols))
+            if vals is None:
+                log.warning("KAP: %s satırı atlandı — hücre sayısı başlıktaki sütun sayısı (%d) ile uyuşmuyor", c, len(cols))
+                continue
+            if all(v is None for v in vals):
+                continue
+            rows.setdefault(_bare(c), vals)
         statements[kind] = {"columns": cols, "rows": rows, "n_rows": len(trs)}
     return {"scale": scale, "currency": currency, "consolidated": consolidated, "statements": statements}
 
@@ -349,7 +368,7 @@ class KapFinancials:
 
     def list_reports(self, tickers: set[str], months: int = 24) -> list[dict[str, Any]]:
         """Son ``months`` aydaki 'Finansal Rapor' bildirimleri (konsolide öncelikli), 60 günlük pencerelerle."""
-        end = date.today()
+        end = today_tr()
         found: dict[str, dict[str, Any]] = {}
         start = end - timedelta(days=int(months * 30.5))
 

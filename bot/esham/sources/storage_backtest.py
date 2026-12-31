@@ -52,6 +52,9 @@ class SeasonResult:
     kazanan_strateji: str = ""
 
 
+#: Serinin sınanan ilk hasat sezonu. Son sezon sabit değildir: serinin son yılından okunur.
+ILK_SEZON_YILI = 2020
+
 #: Sınanan depolama vadeleri (ay).
 VADELER = (3, 6, 9)
 
@@ -195,7 +198,10 @@ class StorageStrategyBacktester:
                 return round(aylik_toplam[key] / aylik_adet[key], 4)
             return None
 
-        yillar = [2020, 2021, 2022, 2023, 2024, 2025]
+        # Son sezon seriden okunur (sabit liste 2025'te bitiyordu: 2026 hasadı ve sonrası hiç sınanmıyordu).
+        # Hasat ayı ya da satış ayı fiyatı henüz olmayan sezon/vade aşağıda zaten atlanır.
+        son_yil = max(int(k[:4]) for k in aylik_toplam)
+        yillar = list(range(ILK_SEZON_YILI, max(son_yil, ILK_SEZON_YILI) + 1))
         sezon_sonuclari: list[SeasonResult] = []
 
         vadeler = [

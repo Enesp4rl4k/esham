@@ -98,6 +98,12 @@ def parse_tr_pct(text: str) -> float | None:
     return v if math.isfinite(v) else None
 
 
+def today_tr(now: datetime | None = None) -> date:
+    """Türkiye'nin takvim günü. "Bugün" kararı buradan okunur: koşucu (GitHub Actions) UTC çalışır ve
+    ``date.today()`` 00:00-03:00 TSİ arasında bir gün (yılbaşında bir yıl) geride kalır."""
+    return to_tr(now).date() if now is not None else datetime.now(TR_TZ).date()
+
+
 def tr_money(value: float) -> str:
     """Büyüklüğe göre milyar/milyon TL biçimler (birim küçük harf)."""
     if not is_number(value):

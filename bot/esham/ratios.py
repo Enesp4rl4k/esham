@@ -20,6 +20,8 @@ import math
 from datetime import date, timedelta
 from typing import Any
 
+from .formatting import today_tr
+
 Period = dict[str, Any]  # {"date": "2025-12-31", "revenue": ..., ...}; eksik kalem = anahtar yok/None
 
 FLOW_KEYS = (
@@ -122,7 +124,7 @@ def build_ttm_snapshot(quarters: list[Period], annual: list[Period], today: date
     ``_fiscal_years``: kullanılabilir (``annual_cutoff``) yıllık satırlar; karışık dönemli oranın aynı yıldan kurulması için."""
     snap: dict[str, Any] = {}
     periods: dict[str, dict[str, str]] = {}
-    cutoff = annual_cutoff(annual, today or date.today())
+    cutoff = annual_cutoff(annual, today or today_tr())
     recent = [] if cutoff is None else [p for p in annual if str(p.get("date"))[:7] >= cutoff[:7]]
     for k in FLOW_KEYS:
         snap[k] = ttm(quarters, k)

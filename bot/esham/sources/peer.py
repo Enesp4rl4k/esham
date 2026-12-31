@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 import requests
 
 from ..config import default_headers, get_logger, sample_data_allowed, settings
-from ..formatting import tr_money, tr_number, tr_pct
+from ..formatting import today_tr, tr_money, tr_number, tr_pct
 from .bars import traded_in_chart
 from .sector import SECTORS
 
@@ -378,7 +378,5 @@ def sector_for_today() -> str:
     Haftalık işler aynı sektörü tekrarlamasın; örneklem zamanla zenginleşsin.
     `scheduler` (uzun süreç) ve GitHub Actions workflow'u bu fonksiyonu paylaşır.
     """
-    from datetime import date
-
     keys = sorted(PEER_GROUPS)
-    return keys[date.today().isocalendar().week % len(keys)]
+    return keys[today_tr().isocalendar().week % len(keys)]

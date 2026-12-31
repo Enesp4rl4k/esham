@@ -572,7 +572,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     tm = sub.add_parser("tmo", help="TMO müdahale fiyatları arşivi ve TÜRİB karşılaştırması")
     tm.add_argument("--product", default="BUĞDAY EKMEKLİK", help="Ürün adı (varsayılan: BUĞDAY EKMEKLİK)")
-    tm.add_argument("--year", type=int, default=2026, help="Referans yılı (varsayılan: 2026)")
+    tm.add_argument("--year", type=int, default=None, help="Sezon yılı (varsayılan: geçerli sezon; --list ile tüm yıllar)")
     tm.add_argument("--category", default=None, help="Kategori filtresi (ör. Buğday, Arpa, Mısır)")
     tm.add_argument("--list", action="store_true", help="Tüm TMO arşiv kayıtlarını listele")
     tm.set_defaults(func=_cmd_tmo)

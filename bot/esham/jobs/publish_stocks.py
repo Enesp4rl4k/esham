@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
-from ..formatting import price_day
+from ..formatting import price_day, today_tr
 from ..freshness import STOCK_ROW_STALE_HOURS
 from .. import ratios as R
 from ..kap_merge import choose_source, merge_statements
@@ -43,7 +43,7 @@ def _quality_flags(snap: dict, quarterly: list, annual: list, financial: bool, t
     if snap.get("_basis") == "yillik":
         flags.append("ttm_yok_yillik_kullanildi")
     last = (quarterly or annual)[-1]["date"] if (quarterly or annual) else None
-    if last and ((today or date.today()) - date.fromisoformat(last)).days > 200:
+    if last and ((today or today_tr()) - date.fromisoformat(last)).days > 200:
         flags.append("bilanco_eski")
     # TTM gelir, aralık sonu yıllık gelirle uyuşmalı (TMS 29 / çeyrek kümülatif hatası tespiti)
     if quarterly and annual and len(quarterly) >= 4:
@@ -115,7 +115,7 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         price=raw["price"],
         market_cap=mcap,
         # Yahoo'da hiç temettü kaydı yoksa "0" demek yanıltıcı → None (UI "—")
-        dividend_per_share_ttm=dividend_ttm(raw["dividends"], date.today().isoformat()) if raw["dividends"] else None,
+        dividend_per_share_ttm=dividend_ttm(raw["dividends"], today_tr().isoformat()) if raw["dividends"] else None,
         financial=financial,
     )
     unusual = R.unusual_ratios(snap, rat)

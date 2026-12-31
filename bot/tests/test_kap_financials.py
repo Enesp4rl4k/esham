@@ -141,3 +141,70 @@ def test_build_periods_derives_q4_and_annual():
 
 def test_snapshot_returns_none_without_core_statements():
     assert report_snapshot({"scale": 1, "currency": "TRY", "consolidated": True, "statements": {}}) is None
+
+
+# ---- Boş hücre: değerler sola kaymaz -------------------------------------------------------------
+
+_INCOME_HEAD = ("Cari Dönem 01.01.2026 - 30.09.2026 Önceki Dönem 01.01.2025 - 30.09.2025 "
+                "Cari Dönem 3 Aylık 01.07.2026 - 30.09.2026 Önceki Dönem 3 Aylık 01.07.2025 - 30.09.2025")
+
+
+def _income(*rows: tuple[str, list[str]]) -> dict:
+    body = "".join(_row("general_role_310003", i, c, *v) for i, (c, v) in enumerate(rows))
+    return parse_report(_table(_INCOME_HEAD, body))["statements"]["income"]
+
+
+def test_empty_cell_keeps_its_column():
+    """Cari dönem hücresi boşsa önceki dönemin değeri cari dönem sütununa düşmez."""
+    inc = _income(
+        ("ifrs-full_Revenue", ["981.030", "690.825", "395.961", "282.789"]),
+        ("ifrs-full_ProfitLoss", ["80.228", "80.951", "61.462", "56.016"]),
+        ("ifrs-full_GrossProfit", ["", "118.687", "", "62.541"]),
+        ("ifrs-full_CostOfSales", ["-870.649", "", "-328.167", ""]),
+    )
+    assert len(inc["columns"]) == 4
+    assert inc["rows"]["GrossProfit"] == [None, 118687.0, None, 62541.0]
+    assert inc["rows"]["CostOfSales"] == [-870649.0, None, -328167.0, None]
+    assert inc["rows"]["Revenue"] == [981030.0, 690825.0, 395961.0, 282789.0]
+
+
+def test_snapshot_does_not_report_previous_period_as_current():
+    html = make_html().replace(
+        '<td class="taxonomy-context-value">110.381</td><td class="taxonomy-context-value">118.687</td>',
+        '<td class="taxonomy-context-value"></td><td class="taxonomy-context-value">118.687</td>')
+    assert html != make_html()
+    s = report_snapshot(parse_report(html))
+    assert s["ytd"]["gross_profit"] is None  # eskiden 118.687 mn (2025'in rakamı) cari dönem diye yazılıyordu
+    assert s["ytd"]["revenue"] == 981_030_000_000
+
+
+def test_row_whose_cell_count_differs_from_header_is_skipped_with_warning(caplog):
+    with caplog.at_level("WARNING"):
+        inc = _income(
+            ("ifrs-full_Revenue", ["981.030", "690.825", "395.961", "282.789"]),
+            ("ifrs-full_ProfitLoss", ["80.228", "80.951", "61.462", "56.016"]),
+            ("ifrs-full_GrossProfit", ["110.381", "118.687", "67.794"]),            # 3 hücre / 4 sütun
+            ("ifrs-full_CostOfSales", ["-870.649", "", "-572.138", "", "-328.167"]),  # 5 hücre, 3 dolu: hizalanamaz
+        )
+    assert "GrossProfit" not in inc["rows"] and "CostOfSales" not in inc["rows"]
+    assert "Revenue" in inc["rows"]
+    assert sum("sütun sayısı" in r.getMessage() for r in caplog.records) == 2
+
+
+def test_extra_always_empty_cell_does_not_drop_or_shift_full_rows():
+    """Başlıktaki dönem sayısından bir fazla hücre ve dolu hücre sayısı dönem sayısına eşit: boş hücre
+    dönem sütunu değildir (ör. dipnot), değerler sırayla dönemlere aittir."""
+    inc = _income(
+        ("ifrs-full_Revenue", ["", "981.030", "690.825", "395.961", "282.789"]),
+        ("ifrs-full_ProfitLoss", ["", "80.228", "80.951", "61.462", "56.016"]),
+    )
+    assert inc["rows"]["Revenue"] == [981030.0, 690825.0, 395961.0, 282789.0]
+
+
+def test_all_empty_row_does_not_shadow_a_later_row_of_the_same_concept():
+    inc = _income(
+        ("ifrs-full_Revenue", ["", "", "", ""]),
+        ("ifrs-full_Revenue", ["981.030", "690.825", "395.961", "282.789"]),
+        ("ifrs-full_ProfitLoss", ["80.228", "80.951", "61.462", "56.016"]),
+    )
+    assert inc["rows"]["Revenue"][0] == 981030.0

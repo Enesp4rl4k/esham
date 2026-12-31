@@ -19,6 +19,7 @@ from typing import Any
 import requests
 
 from ..config import default_headers, get_logger
+from ..formatting import today_tr
 from ..kap_http import KapUnavailable, kap_get
 from .kap_financials import BASE_URL, decode_page, iter_fr_rows, parse_tr_number
 
@@ -337,5 +338,5 @@ def disclosure_url(index: str) -> str:
 
 
 def window(days: int, today: date | None = None) -> tuple[date, date]:
-    end = today or date.today()
+    end = today or today_tr()
     return end - timedelta(days=days), end
