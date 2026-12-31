@@ -7,6 +7,7 @@ on:
     paths:
       - "bot/**"
       - "web/src/lib/neutral-*.json"  # bot süzgeci bu ortak kural/vektör dosyalarını okur
+      - "web/src/lib/fund-clean-vectors.json"  # fon temizliği ortak vektörleri (bot/tests/test_fund_clean.py)
       - ".github/workflows/bot-tests.yml"
       - ".github/workflows/web-ci.yml"  # yayın kapısı testi, kapı komutlarının Web CI ile aynı olduğunu denetler
   push:
@@ -14,6 +15,7 @@ on:
     paths:
       - "bot/**"
       - "web/src/lib/neutral-*.json"  # bot süzgeci bu ortak kural/vektör dosyalarını okur
+      - "web/src/lib/fund-clean-vectors.json"  # fon temizliği ortak vektörleri (bot/tests/test_fund_clean.py)
       - ".github/workflows/bot-tests.yml"
       - ".github/workflows/web-ci.yml"  # yayın kapısı testi, kapı komutlarının Web CI ile aynı olduğunu denetler
   workflow_dispatch: {}

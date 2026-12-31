@@ -267,3 +267,44 @@ test("kırık serili fon sayfasında tek açıklama cümlesi, yalnız kırılma 
   assert.equal(PRICE_BREAK_NOTE, "Fiyat serisinde açıklanamayan bir sıçrama olduğu için bu sıçramayı içeren dönemlerin getirileri gösterilmiyor.");
   assert.match(read("../app/fon/[kod]/page.tsx"), /\{priceBreak !== null && <p [^>]*data-price-break-note>\{PRICE_BREAK_NOTE\}<\/p>\}/);
 });
+
+// ─── Bot ile ortak kural ───────────────────────────────────────────────────
+// Bot kategori medyanını bu temizlikten geçen satırlardan hesaplar (bot/esham/fund_clean.py). Aynı vektörler iki tarafta
+// koşar (bot/tests/test_fund_clean.py): kural bir tarafta değişirse diğer tarafın testi kırılır.
+import { MIN_CATEGORY_FUNDS, buildFundRowCleanup } from "./funds.ts";
+const VECTORS = JSON.parse(fs.readFileSync(new URL("./fund-clean-vectors.json", import.meta.url), "utf8"));
+
+test("ortak vektörler: sabitler, kırılma günü ve dönem ölçütü bot ile aynı", () => {
+  assert.deepEqual(VECTORS.constants, { price_break_low: PRICE_BREAK_LOW, price_break_high: PRICE_BREAK_HIGH, row_detail_max_gap: ROW_DETAIL_MAX_GAP, min_category_funds: MIN_CATEGORY_FUNDS });
+  for (const v of VECTORS.last_price_break) assert.equal(lastPriceBreak(v.prices), v.want, JSON.stringify(v.prices));
+  for (const v of VECTORS.last_implied_price_break) assert.equal(lastImpliedPriceBreak(v.dates, v.aum ?? undefined, v.shares ?? undefined), v.want, JSON.stringify(v));
+  for (const v of VECTORS.period_broken) assert.equal(periodBroken(v.as_of, v.key, v.break), v.want, JSON.stringify(v));
+  assert.ok(VECTORS.last_price_break.length >= 10 && VECTORS.period_broken.length >= 20);
+});
+
+test("ortak vektörler: temizlenen satırlar ve onlardan çıkan kategori medyanı bot ile aynı", () => {
+  assert.ok(VECTORS.clean_and_median.length >= 5);
+  for (const v of VECTORS.clean_and_median) {
+    const cleanup = buildFundRowCleanup(v.rows, (code) => v.details[code] ?? null, v.series);
+    assert.deepEqual(cleanup, { breaks: v.want.breaks, fixes: v.want.fixes }, v.name);
+    const clean = cleanFundRows(v.rows, cleanup);
+    assert.deepEqual(clean, v.want.rows, v.name);
+    assert.deepEqual(Object.fromEntries(clean.map((f) => [f.code, f.r1y])), v.want.r1y, v.name);
+    // botun medyan ölçütü: yalnız YAT, TEFAS'ta işlem görmeyen hariç, kategoride en az MIN_CATEGORY_FUNDS değer
+    const by = {};
+    for (const f of clean) if (f.fund_type === "YAT" && f.tefas_open !== false && f.r1y !== null) (by[f.category] ??= []).push(f.r1y);
+    const med = {};
+    for (const [cat, a] of Object.entries(by)) {
+      if (a.length < MIN_CATEGORY_FUNDS) continue;
+      a.sort((x, y) => x - y);
+      med[cat] = Math.round((a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) * 100) / 100;
+    }
+    assert.deepEqual(med, v.want.category_median_1y, v.name);
+  }
+});
+
+test("fon okuyucusu temizlik girdisini ortak kuraldan kurar (ayrı bir kopya yok)", () => {
+  const data = fs.readFileSync(new URL("./funds-data.ts", import.meta.url), "utf8");
+  assert.match(data, /cleanupCache = buildFundRowCleanup\(readUniverse\(\)\?\.funds \?\? \[\], readFund, loadFundSeriesDoc\(\)\);/);
+  assert.doesNotMatch(data, /lastImpliedPriceBreak|rowDetailFix/);
+});

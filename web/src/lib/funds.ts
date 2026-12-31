@@ -265,6 +265,40 @@ export function cleanFundRows<T extends FundRow>(funds: T[], c: FundRowCleanup):
   return funds.map((f) => blankBrokenRow(c.fixes[f.code] ? { ...f, ...c.fixes[f.code] } : f, c.breaks[f.code]));
 }
 
+/** Aylık seri belgesinin temizlikte okunan kısmı (fund-series.ts `FundSeriesDoc` bununla uyumludur). */
+export interface CleanupSeries {
+  dates?: readonly string[];
+  funds?: Record<string, { aum?: readonly (number | null)[]; shares?: readonly (number | null)[] }>;
+}
+
+/**
+ * Temizliğin girdisini kurar. Ayrıntı dosyası olan fonda (`detail: true` ve dosya okunabiliyor) günlük fiyat serisine,
+ * olmayanda aylık seriden türeyen birim fiyata (büyüklük ÷ pay) bakılır; ayrıntısı olan fonda satır ayrıntıdan büyük
+ * ayrışıyorsa `fixes` dolar.
+ *
+ * BOT İLE ORTAK KURAL: bot kategori medyanını bu temizlikten geçen satırlardan hesaplar (bot/esham/fund_clean.py aynı
+ * kuralın Python karşılığıdır). İki taraf `fund-clean-vectors.json` ortak vektörleriyle sınanır (funds.test.mjs,
+ * bot/tests/test_fund_clean.py): buradaki bir kural değişikliği vektörleri ve Python tarafını da değiştirmeyi gerektirir.
+ */
+export function buildFundRowCleanup(
+  funds: readonly FundRow[],
+  detailOf: (code: string) => Pick<FundDetail, "prices" | "returns" | "real_1y" | "category_rank"> | null,
+  series: CleanupSeries | null | undefined,
+): FundRowCleanup {
+  const out: FundRowCleanup = { breaks: {}, fixes: {} };
+  for (const f of funds) {
+    const detail = f.detail === true ? detailOf(f.code) : null;
+    const s = series?.funds?.[f.code];
+    let at: string | null = null;
+    if (detail) at = lastPriceBreak(detail.prices);
+    else if (s && Array.isArray(series?.dates)) at = lastImpliedPriceBreak(series.dates, s.aum, s.shares);
+    if (at) out.breaks[f.code] = at;
+    const fix = detail ? rowDetailFix(f, detail) : null;
+    if (fix) out.fixes[f.code] = fix;
+  }
+  return out;
+}
+
 /** Ortalama ± getiri tablosunda gösterilen dönemler. */
 export const PERIODS: { key: ReturnKey; label: string }[] = [
   { key: "r1m", label: "1 Ay" },

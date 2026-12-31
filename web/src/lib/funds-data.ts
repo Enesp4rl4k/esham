@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 import type { FundDetail, FundUniverse } from "./funds";
-import { blankBrokenDetail, cleanFundRows, lastImpliedPriceBreak, lastPriceBreak, rowDetailFix, type FundRowCleanup } from "./funds.ts";
+import { blankBrokenDetail, buildFundRowCleanup, cleanFundRows, lastPriceBreak, type FundRowCleanup } from "./funds.ts";
 import type { FundSeriesDoc } from "./fund-series";
 
 const DATA = () => path.join(process.cwd(), "public", "data");
@@ -32,23 +32,12 @@ let cleanupCache: FundRowCleanup | undefined;
  * `breaks`: fiyat serisi kırık fonlar, kod → son kırılma günü. Ayrıntı dosyası olan fonda günlük fiyat serisine, olmayanda
  * aylık seriden türeyen birim fiyata (büyüklük ÷ pay) bakılır.
  * `fixes`: ayrıntı dosyası olan fonda liste satırı ayrıntıdan büyük ayrışıyorsa satıra yazılacak getiriler.
+ * Kuralın kendisi `buildFundRowCleanup` içindedir (lib/funds); bot aynı kuralı kategori medyanı için uygular.
  */
 export function fundRowCleanup(): FundRowCleanup {
   if (cleanupCache) return cleanupCache;
-  const out: FundRowCleanup = { breaks: {}, fixes: {} };
-  const series = loadFundSeriesDoc();
-  for (const f of readUniverse()?.funds ?? []) {
-    const detail = f.detail === true ? readFund(f.code) : null;
-    const s = series?.funds?.[f.code];
-    let at: string | null = null;
-    if (detail) at = lastPriceBreak(detail.prices);
-    else if (s && Array.isArray(series?.dates)) at = lastImpliedPriceBreak(series.dates, s.aum, s.shares);
-    if (at) out.breaks[f.code] = at;
-    const fix = detail ? rowDetailFix(f, detail) : null;
-    if (fix) out.fixes[f.code] = fix;
-  }
-  cleanupCache = out;
-  return out;
+  cleanupCache = buildFundRowCleanup(readUniverse()?.funds ?? [], readFund, loadFundSeriesDoc());
+  return cleanupCache;
 }
 
 /** Fiyat serisi kırık fonlar: kod → son kırılma günü. */
