@@ -33,7 +33,7 @@ Gecikme **düzeltilmiyor**; gecikmiş bir koşunun yanlış şey söylemesi enge
 
 - Kapanış, açılış, VİOP, ısı haritası, haftalık özet ve günlük rapor verinin işlem gününü/saatini esas alır; içerik artık doğru değilse üretilmez, doğruysa veri zamanı yazılır (`bot/esham/market_text.py`, testler: `bot/tests/test_late_runs.py`, `test_late_runs_other.py`).
 - Planlı saati geçmiş kapanış/makro/fon işleri, başlayan ilk zamanlanmış koşuda yakalanır (`bot/esham/catchup.py`).
-- Fon ayrıntısı: en yaşlı ayrıntı 168 saati aşınca koşu sınırı iki katına çıkar; TEFAS üst üste 3 fonda yanıt vermezse döngü durur ve süre bütçesi zaman aşımlarına harcanmaz (`bot/esham/jobs/publish_funds.py`).
+- Fon ayrıntısı: en yaşlı ayrıntı 168 saati aşınca koşu sınırı iki katına çıkar; TEFAS üst üste 3 fonda yanıt vermezse döngü durur ve süre bütçesi zaman aşımlarına harcanmaz (`bot/esham/jobs/publish_funds.py`). TEFAS koşunun ortasında susarsa sıradaki (en yaşlı) fonlar geri çekilmeye alınmaz, sonraki koşu onlardan başlar; kuralın 240 saatlik sağlık sınırını ne kadar tuttuğu ağsız simülasyonla ölçülür (`bot/tests/test_funds_rotation_sim.py`).
 
 Bu belgenin ilk sürümündeki saat pencereli koruma (`timing.py`: planlı saatten belli süre sonra raporu atlama, başlığa "gecikmeli" etiketi) master'daki veri zamanına dayalı çözümle çeliştiği için **alınmadı**.
 

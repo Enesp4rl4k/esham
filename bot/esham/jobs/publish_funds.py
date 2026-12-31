@@ -10,7 +10,8 @@
     serisi ister → liste satırında ``null`` kalır (uydurulmaz).
   * AYRINTI: portföy büyüklüğüne göre ilk ``DETAIL_TOP_N`` fon için fon başına 2 istek (fiyat serisi + bilgi).
     En eskiden başlayarak, koşu başına istek/süre bütçesiyle döner; kademeli (atomik) yazılır; engelde durur ve
-    o ana kadarki ilerleme korunur; üst üste başarısız fon ``FAIL_BACKOFF_DAYS`` boyunca sıraya girmez.
+    o ana kadarki ilerleme korunur; alınamayan fon ``FAIL_BACKOFF_DAYS`` boyunca sıraya girmez (TEFAS koşunun sonunda
+    sustuysa girer: hata fonun değildir).
     İlk N'den düşen fonun ayrıntısı yenilenmez; ``FUND_DETAIL_KEEP_HOURS`` dolana dek kalır, sonra ``detail`` kalkar.
 
 Emeklilik fonları (EMK) kapsam dışıdır. BYF'ler (borsa yatırım fonları) için TEFAS büyüklük çağrısı satır
@@ -50,6 +51,10 @@ CATCHUP_FACTOR = 2
 CHECKPOINT_EVERY = 25
 #: Üst üste bu kadar fon yanıt vermezse TEFAS takılmış sayılır, döngü durur (2026-12-15: 5 fon x ~193 sn = tüm bütçe).
 MAX_CONSECUTIVE_FAILS = 3
+#: Alınamayan fon bu kadar gün sıraya girmez. İstisna: koşunun SONUNDAKİ hata dizisi (TEFAS önce yanıt verdi, sonra koşu
+#: bitene dek kimseye vermedi) fonun değil TEFAS'ın hatasıdır ve geri çekilme yazılmaz. Neden: susma anında sıradaki fonlar
+#: tanım gereği en yaşlılardır; 24 Aralık 2026'da 169 saatlik 5 fon böyle iki gün bekletildi, hafta sonuyla 244 saate çıkıp
+#: sağlık sınırını (240) aştı. Ölçüm: tests/test_funds_rotation_sim.py.
 FAIL_BACKOFF_DAYS = 2
 FUND_TYPES = ("YAT", "BYF")  # EMK (emeklilik) bilerek yok
 
@@ -417,6 +422,7 @@ def run_funds(
     ranks = T.rank_in_categories(tables["YAT"])
     since_ckpt = 0
     consecutive_fails = 0
+    unanswered: list[str] = []  # TEFAS'ın son yanıtından beri zaman aşımına düşen fonlar
     for i, code in enumerate(todo, 1):
         if deadline is not None and time.monotonic() >= deadline:
             report.skipped.extend(todo[i - 1:])
@@ -440,6 +446,7 @@ def run_funds(
             report.failed.append(code)
             merged[code]["last_fail"] = now_iso
             consecutive_fails += 1
+            unanswered.append(code)
             if consecutive_fails >= MAX_CONSECUTIVE_FAILS:
                 report.blocked = f"TEFAS üst üste {consecutive_fails} fonda yanıt vermedi"
                 report.skipped.extend(todo[i:])
@@ -450,8 +457,10 @@ def run_funds(
             log.warning("Fiyat serisi yok, atlandı: %s", code)
             report.failed.append(code)
             merged[code]["last_fail"] = now_iso
+            unanswered.clear()  # TEFAS yanıt verdi (boş seri): öncekilerin hatası kendilerine ait
             continue
         consecutive_fails = 0
+        unanswered.clear()
         fund["fund_type"] = by_code[code]["fund_type"]
         fund["updated_at"] = now_iso
         _write(d / "funds" / f"{code}.json", fund)
@@ -463,6 +472,12 @@ def run_funds(
             checkpoint()
             since_ckpt = 0
             log.info("Fon ayrıntı ilerleme: %d/%d", i, len(todo))
+    if unanswered and report.refreshed:
+        # Bu koşuda TEFAS yanıt verdi, sonra sustu: sondaki fonlar geri çekilmeye alınmaz, sonraki koşu onlardan başlar.
+        # Hiçbir fon yanıt almadıysa (ayırt edilemez) geri çekilme kalır: hep alınamayan fonlar sırayı kilitlemesin.
+        for code in unanswered:
+            merged[code].pop("last_fail", None)
+        log.warning("TEFAS koşunun sonunda sustu; %d fon geri çekilmeye alınmadı, sonraki koşuda yeniden denenecek.", len(unanswered))
     checkpoint()
     # ---- 4) aylık seri (büyüklük / pay / tahmini akış / yatırımcı geçmişi): engel varsa dokunulmaz
     if report.blocked is None:
