@@ -115,8 +115,9 @@ def row_detail_fix(row: dict[str, Any], detail: dict[str, Any]) -> dict[str, Any
     )
     if not apart:
         return None
-    rank = detail.get("category_rank") or {}
-    fix: dict[str, Any] = {"real_1y": detail.get("real_1y"), "rank": rank.get("rank"), "rank_of": rank.get("of")}
+    # Kategori sırası uydurulmaz: evren satırındaki sıra zaten temiz getirilerden hesaplanır (publish_funds.clean_view);
+    # ayrıntı dosyasındaki sıra o dosyanın yazıldığı günün kopyasıdır.
+    fix: dict[str, Any] = {"real_1y": detail.get("real_1y")}
     for rk, dk in _ROW_PERIODS:
         fix[rk] = returns.get(dk)
     return fix

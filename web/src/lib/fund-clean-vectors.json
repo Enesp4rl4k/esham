@@ -140,10 +140,10 @@
    "series": null,
    "want": {
     "breaks": {},
-    "fixes": {"BTJ": {"real_1y": -13.6394, "rank": 231, "rank_of": 376, "r1m": 2.3334, "r3m": -10.2226, "r6m": -3.6909, "ytd": 11.4457, "r1y": 12.3351, "r3y": null, "r5y": null}, "KLH": {"real_1y": null, "rank": null, "rank_of": null, "r1m": 2.6362, "r3m": null, "r6m": null, "ytd": null, "r1y": -20.3414, "r3y": null, "r5y": null}},
+    "fixes": {"BTJ": {"real_1y": -13.6394, "r1m": 2.3334, "r3m": -10.2226, "r6m": -3.6909, "ytd": 11.4457, "r1y": 12.3351, "r3y": null, "r5y": null}, "KLH": {"real_1y": null, "r1m": 2.6362, "r3m": null, "r6m": null, "ytd": null, "r1y": -20.3414, "r3y": null, "r5y": null}},
     "r1y": {"BTJ": 12.3351, "KLH": -20.3414, "EQ": 10, "LONG": 30, "W": -30},
     "rows": [
-     {"code": "BTJ", "name": "X", "category": "Serbest", "fund_type": "YAT", "tefas_open": true, "risk": 6, "price": null, "daily": null, "aum": 1000000000, "investors": null, "fee": 2, "as_of": "2026-12-28", "r1m": 2.3334, "r3m": -10.2226, "r6m": -3.6909, "ytd": 11.4457, "r1y": 12.3351, "r3y": null, "r5y": null, "real_1y": -13.6394, "vol": null, "mdd": null, "sharpe": null, "rank": 231, "rank_of": 376, "detail": true},
+     {"code": "BTJ", "name": "X", "category": "Serbest", "fund_type": "YAT", "tefas_open": true, "risk": 6, "price": null, "daily": null, "aum": 1000000000, "investors": null, "fee": 2, "as_of": "2026-12-28", "r1m": 2.3334, "r3m": -10.2226, "r6m": -3.6909, "ytd": 11.4457, "r1y": 12.3351, "r3y": null, "r5y": null, "real_1y": -13.6394, "vol": null, "mdd": null, "sharpe": null, "rank": 347, "rank_of": 376, "detail": true},
      {"code": "KLH", "name": "X", "category": "Serbest", "fund_type": "YAT", "tefas_open": true, "risk": 6, "price": null, "daily": null, "aum": 1000000000, "investors": null, "fee": 2, "as_of": "2026-12-28", "r1m": 2.6362, "r3m": null, "r6m": null, "ytd": null, "r1y": -20.3414, "r3y": null, "r5y": null, "real_1y": null, "vol": null, "mdd": null, "sharpe": null, "rank": null, "rank_of": null, "detail": true},
      {"code": "EQ", "name": "X", "category": "Serbest", "fund_type": "YAT", "tefas_open": true, "risk": 6, "price": null, "daily": null, "aum": 1000000000, "investors": null, "fee": 2, "as_of": "2026-12-28", "r1m": null, "r3m": null, "r6m": null, "ytd": null, "r1y": 10, "r3y": null, "r5y": null, "real_1y": null, "vol": null, "mdd": null, "sharpe": null, "rank": null, "rank_of": null, "detail": true},
      {"code": "LONG", "name": "X", "category": "Serbest", "fund_type": "YAT", "tefas_open": true, "risk": 6, "price": null, "daily": null, "aum": 1000000000, "investors": null, "fee": 2, "as_of": "2026-12-28", "r1m": null, "r3m": null, "r6m": null, "ytd": null, "r1y": 30, "r3y": null, "r5y": 2230.6, "real_1y": null, "vol": null, "mdd": null, "sharpe": null, "rank": null, "rank_of": null, "detail": true},
@@ -170,7 +170,7 @@
    "series": {"dates": ["2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-31", "2026-11-30", "2026-12-30"], "funds": {}},
    "want": {
     "breaks": {"FIXBRK": "2026-12-02"},
-    "fixes": {"FIXBRK": {"real_1y": null, "rank": null, "rank_of": null, "r1m": null, "r3m": null, "r6m": null, "ytd": null, "r1y": -20, "r3y": null, "r5y": null}},
+    "fixes": {"FIXBRK": {"real_1y": null, "r1m": null, "r3m": null, "r6m": null, "ytd": null, "r1y": -20, "r3y": null, "r5y": null}},
     "r1y": {"FIXBRK": null, "DEAD": 500, "ETF": 300, "NUL": null, "K": 10, "L": 20, "M": 30.005, "N": 44.444, "Z1": 1, "Z2": 2},
     "rows": [
      {"code": "FIXBRK", "name": "X", "category": "Serbest", "fund_type": "YAT", "tefas_open": true, "risk": 6, "price": null, "daily": null, "aum": 1000000000, "investors": null, "fee": 2, "as_of": "2026-12-28", "r1m": null, "r3m": null, "r6m": null, "ytd": null, "r1y": null, "r3y": null, "r5y": null, "real_1y": null, "vol": null, "mdd": null, "sharpe": null, "rank": null, "rank_of": null, "detail": true},

@@ -242,13 +242,15 @@ export const ROW_DETAIL_MAX_GAP = 25;
 const GAP_PERIODS: [ReturnKey, DetailPeriod][] = [["r1m", "1m"], ["r3m", "3m"], ["r6m", "6m"], ["ytd", "ytd"], ["r1y", "1y"]];
 
 /** Satır ayrıntıdan büyük ayrışıyorsa satıra yazılacak alanlar (ayrıntı dosyasındaki değerler); ayrışmıyorsa null. */
-export function rowDetailFix(row: FundRow, d: Pick<FundDetail, "returns" | "real_1y" | "category_rank">): Partial<FundRow> | null {
+export function rowDetailFix(row: FundRow, d: Pick<FundDetail, "returns" | "real_1y">): Partial<FundRow> | null {
   const apart = GAP_PERIODS.some(([rk, dk]) => {
     const a = row[rk], b = d.returns?.[dk];
     return typeof a === "number" && typeof b === "number" && Math.abs(a - b) > ROW_DETAIL_MAX_GAP;
   });
   if (!apart) return null;
-  const fix: Partial<FundRow> = { real_1y: d.real_1y ?? null, rank: d.category_rank?.rank ?? null, rank_of: d.category_rank?.of ?? null };
+  // Kategori sırası uydurulmaz: evren satırındaki sıra bot tarafından zaten temiz (uydurulmuş) getirilerden hesaplanır;
+  // ayrıntı dosyasındaki sıra o dosyanın yazıldığı günün kopyasıdır (paydası eski olabilir).
+  const fix: Partial<FundRow> = { real_1y: d.real_1y ?? null };
   for (const [rk, dk] of ROW_PERIODS) fix[rk] = d.returns[dk] ?? null;
   return fix;
 }
@@ -282,7 +284,7 @@ export interface CleanupSeries {
  */
 export function buildFundRowCleanup(
   funds: readonly FundRow[],
-  detailOf: (code: string) => Pick<FundDetail, "prices" | "returns" | "real_1y" | "category_rank"> | null,
+  detailOf: (code: string) => Pick<FundDetail, "prices" | "returns" | "real_1y"> | null,
   series: CleanupSeries | null | undefined,
 ): FundRowCleanup {
   const out: FundRowCleanup = { breaks: {}, fixes: {} };
@@ -297,23 +299,6 @@ export function buildFundRowCleanup(
     if (fix) out.fixes[f.code] = fix;
   }
   return out;
-}
-
-/**
- * Fon sayfası: kategori medyanı ve kategori sırası evren dosyasındaki GÜNCEL değerden okunur, böylece fon sayfası
- * kategori sayfasıyla aynı sayıyı gösterir. Ayrıntı dosyasındaki kopya o dosyanın yazıldığı günün değeridir (ayrıntılar
- * günlerce sonra yenilenir). Evrende değer yoksa (kategori medyanı yok, satır yok, satırın sırası boş) kopyaya düşülür.
- */
-export function withUniverseCategory(f: FundDetail, u: Pick<FundUniverse, "category_median_1y" | "funds"> | null | undefined): FundDetail {
-  if (!u) return f;
-  const m = u.category_median_1y?.[f.category];
-  const r = u.funds?.find((x) => x.code === f.code);
-  const ranked = r !== undefined && typeof r.rank === "number" && typeof r.rank_of === "number";
-  return {
-    ...f,
-    category_median_1y: typeof m === "number" ? m : f.category_median_1y,
-    category_rank: ranked ? { rank: r.rank as number, of: r.rank_of as number, by: "1y" } : f.category_rank,
-  };
 }
 
 /** Ortalama ± getiri tablosunda gösterilen dönemler. */

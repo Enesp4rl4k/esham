@@ -120,3 +120,12 @@ def test_clean_view_ranks_use_fixed_returns_and_skip_blanked_ones():
     assert ranks == {"LONG": (1, 5), "BTJ": (2, 5), "EQ": (3, 5), "KLH": (4, 5), "W": (5, 5)}
     v = VECTORS["clean_and_median"][0]
     assert "HPH" not in P.clean_view(v["rows"], v["details"].get, v["series"])[1]
+
+
+def test_row_detail_fix_leaves_rank_alone():
+    # Ayrıntı dosyasındaki sıra o dosyanın gününe aittir (eski payda); evren satırındaki sıra temiz kümeden yeniden hesaplanır.
+    v = next(c for c in VECTORS["clean_and_median"] if "BTJ" in c["name"])
+    fix = FC.row_detail_fix(v["rows"][0], v["details"]["BTJ"])
+    assert fix is not None and "rank" not in fix and "rank_of" not in fix and fix["r1y"] == 12.3351
+    btj = FC.clean_fund_rows(v["rows"], FC.build_cleanup(v["rows"], v["details"].get, v["series"]))[0]
+    assert (btj["rank"], btj["rank_of"]) == (347, 376)

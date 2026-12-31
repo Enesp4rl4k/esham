@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 import type { FundDetail, FundUniverse } from "./funds";
-import { blankBrokenDetail, buildFundRowCleanup, cleanFundRows, lastPriceBreak, withUniverseCategory, type FundRowCleanup } from "./funds.ts";
+import { blankBrokenDetail, buildFundRowCleanup, cleanFundRows, lastPriceBreak, type FundRowCleanup } from "./funds.ts";
 import type { FundSeriesDoc } from "./fund-series";
 
 const DATA = () => path.join(process.cwd(), "public", "data");
@@ -51,10 +51,14 @@ export function loadFundUniverse(): FundUniverse | null {
   return uniCache;
 }
 
-/** Fon ayrıntısı; kategori medyanı ve sırası evren dosyasındaki güncel değerden; fiyat serisi kırıksa etkilenen getiri ve risk alanları boşaltılmış olarak döner. */
+/**
+ * Fon ayrıntısı; fiyat serisi kırıksa etkilenen getiri ve risk alanları boşaltılmış olarak döner.
+ * Getiri, kategori medyanı ve kategori sırası AYNI ayrıntı dosyasından (aynı günün verisi) okunur: evren dosyasındaki
+ * bugünkü medyan/sıra ile ayrıntıdaki eski getiri aynı cümlede karşılaştırılmaz.
+ */
 export function loadFund(code: string): FundDetail | null {
   const raw = readFund(code);
-  return raw ? blankBrokenDetail(withUniverseCategory(raw, loadFundUniverse()), lastPriceBreak(raw.prices)) : null;
+  return raw ? blankBrokenDetail(raw, lastPriceBreak(raw.prices)) : null;
 }
 
 /** Yalnızca ayrıntı sayfası olan (`detail: true`) fonlar: liste düzeyindeki fonlar için `/fon/<KOD>` üretilmez. */
