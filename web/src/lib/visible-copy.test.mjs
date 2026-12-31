@@ -4,23 +4,11 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findBanned } from "./neutral.ts";
+import { FORBIDDEN, MIN_SHARED_CONTEXT, dataCorpus, forbiddenIn, ownForbiddenIn } from "./visible-copy-scan.mjs";
 
-// Görünen metinlerde (kaynak + varsa derlenmiş çıktı) geri dönmemesi gereken ifadeler. Kalıplar ifadenin
-// kendisini arar; URL slug'ları ve iç anahtarlar ("ucuz" gibi id değerleri, "dusuk-fk") yakalanmaz.
-const FORBIDDEN = [
-  /(düşük|yüksek)\s*=\s*(ucuz|pahalı|verimli|kârlı|fazla ödeme|az borçlu)/i,
-  /yapay zeka (destekli|ile analiz|tarafından otomatik)/i,
-  /yapay zekâ (destekli|ile analiz)/i,
-  /medyandan (iyi|zayıf)/i,
-  /daha avantajlı/i,
-  /(düşük|yüksek) iyi\)/i,
-  /ucuzluğa işaret|ucuzluk işareti/i,
-  /Yüksek Prim Potansiyeli|Piyasada Pahalı/,
-  /\bUcuz hisse(ler)?\b/i,
-  /Hedef Fiyat|Hedef Değer/, // DCF çıktısı "hedef" değil, varsayıma bağlı hesaplanan değerdir
-  /Anlık fiyat/, // fiyat canlı değil: etiket verinin zaman damgasını yazar (lib/data-date.ts)
-  /Kamuya Açık Bildirim ve Veri Özetleri|İstihbarat Platformu/, // sitenin tek vaadi: lib/site-copy.ts
-];
+// Görünen metinlerde (kaynak + varsa derlenmiş çıktı) geri dönmemesi gereken ifadeler: kalıplar ve veri/arayüz ayrımı
+// visible-copy-scan.mjs içindedir. Tarama yalnız BİZİM yazdığımız arayüz metnini denetler; web/content ve
+// web/public/data içinden sayfaya aynen taşınan kaynak metni (KAP başlığı, haber başlığı, rapor gövdesi) denetlenmez.
 
 const srcRoot = fileURLToPath(new URL("../", import.meta.url));
 const outRoot = fileURLToPath(new URL("../../out/", import.meta.url));
@@ -36,24 +24,50 @@ function walk(dir, accept, acc = []) {
 
 const isSource = (n) => /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n);
 
-function hits(files) {
-  const out = [];
-  for (const f of files) {
-    const txt = readFileSync(f, "utf-8");
-    for (const rx of FORBIDDEN) {
-      const m = rx.exec(txt);
-      if (m) out.push(`${f}: ${m[0]}`);
-    }
-  }
-  return out;
-}
+const contentRoot = fileURLToPath(new URL("../../content/", import.meta.url));
+const dataRoot = fileURLToPath(new URL("../../public/data/", import.meta.url));
+const isText = (n) => /\.(html|xml|txt|json|md)$/.test(n);
 
 test("kaynak: görünen metinlerde değer yargısı / 'yapay zeka destekli' ifadeleri yok", () => {
-  assert.deepEqual(hits(walk(srcRoot, isSource)), []);
+  const hits = walk(srcRoot, isSource).flatMap((f) => forbiddenIn(readFileSync(f, "utf-8")).map((m) => `${f}: ${m}`));
+  assert.deepEqual(hits, []);
 });
 
-test("derlenmiş çıktı (varsa): aynı ifadeler yok", { skip: !existsSync(outRoot) }, () => {
-  assert.deepEqual(hits(walk(outRoot, (n) => /\.(html|xml|txt|json)$/.test(n))), []);
+test("derlenmiş çıktı (varsa): bizim metnimizde aynı ifadeler yok (kaynak verisinden aynen gelen metin sayılmaz)", { skip: !existsSync(outRoot) }, () => {
+  const corpus = dataCorpus([contentRoot, dataRoot].filter(existsSync).flatMap((d) => walk(d, isText)).map((f) => readFileSync(f, "utf-8")));
+  const hits = walk(outRoot, (n) => /\.(html|xml|txt|json)$/.test(n)).flatMap((f) => ownForbiddenIn(readFileSync(f, "utf-8"), corpus).map((m) => `${f}: ${m}`));
+  assert.deepEqual(hits, []);
+});
+
+test("veri/arayüz ayrımı: gerçek KAP başlığı ve rapor gövdesi alarm vermez; bizim cümlemiz ve tek başına etiket yine yakalanır", () => {
+  const kap = "ARD GRUP BİLİŞİM TEKNOLOJİLERİ A.Ş.: Yapay Zekâ Destekli Güvenlik Cihazları ile Toplu Taşıma Araçlarının Dijital Dönüşümü";
+  const report = JSON.stringify({ title: kap, body: "### Bağlam\nKredi notu, şirketi rakiplerine kıyasla **daha avantajlı** finansman koşullarına eriştirebilir.\n\nBildirimde Hedef Fiyat açıklanmadı." });
+  const news = JSON.stringify({ title: "Ev ofisinizi daha akıllı hale getirebilecek yapay zeka destekli altı cihaz" });
+  const corpus = dataCorpus([report, news, JSON.stringify({ title: "Temiz başlık" })]);
+  assert.equal(corpus.length, 2); // ifade içermeyen veri saklanmaz
+  const own = (html) => ownForbiddenIn(html, corpus);
+
+  // kaynak verisi: başlık, kısaltılmış/ekli başlık, markdown'dan çevrilmiş gövde, RSC yükü, HTML varlığı
+  assert.deepEqual(own(`<h2 class="t">${kap}</h2>`), []);
+  assert.deepEqual(own("<title>ARD GRUP BİLİŞİM TEKNOLOJİLERİ A.Ş.: Yapay Zekâ Destekli Güvenlik Cihazları | eSHAM</title>"), []);
+  assert.deepEqual(own("<li><strong>ARD GRUP BİLİŞİM TEKNOLOJİLERİ A.Ş.: Yapay Zekâ Destekli Güvenlik Cihazları ile Toplu…</strong> — Yeni İş İlişkisi</li>"), []);
+  assert.deepEqual(own("<p>Kredi notu, şirketi rakiplerine kıyasla <strong>daha avantajlı</strong> finansman koşullarına eriştirebilir.</p>"), []);
+  assert.deepEqual(own('self.__next_f.push([1,"{\\"title\\":\\"ARD GRUP B\\u0130L\\u0130\\u015e\\u0130M TEKNOLOJ\\u0130LER\\u0130 A.\\u015e.: Yapay Zek\\u00e2 Destekli G\\u00fcvenlik Cihazlar\\u0131 ile Toplu\\"}"])'), []);
+  assert.deepEqual(own('<meta name="description" content="Ev ofisinizi daha akıllı hale getirebilecek yapay zeka destekli alt&#x131; cihaz"/>'), []);
+  assert.deepEqual(own(`<a href="/rapor/x">${kap}</a><span>Yeni İş İlişkisi</span>`), []);
+
+  // bizim metnimiz: çevresi veride geçmeyen cümle, aynı sözcükler veride olsa bile yakalanır
+  assert.deepEqual(own("<p>eSHAM, yapay zeka destekli analiz platformudur.</p>"), ["yapay zeka destekli"]);
+  assert.deepEqual(own("<p>Yapay zeka destekli özetimiz hazır.</p>"), ["Yapay zeka destekli"]);
+  assert.deepEqual(own("<th>Hedef Fiyat</th><td>12,50 TL</td>"), ["Hedef Fiyat"]); // veride "Bildirimde Hedef Fiyat açıklanmadı" var; etiket yine bizim
+  assert.deepEqual(own("<p>Bu fon rakiplerinden daha avantajlı.</p>"), ["daha avantajlı"]);
+  assert.deepEqual(own("<span>Düşük = ucuz</span>"), ["Düşük = ucuz"]);
+  // aynı sayfada ikisi birden: yalnız bizimki kalır
+  assert.deepEqual(own(`<h2>${kap}</h2><p>Yapay zeka destekli analiz</p>`), ["Yapay zeka destekli"]);
+  // veri derlemi yoksa hiçbir eşleşme veriye sayılmaz
+  assert.deepEqual(ownForbiddenIn(`<h2>${kap}</h2>`, []), ["Yapay Zekâ Destekli"]);
+  assert.deepEqual(forbiddenIn(`<h2>${kap}</h2>`), ["Yapay Zekâ Destekli"]);
+  assert.ok(MIN_SHARED_CONTEXT >= 16 && FORBIDDEN.length >= 12); // eşik düşürülürse/kalıp silinirse bu test bilerek kırılır
 });
 
 test("üretilmiş metin süzgeci aynı ifadeleri yakalar; olgusal tanım ve şirket adı serbest", () => {
