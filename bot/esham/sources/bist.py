@@ -290,7 +290,7 @@ class BistSource:
             if diff > self.BASE_TOLERANCE_PCT:
                 base, origin = own, "yayınlanan kapanış bülteni"
                 warnings.append(
-                    f"{own[0]:%d.%m.%Y} kapanışı iki kaynakta ayrışıyor (%{diff:.2f}): Yahoo {yahoo[1]:.2f}, "
+                    f"{own[0]:%d.%m.%Y} kapanışı iki kaynakta ayrışıyor ({tr_pct(diff, signed=False)}): Yahoo {yahoo[1]:.2f}, "
                     f"yayınlanan bülten {own[1]:.2f}; yayınlanan değer kullanıldı"
                 )
         if base is None:
