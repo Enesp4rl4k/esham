@@ -130,11 +130,32 @@ def tr_datetime(value: datetime) -> str:
     return to_tr(value).strftime("%d.%m.%Y %H:%M") + " TSİ"
 
 
+_TR_MONTHS = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+
+
+def tr_day_month(value: datetime) -> str:
+    """Zaman damgasının Türkiye günü: '23 Aralık'."""
+    d = to_tr(value)
+    return f"{d.day} {_TR_MONTHS[d.month - 1]}"
+
+
+def tr_data_stamp(value: datetime) -> str:
+    """Veri zamanı etiketi: '23 Aralık 14:05' (Türkiye saati)."""
+    return f"{tr_day_month(value)} {to_tr(value):%H:%M}"
+
+
 def to_tr(value: datetime) -> datetime:
     """Saat dilimi olmayan değer UTC kabul edilir; Türkiye saatine çevrilir."""
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     return value.astimezone(TR_TZ)
+
+
+def price_day(epoch: object) -> str | None:
+    """Son işlem anı (epoch saniye) → Europe/Istanbul takvim günü; kaynak vermediyse None (tarih uydurulmaz)."""
+    if isinstance(epoch, bool) or not isinstance(epoch, (int, float)) or epoch <= 0:
+        return None
+    return datetime.fromtimestamp(epoch, TR_TZ).date().isoformat()
 
 
 def from_epoch(ts: object) -> datetime | None:

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Scale } from "lucide-react";
 import type { UniverseStock } from "@/lib/stocks";
+import { AnnualNote, UnusualLegend } from "./AnnualNote";
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const x = (v: number | null) => (v === null ? "—" : `${nf.format(v)}x`);
@@ -60,11 +61,11 @@ export function SectorPeersCard({
                     </Link>
                     <span className="ml-2 font-sans text-xs text-zinc-400">{s.name}</span>{s.suspect && <span title="Veri tutarsızlığı bayrağı: sektör istatistiğine dâhil edilmez" className="ml-1 text-amber-400">⚠</span>}
                   </td>
-                  <td className="py-2.5 text-right text-zinc-300">{x(s.pe)}</td>
+                  <td className="py-2.5 text-right text-zinc-300">{x(s.pe)}<AnnualNote s={s} k="pe" /></td>
                   <td className="py-2.5 text-right text-zinc-300">{x(s.pb)}</td>
-                  <td className="py-2.5 text-right text-zinc-300">{x(s.ev_ebitda)}</td>
-                  <td className="py-2.5 text-right text-zinc-300">{p(s.roe)}</td>
-                  <td className="py-2.5 text-right text-zinc-300">{p(s.net_margin)}</td>
+                  <td className="py-2.5 text-right text-zinc-300">{x(s.ev_ebitda)}<AnnualNote s={s} k="ev_ebitda" /></td>
+                  <td className="py-2.5 text-right text-zinc-300">{p(s.roe)}<AnnualNote s={s} k="roe" /></td>
+                  <td className="py-2.5 text-right text-zinc-300">{p(s.net_margin)}<AnnualNote s={s} k="net_margin" /></td>
                 </tr>
               );
             })}
@@ -81,6 +82,7 @@ export function SectorPeersCard({
           </tbody>
         </table>
       </div>
+      <UnusualLegend rows={peers} keys={["pe", "ev_ebitda", "roe", "net_margin"]} />
     </div>
   );
 }

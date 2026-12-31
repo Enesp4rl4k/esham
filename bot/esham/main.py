@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import datetime
 
 from .analysis import analyze_company_report, analyze_ipo_document
 from .config import configure_logging, get_logger
+from .formatting import TR_TZ, tr_number, tr_pct
 from .jobs.publish_fear_greed import run_fear_greed_report
 from .jobs.publish_heatmap import run_heatmap
 from .news_stream import NewsStream
@@ -37,21 +39,13 @@ from .scheduler import build_default_scheduler
 from .publishing.ipo_pdf import IpoPdfGenerator
 from .risk.margin import MarginMonitor, default_parameters, load_parameters_file, load_positions_file
 from .sources.peer import available_groups
-from .sources.viop import ViopSource, assess_margin_stress
+from .sources.viop import ViopSource, assess_margin_stress, comparable_prior, margin_block_reason
 from .state import get_state
-from . import timing
 
 log = get_logger(__name__)
 
 
-def _timed(command: str) -> bool:
-    """Zamana bağlı rapor: gerçek koşu anına göre karar (bkz. timing.py). False ise rapor ATLANIR (çıkış 0)."""
-    return timing.guard(command).publish
-
-
 def _cmd_morning_report(args: argparse.Namespace) -> None:
-    if not _timed("morning-report"):
-        return
     run_morning_report(publish_social=not args.no_social)
 
 
@@ -62,8 +56,6 @@ def _cmd_fear_greed(args: argparse.Namespace) -> None:
 
 def _cmd_heatmap(args: argparse.Namespace) -> None:
     from .jobs.publish_heatmap import run_heatmap
-    if not _timed("heatmap"):
-        return
     run_heatmap()
 
 
@@ -74,8 +66,19 @@ def _cmd_news_stream(args: argparse.Namespace) -> None:
     )
     if args.once:
         stream.check_once(max_publish=args.max_publish)
+        _macro_catch_up()
     else:
         stream.run()
+
+
+def _macro_catch_up() -> None:
+    """Sık çalışan haber taramasında: bugünkü makro koşusu (cron gecikti/kaçtı) yapılmadıysa şimdi yap. Haber turunu asla bozmaz."""
+    try:
+        from .jobs.publish_macro import run_macro_if_due
+
+        run_macro_if_due()
+    except Exception as exc:  # noqa: BLE001 — yakalama başarısız olsa da haber turu başarılı sayılır; sebep görünür kalır
+        print(f"::warning title=Makro yakalama başarısız::{type(exc).__name__}: {exc}")
 
 
 def _cmd_analyze_ipo(args: argparse.Namespace) -> None:
@@ -98,7 +101,7 @@ def _cmd_analyze_company(args: argparse.Namespace) -> None:
 
 
 def _cmd_turib(args: argparse.Namespace) -> None:
-    from .sources.turib import TuribSource
+    from .sources.turib import TuribSource, change_text
     src = TuribSource()
     snap = src.snapshot()
     print("\n=== TÜRİB ELÜS Tarımsal Emtia Piyasası ===")
@@ -106,28 +109,26 @@ def _cmd_turib(args: argparse.Namespace) -> None:
     if snap.indices:
         print("\n--- TÜRİB Endeksleri ---")
         for idx in snap.indices:
-            sign = "+" if idx.change_pct >= 0 else ""
-            print(f"  {idx.name} ({idx.code}): {idx.price} ({sign}{idx.change_pct}%) [Hacim: {idx.volume:,.0f}]")
+            print(f"  {idx.name} ({idx.code}): {idx.price} ({change_text(idx.change_pct)}) [Hacim: {idx.volume:,.0f}]")
     if snap.products:
         print("\n--- Emtia Fiyatları (TL/kg) ---")
         for p in snap.products:
-            sign = "+" if p.change_pct >= 0 else ""
-            print(f"  {p.product}: Ort {p.avg_price_tl_kg:.2f} TL/kg (Son: {p.price_tl_kg:.2f}, {sign}{p.change_pct}%) | Hacim: {p.volume_kg/1000.0:,.1f} Ton")
+            print(f"  {p.product}: Ort {p.avg_price_tl_kg:.2f} TL/kg (Son: {p.price_tl_kg:.2f}, {change_text(p.change_pct)}) | Hacim: {p.volume_kg/1000.0:,.1f} Ton")
 
 
 def _cmd_agri_bist(args: argparse.Namespace) -> None:
     from .sources.agri_bist import AgriBistAnalyzer
     analyzer = AgriBistAnalyzer()
     rep = analyzer.analyze()
-    print("\n=== BIST & TÜRİB Çapraz Piyasa Analizi (Agri-BIST) ===")
+    print("\n=== BIST & TÜRİB Çapraz Piyasa Verisi (Agri-BIST) ===")
     print(f"  BIST Gıda Endeksi (XGIDA): {rep.xgida_price} ({rep.xgida_change})")
     print(f"  TÜRİB Hububat Endeksi (TRBHUB): {rep.turib_hububat_index} ({rep.turib_hububat_change})")
-    print("\n--- Şirket Bazlı Girdi & Kârlılık Duyarlılığı ---")
+    print("\n--- Şirket Bazlı Girdi Emtia Fiyatları ---")
     for c in rep.company_impacts:
         print(f"  [{c.ticker}] {c.company_name}: Hisse {c.stock_price} ({c.stock_change})")
-        print(f"    -> Girdi: {c.commodity} ({c.commodity_price} TL/kg, %{c.commodity_change}) | Marj: {c.margin_pressure}")
+        print(f"    -> Girdi: {c.commodity} ({c.commodity_price} TL/kg, {tr_pct(c.commodity_change)}) | Marj: {c.margin_pressure}")
         print(f"    -> Not: {c.commentary}")
-    print(f"\nMakro Değerlendirme: {rep.macro_takeaway}")
+    print(f"\nÖzet: {rep.macro_takeaway}")
 
 
 def _cmd_tmo(args: argparse.Namespace) -> None:
@@ -161,39 +162,43 @@ def _cmd_real_return(args: argparse.Namespace) -> None:
     from .sources.real_returns import RealReturnsCalculator
     calc = RealReturnsCalculator()
     rep = calc.calculate(args.product, baslangic=args.start, bitis=args.end)
-    print(f"\n=== TÜRİB Reel Getiri Analizi (TÜFE & Döviz) ===")
+    print(f"\n=== TÜRİB Fiyat Değişimi: TL, USD, EUR (TÜFE arındırması yok) ===")
     print(f"  Ürün: {rep.urun_grubu} | Dönem: {rep.baslangic_tarihi} - {rep.bitis_tarihi} ({rep.islem_gun_sayisi} işlem günü)")
     print(f"  TL Fiyatı: {rep.ilk_fiyat_tl:.2f} TL -> {rep.son_fiyat_tl:.2f} TL (Nominal Getiri: %{rep.nominal_tl_getiri_pct:+.1f})")
     print(f"  USD Fiyatı: ${rep.ilk_fiyat_usd:.3f} -> ${rep.son_fiyat_usd:.3f} (Dolar Getirisi: %{rep.usd_getiri_pct:+.1f})")
     print(f"  EUR Fiyatı: €{rep.ilk_fiyat_eur:.3f} -> €{rep.son_fiyat_eur:.3f} (Euro Getirisi: %{rep.eur_getiri_pct:+.1f})")
-    print(f"  Değerlendirme: {rep.analiz_yorumu}")
+    print(f"  Özet: {rep.analiz_yorumu}")
 
 
 def _cmd_storage_backtest(args: argparse.Namespace) -> None:
-    from .sources.storage_backtest import StorageStrategyBacktester
+    from .sources.storage_backtest import StorageStrategyBacktester, vade_cumlesi
     bt = StorageStrategyBacktester()
     rep = bt.run_backtest(args.product, yillik_faiz_pct=args.interest)
-    print(f"\n=== Tarımsal Emtia Depolama Stratejisi Backtest'i ===")
-    print(f"  Ürün: {rep.urun_grubu} ({rep.test_edilen_sezon_sayisi} Sezon, Yıllık Finansman Faizi: %{rep.yillik_faiz_pct:.0f})")
-    print(f"  3 Ay Depolama Başarı Oranı: %{rep.strateji_3ay_kazanma_orani_pct:.1f}")
-    print(f"  6 Ay Depolama Başarı Oranı: %{rep.strateji_6ay_kazanma_orani_pct:.1f} (Ortalama Net Getiri: %{rep.ortalama_6ay_net_getiri_pct:+.1f})")
-    print(f"  9 Ay Depolama Başarı Oranı: %{rep.strateji_9ay_kazanma_orani_pct:.1f}")
-    print(f"  Tarihsel En Başarılı Strateji: {rep.en_basarili_strateji}")
-    print(f"  Stratejik Tavsiye: {rep.stratejik_tavsiye}")
+    print(f"\n=== Tarımsal Emtia Depolama Süresi Geriye Dönük Hesabı ===")
+    print(f"  Ürün: {rep.urun_grubu} ({rep.test_edilen_sezon_sayisi} Sezon)")
+    print(f"  Varsayımlar: yıllık finansman faizi %{rep.yillik_faiz_pct:.0f}; depo kirası ve fire düşülür")
+    for vade, i in rep.vadeler.items():
+        oran = "" if i.kazanma_orani_pct is None else f" (%{i.kazanma_orani_pct:.1f})"
+        print(f"  {vade_cumlesi(vade, i.sezon_sayisi, i.gecen_sayisi, i.veri_olmayan_sayisi)}{oran}")
+    ort = rep.ortalama_6ay_net_getiri_pct
+    print(f"  6 ay ortalama net getiri: {'veri yok' if ort is None else f'%{ort:+.1f}'}")
+    print(f"  Hasat spotunu en sık geçen vade: {rep.en_basarili_strateji}")
+    print(f"  Sonuç: {rep.stratejik_tavsiye}")
 
 
 def _cmd_arbitrage(args: argparse.Namespace) -> None:
-    from .sources.regional_arbitrage import RegionalArbitrageScanner
+    from .sources.regional_arbitrage import HESAP_VARSAYIMI, RegionalArbitrageScanner
     scanner = RegionalArbitrageScanner()
     rep = scanner.scan(urun=args.product, nakliye_maliyeti_tl_kg=args.freight)
-    print(f"\n=== TÜRİB Lisanslı Depolar Bölgesel Arbitraj Taraması ===")
-    print(f"  Tarih: {rep.tarih} | Ürün: {rep.urun_filtresi} | Taranan İşlem: {rep.taranan_islem_sayisi}")
+    print(f"\n=== TÜRİB Lisanslı Depolar Arası Fiyat Farkı Taraması ===")
+    print(f"  Tarih: {rep.tarih or 'veri tarihi bilinmiyor'} | Ürün: {rep.urun_filtresi} | Taranan İşlem: {rep.taranan_islem_sayisi}")
     print(f"  Genel Durum: {rep.genel_degerlendirme}")
     if rep.en_iyi_firsatlar:
-        print("\n--- Tespit Edilen Arbitraj Fırsatları ---")
+        print("\n--- Depo Çiftleri (nakliye sonrası farka göre sıralı) ---")
         for f in rep.en_iyi_firsatlar:
             print(f"  [{f.firsat_seviyesi}] {f.ucuz_il} ({f.ucuz_fiyat:.2f} TL) -> {f.pahali_il} ({f.pahali_fiyat:.2f} TL)")
-            print(f"    -> Brüt Makas: {f.brut_makas_tl_kg:.2f} TL | Nakliye: {f.tahmini_nakliye_tl_kg:.2f} TL | Net Kâr: {f.net_arbitraj_tl_kg:+.2f} TL/kg (%{f.net_arbitraj_pct:+.1f})")
+            print(f"    -> Fiyat farkı: {f.brut_makas_tl_kg:.2f} TL | Nakliye (varsayım): {f.tahmini_nakliye_tl_kg:.2f} TL | Nakliye sonrası: {f.net_arbitraj_tl_kg:+.2f} TL/kg (%{f.net_arbitraj_pct:+.1f})")
+        print(f"  Varsayımlar: {HESAP_VARSAYIMI}.")
 
 
 def _cmd_mcp(args: argparse.Namespace) -> None:
@@ -203,8 +208,6 @@ def _cmd_mcp(args: argparse.Namespace) -> None:
 
 
 def _cmd_viop(args: argparse.Namespace) -> None:
-    if args.publish and not _timed("viop"):
-        return
     src = ViopSource()
     quote = src.market_quote()
     print("\n=== VİOP Piyasa ===")
@@ -218,23 +221,27 @@ def _cmd_viop(args: argparse.Namespace) -> None:
             f"{quote.futures_change or '—'}  hacim {quote.futures_volume or '—'}"
         )
 
-    # Takasbank verisi alınamazsa (None) teminat bölümü yazılmaz/raporlanmaz; çalışan parçalar (kotasyon, hesap
-    # margin monitor) yine tamamlanır. Kaynak yok → diğer işler gibi çıkış kodu 1 (kaynak alınamadı).
     snap = src.margin_snapshot()
-    margin_ok = snap is not None and not getattr(snap, "is_sample", False) and snap.required_margin_total_tl > 0
-    if not margin_ok:
-        msg = "Takasbank VİOP teminat verisi okunamadı; teminat bölümü ve teminat raporu atlandı (örnek/uydurma değer kullanılmaz)."
-        log.error(msg)
-        print(f"\n  {msg}")
+    print("\n=== VİOP Piyasa Geneli Teminat (Takasbank) ===")
+    if snap is None:
+        # Resmi veri yok: uydurma sayı yok, kayıtlı önceki oran değişmez.
+        print("  teminat verisi alınamadı")
     else:
-        prior = args.prior_pct if args.prior_pct is not None else get_state().get_margin_prev_pct()
+        prior = args.prior_pct
+        if prior is None:
+            state = get_state()
+            prior = comparable_prior(snap, state.get_margin_prev_pct(), state.get_margin_prev_date())
         stress = assess_margin_stress(snap.margin_call_to_required_pct, prior)
-        print("\n=== VİOP Piyasa Geneli Teminat (Takasbank) ===")
-        print(f"  Teminatlı hesap: {snap.margined_account_count:,}")
+        print(f"  Veri tarihi: {snap.data_date or 'bilinmiyor'}")
+        print(f"  Teminatlı hesap: {tr_number(snap.margined_account_count, 0)}")
         print(f"  Margin-call toplam: {snap.margin_call_pretty()}")
         print(f"  Gereken teminat: {snap.required_pretty()}")
-        print(f"  Margin-call/Gereken: %{snap.margin_call_to_required_pct:.3f}")
+        print(f"  Margin-call/Gereken: {tr_pct(snap.margin_call_to_required_pct, 3, signed=False)}")
         print(f"  Stres: [{stress.level}] {stress.note}")
+        if blocked := margin_block_reason(snap, datetime.now(TR_TZ)):
+            print(f"  UYARI: güncel sayılmaz, yayınlanmaz ({blocked})")
+        if snap.is_sample:
+            print("  (örnek veri — Takasbank URL tanımlı değil)")
 
     if args.positions:
         account, cash, positions = load_positions_file(args.positions)
@@ -249,16 +256,15 @@ def _cmd_viop(args: argparse.Namespace) -> None:
         for alert in report.alerts:
             print(f"  {alert}")
 
-    if args.publish and margin_ok and quote is not None:
+    if args.publish:
+        # Kayıtlı önceki oranı run_viop_report veri tarihiyle birlikte kendisi okur; buradan yalnız elle verilen geçer.
         slug = run_viop_report(
             prior_pct=args.prior_pct, publish=True, publish_social=not args.no_social
         )
         if slug:
             print(f"\n  Web raporu yayınlandı: /rapor/{slug}")
-    elif args.publish:
-        print("\n  VİOP raporu yayınlanmadı: kaynak verisi eksik.")
-    if not margin_ok or quote is None:
-        sys.exit(1)
+        else:
+            print("\n  VİOP raporu yayınlanmadı (resmi veri eksik/eski ya da rapor bugün zaten yayınlandı).")
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
@@ -270,14 +276,10 @@ def _cmd_run(args: argparse.Namespace) -> None:
 
 
 def _cmd_opening(_: argparse.Namespace) -> None:
-    if not _timed("opening"):
-        return
     run_opening_report(publish_social=True)
 
 
 def _cmd_closing(_: argparse.Namespace) -> None:
-    if not _timed("closing"):
-        return
     run_closing_report()
 
 
@@ -294,8 +296,6 @@ def _cmd_gundem(args: argparse.Namespace) -> None:
 
 
 def _cmd_sector(_: argparse.Namespace) -> None:
-    if not _timed("sector"):
-        return
     run_sector_report()
 
 
@@ -305,22 +305,16 @@ def _cmd_peer(args: argparse.Namespace) -> None:
         for key in available_groups():
             print(f"  - {key}")
         return
-    if not _timed("peer"):
-        return
     slug = run_peer_report(args.sector, publish_social=not args.no_social)
     if slug:
         print(f"Peer kıyas raporu yayınlandı: /rapor/{slug}")
 
 
 def _cmd_global(_: argparse.Namespace) -> None:
-    if not _timed("global-report"):
-        return
     run_global_report()
 
 
 def _cmd_weekly_summary(args: argparse.Namespace) -> None:
-    if not _timed("weekly-summary"):
-        return
     slug = run_weekly_summary(publish_social=not args.no_social)
     if slug:
         print(f"Haftalık özet yayınlandı: /rapor/{slug}")
@@ -329,9 +323,6 @@ def _cmd_weekly_summary(args: argparse.Namespace) -> None:
 def _cmd_newsletter(args: argparse.Namespace) -> None:
     from .newsletter import run_newsletter
 
-    # Elle test (--test-to / --dry-run) zamana bağlı değildir; abonelere giden gerçek gönderim zamana bağlıdır.
-    if not args.test_to and not args.dry_run and not _timed("newsletter"):
-        return
     sent = run_newsletter(limit=args.limit, test_to=args.test_to, dry_run=args.dry_run)
     if sent:
         print(f"Bülten gönderildi: {sent} alıcı")
@@ -375,9 +366,30 @@ def _cmd_stocks(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def _cmd_stocks_recompute(args: argparse.Namespace) -> None:
+    from .jobs.publish_stocks import recompute_committed
+
+    r = recompute_committed(dry_run=args.dry_run)
+    head = "Deneme (hiçbir dosya yazılmadı): değişecek" if args.dry_run else "Yeniden hesaplandı: değişen"
+    print(f"{head} hisse dosyası {r['changed']} / {r['rows']}; universe.json {'değişir' if r['universe_changed'] else 'aynı'}; "
+          f"şüpheli {r['suspect']} (yeni {r['newly_suspect']}); eski işaretli {r['stale']}.")
+    if r["untouched"]:
+        print(f"Dokunulmayan (tablo dizisi/dosyası yok ya da evrende değil) {len(r['untouched'])}: {', '.join(r['untouched'])}")
+
+
+def _cmd_catch_up(_: argparse.Namespace) -> None:
+    from .catchup import run_catch_up
+
+    run_catch_up()
+
+
 def _cmd_funds(args: argparse.Namespace) -> None:
+    from .catchup import funds_due
     from .jobs.publish_funds import run_funds
 
+    if args.if_due and not funds_due(datetime.now(TR_TZ)):
+        print("Fon verisi son planlı koşudan sonra zaten yenilendi (yakalama); atlandı.")
+        return
     n = run_funds(limit=args.limit, codes=args.codes, min_interval=args.interval, top_n=args.top_n,
                   budget_seconds=args.budget_seconds)
     print(f"{n} fon satırı yazıldı.")
@@ -397,8 +409,11 @@ def _cmd_kap_events(args: argparse.Namespace) -> None:
 def _cmd_macro(args: argparse.Namespace) -> None:
     from .jobs.publish_macro import run_macro
 
-    if run_macro() == 0:
+    rc = run_macro()
+    if rc == 0:  # dosya hiç yazılamadı (önceki değer de yok)
         sys.exit(1)
+    # rc == 2: tüm kaynaklar düştü; önceki değerler "eski" + "son deneme başarısız" ile yazıldı. Çıkış 0 KALIR ki dosya commit'lenip
+    # yayınlansın (aksi halde site sessizce eski kalırdı); koşuda ::error açıklaması, data-status uyarısı ve sağlık denetimi görünür kılar.
 
 
 def _cmd_bist_companies(args: argparse.Namespace) -> None:
@@ -549,7 +564,7 @@ def build_parser() -> argparse.ArgumentParser:
     tb = sub.add_parser("turib", help="TÜRİB ELÜS tarımsal emtia piyasası özeti")
     tb.set_defaults(func=_cmd_turib)
 
-    ab = sub.add_parser("agri-bist", help="BIST Gıda & TÜRİB ELÜS çapraz kârlılık analizi")
+    ab = sub.add_parser("agri-bist", help="BIST Gıda hisseleri ve TÜRİB ELÜS girdi fiyatları")
     ab.set_defaults(func=_cmd_agri_bist)
 
     mc = sub.add_parser("mcp", help="Esham BIST + TÜRİB Unified MCP Sunucusunu çalıştır (stdio)")
@@ -562,18 +577,18 @@ def build_parser() -> argparse.ArgumentParser:
     tm.add_argument("--list", action="store_true", help="Tüm TMO arşiv kayıtlarını listele")
     tm.set_defaults(func=_cmd_tmo)
 
-    rr = sub.add_parser("real-return", help="TÜRİB enflasyondan ve dövizden arındırılmış reel getiri")
+    rr = sub.add_parser("real-return", help="TÜRİB fiyatının TL, USD ve EUR cinsinden değişimi (TÜFE arındırması yok)")
     rr.add_argument("--product", default="BUĞDAY EKMEKLİK", help="Ürün adı (varsayılan: BUĞDAY EKMEKLİK)")
     rr.add_argument("--start", default="2022-01-01", help="Başlangıç tarihi (YYYY-AA-GG)")
     rr.add_argument("--end", default=None, help="Bitiş tarihi (YYYY-AA-GG)")
     rr.set_defaults(func=_cmd_real_return)
 
-    bt = sub.add_parser("backtest", help="Tarımsal depolama stratejisi simülatörü")
+    bt = sub.add_parser("backtest", help="Depolama süresi geriye dönük hesabı (maliyet varsayımlı)")
     bt.add_argument("--product", default="BUĞDAY EKMEKLİK", help="Ürün adı (varsayılan: BUĞDAY EKMEKLİK)")
     bt.add_argument("--interest", type=float, default=45.0, help="Yıllık alternatif faiz (yüzde, varsayılan: 45)")
     bt.set_defaults(func=_cmd_storage_backtest)
 
-    ar = sub.add_parser("arbitrage", help="LİDAŞ depoları arası bölgesel arbitraj taraması")
+    ar = sub.add_parser("arbitrage", help="LİDAŞ depoları arası fiyat farkı (yalnız nakliye düşülür)")
     ar.add_argument("--product", default="BUĞDAY", help="Ürün filtresi (varsayılan: BUĞDAY)")
     ar.add_argument("--freight", type=float, default=0.50, help="Tahmini nakliye maliyeti TL/kg (varsayılan: 0.50)")
     ar.set_defaults(func=_cmd_arbitrage)
@@ -616,6 +631,10 @@ def build_parser() -> argparse.ArgumentParser:
                          "(--tickers yoksa varsayılan 420; 0 = sınırsız)")
     st.set_defaults(func=_cmd_stocks)
 
+    sr = sub.add_parser("stocks-recompute", help="AĞSIZ: kayıtlı hisse dosyalarındaki tablolardan TTM/oran/dönem alanlarını yeniden hesapla")
+    sr.add_argument("--dry-run", action="store_true", help="Hiçbir dosya yazma; yalnızca kaç dosyanın değişeceğini göster")
+    sr.set_defaults(func=_cmd_stocks_recompute)
+
     fd = sub.add_parser("funds", help="TEFAS fonları (web/public/data/funds + universe-funds.json) üret")
     fd.add_argument("--limit", type=int, default=200, help="Koşu başına en çok kaç fonun AYRINTISI yenilenir (en eskiden; fon başına 2 istek). "
                     "Liste satırları her koşuda TÜM fonlar için tazelenir")
@@ -623,7 +642,11 @@ def build_parser() -> argparse.ArgumentParser:
     fd.add_argument("--budget-seconds", type=float, default=None, help="Ayrıntı döngüsü süre bütçesi (sn; --codes yoksa varsayılan 840; 0 = sınırsız)")
     fd.add_argument("--codes", nargs="*", help="Sadece bu fon kodları (mevcut evreni bozmaz)")
     fd.add_argument("--interval", type=float, default=0.4, help="İstekler arası saniye (TEFAS hız sınırı için)")
+    fd.add_argument("--if-due", action="store_true", help="Son planlı koşudan (16:30 UTC) sonra zaten yenilendiyse atla (geciken cron, yakalamanın işini tekrarlamasın)")
     fd.set_defaults(func=_cmd_funds)
+
+    cu = sub.add_parser("catch-up", help="Planlı saati geçmiş ama yapılmamış kapanış/makro/fon işlerini şimdi yap (iş akışında her zamanlanmış koşunun sonunda)")
+    cu.set_defaults(func=_cmd_catch_up)
 
     ds = sub.add_parser("data-status", help="Bölüm bazında veri tazeliğini ölç, web/public/data/data-status.json yaz")
     ds.add_argument("--strict", action="store_true", help="Eski/eksik bölüm varsa çıkış kodu 1")

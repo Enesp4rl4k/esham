@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/config";
-import { loadUniverse } from "@/lib/stocks";
-import { comparePair, comparePairs, isStale, sectorStats, slugify, staleLabel } from "@/lib/programmatic";
+import { loadUniverse, type UniverseStock } from "@/lib/stocks";
+import { AnnualNote, UnusualLegend } from "@/components/AnnualNote";
+import { comparePair, comparePairs, isStale, isUnusual, sectorStats, slugify, staleLabel } from "@/lib/programmatic";
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { pair: string };
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -12,6 +14,8 @@ function fmt(v: number | null, unit: "x" | "%"): string {
   if (v === null) return "—";
   return unit === "%" ? `%${nf.format(v)}` : `${nf.format(v)}x`;
 }
+/** Metin içinde olağan dışı oran sayı olarak anılmaz (değer ve işareti tablodadır). */
+const inText = (s: UniverseStock, key: "pe" | "roe", unit: "x" | "%") => (isUnusual(s, key) ? "olağan dışı" : fmt(s[key], unit));
 
 export const dynamicParams = false;
 
@@ -60,7 +64,7 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
 
   return (
     <div className="container mx-auto px-6 py-10 max-w-4xl">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="text-sm text-zinc-400 mb-4">
         <Link href={`/hisseler/sektor/${slugify(a.sector)}`} className="hover:text-white">{a.sector}</Link> <span aria-hidden>/</span> {a.ticker} - {b.ticker}
       </nav>
@@ -89,6 +93,7 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
                 {(["a", "b"] as const).map((side) => (
                   <td key={side} className={`px-4 py-3 text-right ${r.winner === side ? "font-bold text-white" : "text-zinc-300"}`}>
                     {fmt(r[side], r.metric.unit)}
+                    {r[side] !== null && <AnnualNote s={side === "a" ? a : b} k={r.metric.key} />}
                     {r.winner === side && <span className="sr-only"> (işaretli taraf)</span>}
                     {r.winner === side && <span aria-hidden className="ml-1.5 text-emerald-400">●</span>}
                   </td>
@@ -99,12 +104,13 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
         </table>
       </div>
       <p className="text-sm text-zinc-400 mt-3">● işareti, ilgili oranda değeri daha düşük (F/K, PD/DD, FD/FAVÖK, borç oranları) ya da daha yüksek (ROE, marj, temettü verimi) olan tarafı gösterir. Oranlar tek başına bir sonuç vermez.</p>
+      <UnusualLegend rows={[a, b]} keys={rows.map((r) => r.metric.key)} />
 
       <section className="mt-10">
         <h2 className="text-xl font-display font-semibold mb-3">Sektör bağlamı ve nasıl okunur?</h2>
         <p className="text-base text-zinc-300 leading-relaxed">
           {a.sector} sektöründe {st.count} hisse izleniyor; sektörün medyan F/K oranı {fmt(st.pe, "x")}, medyan ROE&apos;si {fmt(st.roe, "%")}, medyan temettü verimi {fmt(st.dividend_yield, "%")}.
-          {" "}{a.ticker} için F/K {fmt(a.pe, "x")}, {b.ticker} için {fmt(b.pe, "x")}; ROE ise sırasıyla {fmt(a.roe, "%")} ve {fmt(b.roe, "%")}. İki şirketi sektör medyanıyla birlikte okumak, tek başına birbirleriyle kıyaslamaktan daha sağlıklıdır.
+          {" "}{a.ticker} için F/K {inText(a, "pe", "x")}, {b.ticker} için {inText(b, "pe", "x")}; ROE ise sırasıyla {inText(a, "roe", "%")} ve {inText(b, "roe", "%")}. İki şirketi sektör medyanıyla birlikte okumak, tek başına birbirleriyle kıyaslamaktan daha sağlıklıdır.
         </p>
         <p className="text-base text-zinc-300 leading-relaxed mt-3">
           Şirketlerin iş modeli, büyüklüğü ve borçlanma yapısı farklı olabilir; geçici kâr artışları, enflasyon muhasebesi (TMS 29) ve döviz cinsinden tablolar oranları bozabilir. Bu nedenle bu tablo bir alım-satım önerisi değil, iki şirketin güncel rakamlarını tek bakışta görmek için hazırlanmış bir özet olarak değerlendirilmelidir.
@@ -137,7 +143,7 @@ export default async function ComparePage({ params }: Readonly<{ params: Promise
         )}
       </section>
       <p className="text-sm text-zinc-400 mt-8 border-t border-zinc-800 pt-4">
-        Veriler KAP bilançolarına (kapsanan şirketlerde) ve Yahoo Finance'e dayanır, kaynak her hisse sayfasında belirtilir; hesaplama kuralları için <Link href="/yontem" className="underline">Yöntem ve Kaynaklar</Link> sayfasına bakın. Yatırım tavsiyesi değildir.
+        Veriler KAP bilançolarına (kapsanan şirketlerde) ve Yahoo Finance&apos;e dayanır, kaynak her hisse sayfasında belirtilir; hesaplama kuralları için <Link href="/yontem" className="underline">Yöntem ve Kaynaklar</Link> sayfasına bakın. Yatırım tavsiyesi değildir.
       </p>
     </div>
   );

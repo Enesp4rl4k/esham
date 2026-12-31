@@ -20,6 +20,24 @@ export function isStale(s: { stale?: boolean; updated_at?: string }, now: number
   return Number.isNaN(t) || now - t > STALE_ROW_HOURS * 3600 * 1000;
 }
 
+/** Yıllık tabloya dayanan oranın etiketi ("Yıllık · 2025"); son 12 aylıksa ya da eski satırda alan yoksa null. */
+export function annualLabel(s: Pick<UniverseStock, "annual_ratios">, key: string): string | null {
+  const d = s.annual_ratios?.[key];
+  return d ? `Yıllık · ${d.slice(0, 4)}` : null;
+}
+
+/** Bot bu oranı "olağan dışı" (paydası çok küçük) işaretledi mi? */
+export const isUnusual = (s: Pick<UniverseStock, "unusual_ratios">, key: string): boolean => s.unusual_ratios?.includes(key) ?? false;
+
+/** Listelerde "olağan dışı" işaretinin açıklaması (ipucu ve tablo altı notu). */
+export const UNUSUAL_NOTE = "Olağan dışı: oranın paydası çok küçük. Değer gösterilir; sıralamaya, filtrelere ve sektör medyanına girmez.";
+
+/** Satırın karşılaştırılabilir değerleri: yıllık tabloya dayanan ve olağan dışı işaretli oranlar boş sayılır. Medyan, sıralama ve taramalar bunu okur. */
+export function ttmOnly<T extends UniverseStock>(s: T): T {
+  const keys = [...Object.keys(s.annual_ratios ?? {}), ...(s.unusual_ratios ?? [])];
+  return keys.length ? { ...s, ...Object.fromEntries(keys.map((k) => [k, null])) } : s;
+}
+
 /** "bayat — son veri: 2026-11-10" */
 export function staleLabel(s: { updated_at?: string }): string {
   return `bayat — son veri: ${s.updated_at ? s.updated_at.slice(0, 10) : "bilinmiyor"}`;
@@ -98,7 +116,7 @@ export function sectorGroups(u: Universe): SectorGroup[] {
 
 export function sectorStats(stocks: UniverseStock[]) {
   // `watch` (Alt Pazar / Yakın İzleme / PÖİP) satırları listelenir ama medyana girmez (bot da aynısını yapar).
-  const ok = stocks.filter((s) => !s.suspect && !s.watch && !isStale(s));
+  const ok = stocks.filter((s) => !s.suspect && !s.watch && !isStale(s)).map(ttmOnly);
   const pick = (k: keyof UniverseStock, valid: (v: number) => boolean) =>
     median(ok.map((s) => s[k] as number | null).filter((v): v is number => typeof v === "number" && valid(v)));
   return {
@@ -165,7 +183,7 @@ export const SCANS: Scan[] = [
 
 export function runScan(u: Universe, sc: Scan): UniverseStock[] {
   return u.stocks
-    .filter((s) => !s.suspect && !s.watch && !isStale(s) && sc.test(s))
+    .filter((s) => !s.suspect && !s.watch && !isStale(s) && sc.test(ttmOnly(s)))
     .sort((a, b) => sc.dir * ((a[sc.metric] as number) - (b[sc.metric] as number)));
 }
 
@@ -228,7 +246,8 @@ export function comparePair(a: UniverseStock, b: UniverseStock): PairRow[] {
     };
     const va = get(a), vb = get(b);
     let winner: "a" | "b" | null = null;
-    if (va !== null && vb !== null && va !== vb) {
+    // biri yıllık diğeri son 12 aylıksa ya da biri olağan dışıysa taraf işaretlenmez
+    if (va !== null && vb !== null && va !== vb && !isUnusual(a, m.key) && !isUnusual(b, m.key) && annualLabel(a, m.key) === annualLabel(b, m.key)) {
       const aWins = m.better === "low" ? va < vb : va > vb;
       winner = aWins ? "a" : "b";
     }

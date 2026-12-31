@@ -18,10 +18,10 @@ import requests
 from .ai import MarketAIAnalyzer
 from .ai.analyzer import NEUTRAL_RULES
 from .config import get_logger, settings
-from datetime import datetime
+from datetime import datetime, timezone
 
 from . import market_text
-from .formatting import TR_TZ, tr_date, tr_date_text, tr_datetime, tr_number, tr_pct
+from .formatting import TR_TZ, tr_date, tr_date_text, tr_datetime, tr_day_month, tr_number, tr_pct, to_tr
 from .neutral import strip_banned
 from .sentences import safe_truncate
 from .turkish import repair_lost_apostrophes
@@ -37,13 +37,13 @@ from .sources import Disclosure, MarketSnapshot
 from .sources.unsplash import PexelsSource as _PhotoSource
 from .sources.bist import BistSource
 from .sources.calendar import EconomicCalendarSource
-from .sources.global_macro import GlobalMacroSource
+from .sources.global_macro import GlobalMacroSource, drop_stale_macro as _drop_stale_macro
 from .sources.kap import KapSource
 from .sources.news_detector import MarketEvent
 from .sources.peer import PeerSource
 from .sources.sector import SectorSource, movers_lines
 from .sources.turib import TuribSource
-from .sources.viop import ViopSource, assess_margin_stress
+from .sources.viop import ViopSource, assess_margin_stress, comparable_prior, margin_block_reason, parse_data_day
 
 log = get_logger(__name__)
 
@@ -147,16 +147,25 @@ def gather_snapshot() -> MarketSnapshot:
     return snapshot
 
 
-def run_morning_report(publish_social: bool = True) -> str | None:
+def _used_sources(*names: str) -> list[str]:
+    """Rapora gerçekten veri veren kaynaklar: boşlar ve tekrarlar atılır. Hiçbiri yoksa boş liste
+    (web "kaynak bilinmiyor" yazar; varsayılan ad basılmaz)."""
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def run_morning_report(publish_social: bool = True, now: datetime | None = None) -> str | None:
     """Sabah bültenini üretir, yayınlar ve rapor slug'ını döner."""
     log.info("=== Esham Sabah Raporu başlatılıyor ===")
 
     snapshot = gather_snapshot()
 
     analyzer = MarketAIAnalyzer()
-    now = _now()
+    now = now or _now()
     if snapshot.macro is not None:
         _drop_stale_macro(snapshot.macro, now)
+    if snapshot.viop_margin is not None and (reason := margin_block_reason(snapshot.viop_margin, now)):
+        log.warning("Takasbank teminat verisi rapora alınmadı: %s.", reason)
+        snapshot.viop_margin = None
     # Rapor + tweet thread tek AI çağrısında üretilir (rate limit önlemi)
     body, ai_used, thread_tweets = analyzer.generate_morning_report_and_thread(snapshot, now=now)
 
@@ -165,13 +174,20 @@ def run_morning_report(publish_social: bool = True) -> str | None:
     # zamana ait olduğuyla yazılır. Zaman damgası yoksa/eskiyse BIST cümlesi hiç yazılmaz.
     bist_line = market_text.bist_last_short(bist, now)
     summary = " ".join(
-        p for p in (bist_line, "Küresel makro gelişmeler ve KAP gündemi sabah bülteninde.") if p
+        p for p in (bist_line, "Küresel makro gelişmeler ve KAP gündemi günün bülteninde.") if p
     )
     bist_ok = bist_line is not None
     card_headline = (
-        f"Son işlem {tr_datetime(bist.as_of)} — sabah bülteni" if bist_ok and bist and bist.as_of
-        else "Küresel makro ve KAP gündemli sabah bülteni"
+        f"Son işlem {tr_datetime(bist.as_of)} — günün raporu" if bist_ok and bist and bist.as_of
+        else "Küresel makro ve KAP gündemli günün raporu"
     )
+    # Koşu saatlerce gecikebilir: "sabah" denmez, BIST verisinin kendi tarihi ve saati yazılır.
+    data_label = (
+        f"(BIST verisi: {tr_day_month(bist.as_of)}, {to_tr(bist.as_of):%H:%M})" if bist_ok and bist and bist.as_of
+        else "(BIST verisi yok)"
+    )
+    report_title = f"BIST & Küresel Piyasalar Günün Raporu {data_label}"
+    post_header = f"Günün raporu {data_label}"
 
     card_path = _render_card(
         CardSpec(
@@ -186,18 +202,31 @@ def run_morning_report(publish_social: bool = True) -> str | None:
     )
 
     draft = ReportDraft(
-        title="BIST & Küresel Piyasalar Sabah Raporu",
+        title=report_title,
+        # Sabit slug: başlıktaki veri saati değişse de gün içinde ikinci koşu mükerrer sayılır.
+        slug="bist-kuresel-piyasalar-gunun-raporu",
+        published_at=now.astimezone(timezone.utc),
         category="bist",
         summary=summary,
         body=body,
-        sources=["KAP", "BIST", "Ekonomik Takvim"],
-        tags=["BIST100", "Sabah Raporu", "Makro"],
+        sources=_used_sources(
+            bist.source if bist_ok and bist else "",
+            "Yahoo Finance" if (snapshot.macro and snapshot.macro.tickers) or snapshot.sector else "",
+            "TradingView" if snapshot.viop_quote or snapshot.calendar else "",
+            # Teminat verisi yalnız AI bağlamına girer; şablon gövdede yoktur.
+            "Takasbank" if ai_used and snapshot.viop_margin else "",
+            "TÜRİB" if snapshot.turib and (
+                (snapshot.turib.hububat_index or snapshot.turib.products) if ai_used else snapshot.turib.summary_text
+            ) else "",
+            "KAP" if snapshot.disclosures else "",
+        ),
+        tags=["BIST100", "Günün Raporu", "Makro"],
         ai_generated=ai_used,
         image_path=card_path,
     )
 
     if ContentStore().publish(draft) is None:
-        log.error("Sabah raporu guardrail'a takıldı; yayın ve paylaşım iptal.")
+        log.error("Günün raporu guardrail'a takıldı; yayın ve paylaşım iptal.")
         _cleanup(card_path)
         return None
     slug = draft.resolved_slug()
@@ -209,7 +238,7 @@ def run_morning_report(publish_social: bool = True) -> str | None:
             body_md=draft.body,  # ContentStore'da süzülmüş gövde
             snapshot=snapshot,
             slug=slug,
-            title="BIST & Küresel Piyasalar Sabah Raporu",
+            title=report_title,
         )
         if pdf_path:
             log.info("Sabah bülteni PDF üretildi: %s", pdf_path)
@@ -234,7 +263,7 @@ def run_morning_report(publish_social: bool = True) -> str | None:
                 if pdf_path:
                     extra += f"\nPDF: {settings.site_url}/reports/{slug}.pdf"
                 thread_tweets.append(extra)
-            SocialPublisher().broadcast_thread(thread_tweets, image_path=card_path)
+            SocialPublisher().broadcast_thread(thread_tweets, image_path=card_path, header=post_header)
         else:
             # Fallback: tek tweet
             pdf_line = (
@@ -243,7 +272,7 @@ def run_morning_report(publish_social: bool = True) -> str | None:
                 else ""
             )
             SocialPublisher().broadcast(
-                f"Günün BIST & küresel piyasa sabah raporu yayında.\n"
+                f"{post_header} yayında.\n"
                 f"{settings.site_url}/rapor/{slug}{pdf_line}\n#BIST100 #Borsa",
                 image_path=card_path,
             )
@@ -274,18 +303,22 @@ def run_viop_report(
         log.error("VİOP piyasa kotasyonu temin edilemedi; örnek veri yayınlanamaz.")
         return None
     snap = src.margin_snapshot()
-    if snap is None or getattr(snap, "is_sample", False) or snap.required_margin_total_tl <= 0:
+    if snap is None or snap.required_margin_total_tl <= 0:
         log.error("Takasbank resmi teminat verisi temin edilemedi; yapay veri yayınlanamaz.")
         return None
 
+    reason = margin_block_reason(snap, _now())
+    if reason is not None:
+        log.error("VİOP raporu üretilmedi: Takasbank teminat verisi güncel sayılamıyor (%s).", reason)
+        return None
+
+    from .state import get_state
+    state = get_state()
     if prior_pct is None:
-        from .state import get_state
-        # Önceki kayıt yoksa bugünkü değerle "kıyaslanıp" Sabit denmez: karşılaştırma yok (None).
-        prior_pct = get_state().get_margin_prev_pct()
+        # Önceki kayıt yoksa ya da aynı güne aitse değer kendisiyle "kıyaslanıp" Sabit denmez: karşılaştırma yok (None).
+        prior_pct = comparable_prior(snap, state.get_margin_prev_pct(), state.get_margin_prev_date())
     stress = assess_margin_stress(snap.margin_call_to_required_pct, prior_pct)
     margin_as_of = tr_date_text(getattr(snap, "as_of", "") or "")  # "2026-11-27" -> "27.11.2026"
-    from .state import get_state
-    get_state().set_margin_prev_pct(snap.margin_call_to_required_pct)
 
     futures_line = (
         f"| Vadeli {quote.futures_symbol} | {quote.futures_price} | {quote.futures_change or '—'} |\n"
@@ -325,10 +358,12 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
     if not publish:
         return None
 
+    # Koşu gecikebilir: endeks rakamının zamanı başlıkta, kartta ve gönderide yazılır.
+    data_label = market_text.viop_time_label(quote.fetched_at)
     card_path = _render_card(
         CardSpec(
             category="viop",
-            kicker=f"{quote.index_symbol} VİOP Görünümü",
+            kicker=f"{quote.index_symbol} VİOP · {data_label}",
             headline=stress.note,
             # stat_value: margin_call_to_required_pct → stres bandı doluluk için
             stat_value=f"{snap.margin_call_to_required_pct:.3f}",
@@ -343,7 +378,8 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
     )
 
     draft = ReportDraft(
-        title="VİOP Piyasa & Teminat Stresi Raporu",
+        title=f"VİOP Piyasa & Teminat Stresi Raporu ({data_label})",
+        slug="viop-piyasa-teminat-stresi-raporu",
         category="viop",
         summary=summary,
         body=body,
@@ -356,11 +392,13 @@ Veri tarihi: {margin_as_of or 'belirtilmemiş'}
         log.error("VİOP raporu guardrail'a takıldı; iptal.")
         _cleanup(card_path)
         return None
+    # Yalnız yayınlanan ölçüm "önceki kayıt" olur: yayınlanmayan koşu sonraki raporun kıyasını bozmaz.
+    state.set_margin_prev_pct(snap.margin_call_to_required_pct, parse_data_day(snap.data_date).isoformat())
     slug = draft.resolved_slug()
 
     if publish_social:
         SocialPublisher().broadcast(
-            f"VİOP piyasa görünümü: BIST 30 ({quote.index_symbol}) {quote.index_price}, "
+            f"VİOP piyasa görünümü ({data_label}): BIST 30 ({quote.index_symbol}) {quote.index_price}, "
             f"önceki kapanışa göre {quote.index_change}. Teminat stresi ({margin_as_of or 'tarih yok'}): "
             f"{stress.level}.\n"
             f"{settings.site_url}/rapor/{slug}\n#VİOP #BIST100",
@@ -393,7 +431,7 @@ def _opening_viop_line() -> str:
     )
 
 
-def run_opening_report(publish_social: bool = False) -> str | None:
+def run_opening_report(publish_social: bool = False, now: datetime | None = None) -> str | None:
     """BIST açılış notu — anlık endeks, sektörler ve canlı veri senkronizasyonu."""
     # 1. Canlı Ticker JSON'unu güncelle (header ve hisse terminali için)
     try:
@@ -405,12 +443,14 @@ def run_opening_report(publish_social: bool = False) -> str | None:
     if not bist or not bist.price:
         log.error("BIST verisi temin edilemedi; yapay veri basılmaması için rapor iptal edildi.")
         return None
-    now = _now()
-    open_sentence = market_text.bist_open(bist, now)
-    if open_sentence is None:
-        # Açılış alanı yoksa son fiyat "açılış" diye YAZILMAZ; bugünün seansına ait değilse rapor yok.
-        log.error("Bugünün açılış verisi yok/doğrulanamadı (as_of=%s); açılış raporu üretilmedi.", bist.as_of)
+    now = now or _now()
+    # Açılış alanı yoksa son fiyat "açılış" diye YAZILMAZ; bugünün seansına ait değilse ya da seans bittiyse rapor yok.
+    reason = market_text.opening_block_reason(bist, now)
+    if reason is not None:
+        log.error("Açılış raporu üretilmedi: %s (as_of=%s, seans açık=%s).", reason, bist.as_of, bist.market_open)
         return None
+    open_sentence = market_text.bist_open(bist, now)
+    assert open_sentence is not None
 
     # Sektörler (günlük, önceki kapanışa göre) ve VİOP kotasyonu
     sector_summary = ""
@@ -445,7 +485,11 @@ def run_opening_report(publish_social: bool = False) -> str | None:
         category="bist",
         summary=f"{open_sentence}{current_note}",
         body=body,
-        sources=["Borsa İstanbul", "TradingView", "VİOP"],
+        sources=_used_sources(
+            bist.source,
+            "Yahoo Finance" if sector_summary else "",
+            "TradingView" if viop_line else "",
+        ),
         tags=["BIST100", "Açılış", "Seans"],
         ai_generated=False,
     )
@@ -478,17 +522,18 @@ def run_opening_report(publish_social: bool = False) -> str | None:
     return slug
 
 
-def run_closing_report(publish_social: bool = True) -> str | None:
-    """Kapanış bülteni — BIST + VİOP kapanış özeti."""
+def run_closing_report(publish_social: bool = True, now: datetime | None = None) -> str | None:
+    """Kapanış bülteni — verinin son işlem gününün BIST + VİOP kapanış özeti (koşu gece yarısını aşabilir)."""
     bist = BistSource().market_summary()
     if not bist or not bist.price:
         log.error("BIST verisi temin edilemedi; yapay veri basılmaması için rapor iptal edildi.")
         return None
-    close_sentence = market_text.bist_close(bist, _now())
+    now = now or _now()
+    close_sentence = market_text.bist_close(bist, now)
     if close_sentence is None:
-        # "kapattı" yalnız bugünün seansı bitmişse doğrudur; seans açıkken ya da veri bugüne ait değilse yazılmaz.
-        log.error("Bugünün kapanışı doğrulanamadı (as_of=%s, seans açık=%s); kapanış raporu üretilmedi.",
-                  bist.as_of, bist.market_open)
+        # "kapattı" yalnız veri gününün seansı bitmiş ve yeni seans başlamamışsa doğrudur.
+        log.error("Kapanış doğrulanamadı: %s (as_of=%s, seans açık=%s); kapanış raporu üretilmedi.",
+                  market_text.closing_block_reason(bist, now), bist.as_of, bist.market_open)
         return None
     quote = ViopSource().market_quote()
     if quote is None:
@@ -504,10 +549,11 @@ def run_closing_report(publish_social: bool = True) -> str | None:
 | BIST 30 ({quote.index_symbol}, VİOP dayanağı) | {quote.index_price} | {quote.index_change} |"""
     draft = ReportDraft(
         title=f"Kapanış Bülteni ({tr_date(bist.as_of)}): BIST {bist.index} {bist.change}",
+        published_at=now.astimezone(timezone.utc),
         category="bist",
         summary=close_sentence,
         body=body,
-        sources=["BIST", "TradingView"],
+        sources=_used_sources(bist.source, "TradingView"),
         tags=["BIST", "Kapanış"],
         ai_generated=False,
     )
@@ -515,7 +561,7 @@ def run_closing_report(publish_social: bool = True) -> str | None:
     card_path = _render_card(
         CardSpec(
             category="bist",
-            kicker=f"{bist.index} Kapanış",
+            kicker=f"{bist.index} · {tr_day_month(bist.as_of)} Kapanışı",
             headline=f"BIST 30 ({quote.index_symbol}) {quote.index_price}, önceki kapanışa göre {quote.index_change}.",
             stat_value=bist.price,
             stat_change=bist.change,
@@ -594,7 +640,7 @@ def run_gundem_report(
         category="gundem",
         summary=summary,
         body=body,
-        sources=["Güncel Haberler"],
+        sources=[],  # elle girilen metin: veri kaynağı kayıtlı değil
         tags=tags,
         ai_generated=False,
         image_path=card_path,
@@ -641,7 +687,7 @@ Sektör endeksleri — {note}.
         category="bist",
         summary=f"Sektör endeksleri — {note}. Yükselenler: {ups}. Düşenler: {downs}.",
         body=body,
-        sources=["TradingView"],
+        sources=["Yahoo Finance"],
         tags=["Sektör", "BIST"],
         ai_generated=False,
     )
@@ -763,18 +809,6 @@ def _fmt_mult(value: float | None, *, pct: bool = False) -> str:
     return tr_number(value, 2)
 
 
-def _drop_stale_macro(snap, now: datetime):
-    """Tazelik koruması: veri zamanı sınırdan eski enstrüman tabloya hiç girmez (eski veri güncel sunulmaz)."""
-    from .freshness import market_as_of_status
-
-    kept = [t for t in snap.tickers if market_as_of_status(t.as_of, now) != "stale"]
-    if len(kept) != len(snap.tickers):
-        log.warning("Eski makro veri atlandı: %s",
-                    [t.label for t in snap.tickers if t not in kept])
-    snap.tickers = kept
-    return snap
-
-
 def run_global_report(publish_social: bool = True) -> str | None:
     """Küresel makro görünümü raporu.
 
@@ -791,10 +825,12 @@ def run_global_report(publish_social: bool = True) -> str | None:
 
     # Başlık: en büyük mutlak YÜZDE değişim (yalnız veri; "risk iştahı" yorumu yok). Faizler (baz puanla
     # ölçülür) yüzde değişimle kıyaslanamayacağı için bu sıralamaya girmez.
-    headline_tickers = [t for t in snap.tickers if not t.is_rate and abs(t.change_pct) > 0.3]
+    headline_tickers = [t for t in snap.tickers if not t.is_rate and abs(t.change_pct or 0) > 0.3]
     if headline_tickers:
         top = max(headline_tickers, key=lambda t: abs(t.change_pct))
         headline = f"Önceki kapanışa göre en büyük mutlak yüzde değişim: {top.label} {top.change_str}."
+    elif any(t.change_pct is None for t in snap.tickers):
+        headline = "Küresel Makro Görünümü"  # değişimi bilinmeyen varken "aşan değişim yok" denemez
     else:
         headline = "İzlenen küresel göstergelerde önceki kapanışa göre %0,3'ü aşan değişim yok."
 
@@ -941,7 +977,7 @@ def run_news_report(
             "url": (f"https://www.kap.org.tr/tr/Bildirim/{disclosure.disclosure_index}"
                     if disclosure.disclosure_index else ""),
         }
-        sources = ["KAP", ticker] if ticker else ["KAP"]
+        sources = ["KAP"]
 
     # ---- Makro/sektör olay modu --------------------------------------------------
     else:
@@ -980,15 +1016,17 @@ def run_news_report(
         card_headline = safe_truncate(title_line if event.kind == "SON_DAKIKA" else event.headline, 120)
         card_ticker_val = "" if event.kind == "SON_DAKIKA" else event.label
 
+        # Fiyat hareketi olayları Yahoo verisinden üretilir; haber olaylarında yalnız kaynağın kendi adı yazılır.
+        # BIST_HAREKET sağlayıcısı (Yahoo/TradingView) olayın ``source_name`` alanındadır.
+        source_name = getattr(event, "source_name", "") or (
+            "Yahoo Finance" if event.kind in ("MAKRO_HAREKET", "SEKTÖR_HAREKET", "HISSE_HAREKET") else ""
+        )
+
         if event.kind in ("SON_DAKIKA", "HISSE_HAREKET", "TEKNOLOJI_HAREKET", "KRIPTO_HAREKET", "MAKRO_HAREKET"):
             ai_body, ai_summary, tweet_text = analyzer.generate_event_analysis(event=event, macro_context=macro_context)
             if ai_summary and ai_summary.strip().lower() != title.strip().lower():
                 summary = ai_summary.strip()
-            src_label = getattr(event, "source_name", "") or {
-                "TEKNOLOJI_HAREKET": "TechCrunch / The Verge / Ars Technica",
-                "KRIPTO_HAREKET": "CoinDesk / CoinTelegraph / Yahoo Finance",
-                "HISSE_HAREKET": "Yahoo Finance / BIST",
-            }.get(event.kind, "Küresel Haber Ajansları")
+            src_label = source_name or "kaynak bilinmiyor"
             src_url = getattr(event, "source_url", "")
             facts = f"> **Kaynak:** [{src_label}]({src_url})" if src_url else f"> **Kaynak:** {src_label}"
             body = ai_body
@@ -998,11 +1036,7 @@ def run_news_report(
             )
         else:
             body, summary, tweet_text = analyzer.generate_event_analysis(event=event, macro_context=macro_context)
-        sources = ([event.source_name] if getattr(event, "source_name", "") else (
-            ["TechCrunch"] if event.kind == "TEKNOLOJI_HAREKET"
-            else ["CoinDesk"] if event.kind == "KRIPTO_HAREKET"
-            else ["Yahoo Finance"]
-        ))
+        sources = _used_sources(source_name)
         _ = _KICKER_MAP
 
     draft = ReportDraft(
@@ -1101,7 +1135,7 @@ def run_news_report(
     return slug
 
 
-def run_weekly_summary(publish_social: bool = True) -> str | None:
+def run_weekly_summary(publish_social: bool = True, now: datetime | None = None) -> str | None:
     """Haftanın özet raporu — Cuma kapanışında çalışır.
 
     Haftanın tüm haberlerini, en çok hareket eden sektörleri, makro gelişmeleri
@@ -1109,10 +1143,7 @@ def run_weekly_summary(publish_social: bool = True) -> str | None:
     geriye dönük haftalık perspektif sunar, anlık değil özetleyici.
     """
     log.info("=== Haftalık Özet Raporu başlatılıyor ===")
-    today = _now()
-    # "%-d %B" Windows'ta geçersiz ve Linux'ta İngilizce ay adı veriyordu → Türkçe ay adları.
-    _AYLAR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
-    week_str = f"{today.day} {_AYLAR[today.month - 1]} {today.year} haftası"
+    today = now or _now()
 
     # Veri kaynakları. Eskiden "haftayı X ile kapattı" cümlesinde GÜNLÜK değişim ve "haftalık" sektör başlığı
     # altında günlük değişimler yayınlanıyordu; artık haftalık değişim iki kapanış tarihiyle hesaplanır.
@@ -1126,7 +1157,9 @@ def run_weekly_summary(publish_social: bool = True) -> str | None:
     if week_sentence is None:
         log.error("Haftalık BIST değişimi yok ya da eski (week=%s); haftalık özet üretilmedi.", week)
         return None
-    macro = _drop_stale_macro(GlobalMacroSource().snapshot(), _now())
+    # Hafta etiketi duvar saatinden değil verinin son işlem gününden: koşu sonraki haftaya sarkabilir.
+    week_str = f"{tr_day_month(datetime.combine(week.last_date, datetime.min.time(), TR_TZ))} {week.last_date.year} haftası"
+    macro = _drop_stale_macro(GlobalMacroSource().snapshot(), today)
     sector_moves = SectorSource().snapshot(period="1w")
     from .freshness import market_as_of_status
     from .sources.sector import as_of_of
@@ -1217,10 +1250,13 @@ Bülten şu bölümleri içersin:
 
     draft = ReportDraft(
         title=f"Haftalık Piyasa Özeti — {week_str}",
+        published_at=today.astimezone(timezone.utc),
+        covers_day=week.last_date,
         category="bist",
         summary=summary,
         body=body,
-        sources=["BIST", "KAP", "Yahoo Finance"],
+        # Endeks haftalığı, sektörler ve makro Yahoo'dan gelir; KAP yalnız bildirim döndüyse kullanılır.
+        sources=_used_sources("Yahoo Finance", "KAP" if disclosures else ""),
         tags=["Haftalık Özet", "BIST", "Sektör", "Makro"],
         ai_generated=settings.ai_enabled,
         image_path=card_path,

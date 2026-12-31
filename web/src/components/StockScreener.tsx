@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import type { UniverseStock } from "@/lib/stocks";
-import { isStale, staleLabel } from "@/lib/programmatic";
+import { isStale, staleLabel, ttmOnly } from "@/lib/programmatic";
+import { AnnualNote, UnusualLegend } from "./AnnualNote";
 import { fold } from "@/lib/fold";
+import { useLocationSearch } from "@/lib/use-client-value";
 
 type SortKey = "ticker" | "market_cap" | "pe" | "pb" | "ev_ebitda" | "roe" | "net_margin" | "dividend_yield" | "net_debt_ebitda";
 
@@ -20,6 +21,8 @@ const COLS: { key: SortKey; label: string; unit?: "x" | "%" | "mcap"; title: str
   { key: "dividend_yield", label: "Temettü", unit: "%", title: "Son 12 ay brüt temettü verimi" },
   { key: "net_debt_ebitda", label: "Net Borç/FAVÖK", unit: "x", title: "Bankalarda hesaplanmaz" },
 ];
+
+type Filters = { q: string; sector: string; active: string[] };
 
 type Preset = { id: string; label: string; test: (s: UniverseStock) => boolean };
 const PRESETS: Preset[] = [
@@ -38,22 +41,35 @@ function fmt(v: number | null, unit?: "x" | "%" | "mcap"): string {
 }
 
 export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; sectors: string[] }) {
-  const params = useSearchParams();
-  const initialSector = params.get("sector");
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const [sector, setSector] = useState(initialSector && sectors.includes(initialSector) ? initialSector : "");
-  const [active, setActive] = useState<string[]>(() => (params.get("f") ?? "").split(",").filter((id) => PRESETS.some((p) => p.id === id)));
+  // İlk çizim adresten bağımsızdır: tablo derleme anında HTML'e basılır, arama motoru hisse bağlantılarını görür.
+  // (Adresi next/navigation kancasıyla okumak statik dışa aktarımda bileşeni tümüyle tarayıcıya bırakıyordu.)
+  // Adresteki filtreler (?q, ?sector, ?f) hidrasyondan sonra uygulanır; kullanıcı dokununca `edit` geçerli olur.
+  const search = useLocationSearch();
+  const fromUrl = useMemo<Filters>(() => {
+    const params = new URLSearchParams(search ?? "");
+    const initialSector = params.get("sector");
+    return {
+      q: params.get("q") ?? "",
+      sector: initialSector && sectors.includes(initialSector) ? initialSector : "",
+      active: (params.get("f") ?? "").split(",").filter((id) => PRESETS.some((p) => p.id === id)),
+    };
+  }, [search, sectors]);
+  const [edit, setEdit] = useState<Filters | null>(null);
+  const { q, sector, active } = edit ?? fromUrl;
+  const patch = (p: Partial<Filters>) => setEdit({ q, sector, active, ...p });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "market_cap", dir: -1 });
 
-  // Filtre durumu URL'de: paylaşılabilir/geri-ileri uyumlu (history.replaceState, yeniden render yok)
+  // Filtre durumu URL'de: paylaşılabilir/geri-ileri uyumlu (history.replaceState, yeniden render yok).
+  // Kullanıcı bir şey değiştirmeden yazılmaz: adres zaten gösterilen durumu taşır.
   useEffect(() => {
+    if (!edit) return;
     const u = new URL(window.location.href);
     const set = (k: string, v: string) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k));
-    set("q", q.trim());
-    set("sector", sector);
-    set("f", active.join(","));
+    set("q", edit.q.trim());
+    set("sector", edit.sector);
+    set("f", edit.active.join(","));
     window.history.replaceState(null, "", u.pathname + u.search);
-  }, [q, sector, active]);
+  }, [edit]);
 
   const rows = useMemo(() => {
     const fq = fold(q.trim());
@@ -64,11 +80,12 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
         (!fq || fold(s.ticker).includes(fq) || fold(s.name).includes(fq)) &&
         // bayat satır sıralama/filtre sonuçlarına girmez; filtresiz listede işaretli görünür
         (tests.length === 0 || !isStale(s)) &&
-        tests.every((t) => t(s)),
+        tests.every((t) => t(ttmOnly(s))),
     );
     return out.sort((a, b) => {
       if (sort.key === "ticker") return sort.dir * a.ticker.localeCompare(b.ticker);
-      const av = a[sort.key], bv = b[sort.key];
+      // yıllık esaslı ve olağan dışı işaretli oran sıralamaya karışmaz: boşlar gibi sonda, etiketiyle
+      const av = ttmOnly(a)[sort.key], bv = ttmOnly(b)[sort.key];
       if (av === null) return 1; // boşlar hep sonda
       if (bv === null) return -1;
       return sort.dir * ((av as number) - (bv as number));
@@ -86,14 +103,14 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
           <input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => patch({ q: e.target.value })}
             placeholder="Hisse kodu veya şirket adı…" type="search" name="q" spellCheck={false} autoComplete="off"
             className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:border-amber-500/60"
           />
         </label>
         <select
           value={sector}
-          onChange={(e) => setSector(e.target.value)}
+          onChange={(e) => patch({ sector: e.target.value })}
           aria-label="Sektör"
           className="px-3 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60"
         >
@@ -114,7 +131,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
               key={p.id}
               type="button"
               aria-pressed={on}
-              onClick={() => setActive((a) => (on ? a.filter((x) => x !== p.id) : [...a, p.id]))}
+              onClick={() => patch({ active: on ? active.filter((x) => x !== p.id) : [...active, p.id] })}
               className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
                 on
                   ? "bg-amber-500/15 border-amber-500/50 text-amber-300"
@@ -128,11 +145,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
         {(active.length > 0 || sector || q) && (
           <button
             type="button"
-            onClick={() => {
-              setActive([]);
-              setSector("");
-              setQ("");
-            }}
+            onClick={() => patch({ active: [], sector: "", q: "" })}
             className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white"
           >
             Temizle
@@ -182,6 +195,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
                 {COLS.map((c) => (
                   <td key={c.key} className="px-3 py-2.5 text-right font-mono tabular-nums text-zinc-300">
                     {fmt(s[c.key as keyof UniverseStock] as number | null, c.unit)}
+                    <AnnualNote s={s} k={c.key} />
                   </td>
                 ))}
               </tr>
@@ -196,6 +210,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
           </tbody>
         </table>
       </div>
+      <UnusualLegend rows={rows} keys={COLS.map((c) => c.key)} />
     </div>
   );
 }

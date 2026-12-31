@@ -1,7 +1,7 @@
 """Bölgesel ve Depolar Arası TÜRİB Arbitraj Motoru.
 
 Farklı illerdeki lisanslı depolarda (LİDAŞ) aynı ürün için oluşan fiyat makaslarını (spread)
-tarar, ortalama nakliye ve lojistik maliyetini düşerek net arbitraj imkanlarını hesaplar.
+tarar, tahmini nakliye maliyeti düşüldükten sonra kalan farkı hesaplar (diğer masraflar hesapta yoktur).
 """
 from __future__ import annotations
 
@@ -18,6 +18,12 @@ log = get_logger(__name__)
 
 # Standart ortalama yurt içi dökme tahıl nakliye maliyeti göstergesi (~0.50 TL/kg)
 VARSAYILAN_NAKLIYE_TL_KG = 0.50
+
+#: Farkın yanında verilen varsayım cümlesi: hesapta neyin düşüldüğü ve neyin düşülmediği.
+HESAP_VARSAYIMI = (
+    "yalnız tahmini nakliye düşülmüştür; yükleme-boşaltma, depo, fire, komisyon, finansman ve taşıma süresindeki "
+    "fiyat değişimi hesapta yoktur; fiyatlar bülten ortalamasıdır, bu fiyattan işlem yapılabileceği anlamına gelmez"
+)
 
 
 @dataclass
@@ -55,10 +61,11 @@ class RegionalArbitrageReport:
     bolgesel_fiyatlar: list[RegionalPriceGroup] = field(default_factory=list)
     en_iyi_firsatlar: list[ArbitrageSpread] = field(default_factory=list)
     genel_degerlendirme: str = ""
+    taranan_depo_sayisi: int = 0  # `bolgesel_fiyatlar` ilk 15 ile kırpılır; bu, karşılaştırılanların tümü
 
 
 class RegionalArbitrageScanner:
-    """TÜRİB günlük bültenlerinden lisanslı depolar ve iller arası arbitraj fırsatlarını süzen motor."""
+    """TÜRİB günlük bültenlerinden lisanslı depolar ve iller arası fiyat farklarını hesaplar."""
 
     def __init__(self) -> None:
         self.turib_source = TuribSource()
@@ -106,7 +113,9 @@ class RegionalArbitrageScanner:
                 m_str = cols[9]
                 miktar_val = float(m_str.replace(".", "").replace(",", "."))
                 h_str = cols[10]
-                hacim_val = float(h_str.replace(".", "").replace(",", ".")) if h_str else (fiyat_val * miktar_val)
+                hacim_val = float(h_str.replace(".", "").replace(",", ".")) if h_str else 0.0
+                if hacim_val <= 0:  # hacim yazılmamış: 0 TL sayılırsa depo ortalaması sahte biçimde ucuzlar
+                    hacim_val = fiyat_val * miktar_val
                 lidas = cols[11] if len(cols) > 11 and cols[11] else "Genel LİDAŞ"
                 il = cols[12] if len(cols) > 12 and cols[12] else "Merkez"
             except (ValueError, IndexError):
@@ -172,13 +181,13 @@ class RegionalArbitrageScanner:
 
                     if net > 0.50:
                         seviye = "NET_FARK_0_50_USTU"
-                        aciklama = f"{u.il} ({u.lidas_adi}) ortalaması {u.agirlikli_ortalama_fiyat:.2f} TL, {p.il} ({p.lidas_adi}) ortalaması {p.agirlikli_ortalama_fiyat:.2f} TL; tahmini nakliye sonrası fark {net:.2f} TL/kg."
+                        aciklama = f"{u.il} ({u.lidas_adi}) ortalaması {u.agirlikli_ortalama_fiyat:.2f} TL, {p.il} ({p.lidas_adi}) ortalaması {p.agirlikli_ortalama_fiyat:.2f} TL; {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliye varsayımı sonrası fark {net:.2f} TL/kg."
                     elif net > 0.0:
                         seviye = "NET_FARK_POZITIF"
-                        aciklama = f"Bölgeler arası brüt fark {brut:.2f} TL; tahmini nakliye sonrası fark {net:.2f} TL/kg."
+                        aciklama = f"İki depo arasındaki fiyat farkı {brut:.2f} TL/kg; {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliye varsayımı sonrası {net:.2f} TL/kg."
                     else:
                         seviye = "NET_FARK_YOK"
-                        aciklama = f"Brüt makas ({brut:.2f} TL), nakliye maliyetini ({nakliye_maliyeti_tl_kg:.2f} TL) karşılamamaktadır."
+                        aciklama = f"Fiyat farkı ({brut:.2f} TL/kg), nakliye varsayımını ({nakliye_maliyeti_tl_kg:.2f} TL/kg) aşmıyor."
 
                     firsatlar.append(
                         ArbitrageSpread(
@@ -198,27 +207,34 @@ class RegionalArbitrageScanner:
                         )
                     )
 
-        # En yüksek net kâra göre sırala
+        # Nakliye sonrası farka göre sırala
         firsatlar.sort(key=lambda x: x.net_arbitraj_tl_kg, reverse=True)
 
-        if firsatlar and firsatlar[0].net_arbitraj_tl_kg > 0:
+        # Karşılaştırılacak veri yoksa sonuç cümlesi yazılmaz ("dengede" demek için en az iki depo gerekir).
+        if not raw_trades:
+            genel_degerlendirme = "Veri yok: TÜRİB günlük bülteni alınamadı."
+        elif len(bolgesel_list) < 2:
+            genel_degerlendirme = "Veri yok: karşılaştırılacak en az iki lisanslı depo işlemi yok."
+        elif firsatlar and firsatlar[0].net_arbitraj_tl_kg > 0:
             top = firsatlar[0]
             genel_degerlendirme = (
-                f"TÜRİB bülteninde {top.ucuz_il} ile {top.pahali_il} lisanslı depoları arasında "
-                f"{top.brut_makas_tl_kg:.2f} TL/kg brüt fiyat farkı tespit edildi. "
-                f"Tahmini {nakliye_maliyeti_tl_kg:.2f} TL nakliye düşüldükten sonra net %{top.net_arbitraj_pct:.1f} ({top.net_arbitraj_tl_kg:.2f} TL/kg) net fiyat farkı hesaplanmaktadır."
+                f"TÜRİB bülteninde {top.ucuz_il} ile {top.pahali_il} lisanslı depolarının ortalama fiyatları arasında "
+                f"{top.brut_makas_tl_kg:.2f} TL/kg fark ölçüldü; {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliye varsayımı "
+                f"düşüldükten sonra {top.net_arbitraj_tl_kg:.2f} TL/kg (%{top.net_arbitraj_pct:.1f}) kalıyor. "
+                f"Varsayımlar: {HESAP_VARSAYIMI}."
             )
         else:
             genel_degerlendirme = (
-                f"Taranan {len(bolgesel_list)} farklı lisanslı depoda fiyatlar bölgesel lojistik dengede seyretmektedir; "
-                f"nakliye maliyetini aşan net fiyat farkı hesaplanmamaktadır."
+                f"Taranan {len(bolgesel_list)} farklı lisanslı depoda tahmini {nakliye_maliyeti_tl_kg:.2f} TL/kg nakliyeyi "
+                f"aşan net fiyat farkı bulunmadı; veri tarihi {tarih_str}."
             )
 
         return RegionalArbitrageReport(
-            tarih=tarih_str,
+            tarih=tarih_str if raw_trades else "",  # bülten yoksa sorgulanan gün veri tarihi diye yazılmaz
             urun_filtresi=urun,
             taranan_islem_sayisi=len(raw_trades),
             bolgesel_fiyatlar=bolgesel_list[:15],
             en_iyi_firsatlar=firsatlar[:5],
             genel_degerlendirme=genel_degerlendirme,
+            taranan_depo_sayisi=len(bolgesel_list),
         )

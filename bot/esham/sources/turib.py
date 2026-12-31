@@ -26,6 +26,7 @@ from ..config import default_headers, get_logger, settings
 from ..formatting import tr_number as _tr_number
 from ..formatting import tr_money as _tr_money
 from ..http import retry_get
+from ..turkish import tr_fold, tr_upper
 
 log = get_logger(__name__)
 
@@ -50,15 +51,24 @@ VARSAYILAN_URUNLER = [
 ]
 
 
+def urun_adi(name: str) -> str:
+    """Kullanıcının yazdığı ürün adını TÜRİB'in yazımına çevirir: "buğday ekmeklik" / "BUGDAY EKMEKLIK" -> "BUĞDAY EKMEKLİK".
+
+    Python'un ``upper()``'ı "ekmeklik"i "EKMEKLIK" yapar; TÜRİB bu adı tanımaz.
+    """
+    known = next((u for u in VARSAYILAN_URUNLER if tr_fold(u) == tr_fold(name.strip())), None)
+    return known or tr_upper(name.strip())
+
+
 @dataclass
 class TuribIndexValue:
     code: str
     name: str
     price: float
-    change_pct: float
+    change_pct: float | None    # önceki muma göre %; önceki mum yoksa None (0 DEĞİL)
     high: float
     low: float
-    volume: float
+    volume: float               # İşlem hacmi (kg)
     date: str
 
 
@@ -67,7 +77,7 @@ class TuribProductPrice:
     product: str
     price_tl_kg: float          # Son kapanış veya ağırlıklı ortalama (TL/kg)
     avg_price_tl_kg: float      # Ağırlıklı ortalama (TL/kg)
-    change_pct: float           # Günlük değişim %
+    change_pct: float | None    # Günlük değişim %; önceki mum yoksa None (0 DEĞİL)
     volume_kg: float            # İşlem hacmi (kg)
     volume_tl: float            # İşlem hacmi (TL)
     high: float
@@ -85,6 +95,26 @@ class TuribSnapshot:
     total_volume_tl: float = 0.0
     total_volume_tons: float = 0.0
     summary_text: str = ""
+
+
+def _change_pct(current: float, previous: float | None) -> float | None:
+    """Önceki mumun fiyatına göre yüzde değişim; iki fiyattan biri yoksa (ya da sıfırsa) None."""
+    if previous is None or previous <= 0 or current <= 0:
+        return None
+    return round((current - previous) / previous * 100, 2)
+
+
+def change_text(pct: float | None, missing: str = "—") -> str:
+    """Değişim metni: ``+1,23%`` / ``-0,50%``; bilinmiyorsa ``missing``."""
+    if pct is None:
+        return missing
+    return f"{'+' if pct >= 0 else ''}{_tr_number(pct)}%"
+
+
+def _oldest_date(rows: list) -> str:
+    """Satırların en eski veri tarihi; satır yoksa ya da birinin tarihi yoksa "" (bilinmiyor)."""
+    dates = [r.date for r in rows]
+    return min(dates) if dates and all(dates) else ""
 
 
 class TuribSource:
@@ -136,10 +166,8 @@ class TuribSource:
             return None
 
         latest = candles[-1]
-        prev = candles[-2] if len(candles) >= 2 else latest
-        change_pct = 0.0
-        if prev["close"] > 0:
-            change_pct = round(((latest["close"] - prev["close"]) / prev["close"]) * 100, 2)
+        # Tek mumda fiyat kendisiyle kıyaslanmaz: değişim bilinmiyor.
+        change_pct = _change_pct(latest["close"], candles[-2]["close"] if len(candles) >= 2 else None)
 
         name = ENDEKS_KODLARI.get(code, code)
         return TuribIndexValue(
@@ -191,13 +219,11 @@ class TuribSource:
             return None
 
         latest = candles[-1]
-        prev = candles[-2] if len(candles) >= 2 else latest
-        change_pct = 0.0
+        prev = candles[-2] if len(candles) >= 2 else None
         # Ağırlıklı ortalama varsa onun üzerinden, yoksa kapanış üzerinden değişim
         ref_curr = latest["avg"] if latest["avg"] > 0 else latest["close"]
-        ref_prev = prev["avg"] if prev["avg"] > 0 else prev["close"]
-        if ref_prev > 0:
-            change_pct = round(((ref_curr - ref_prev) / ref_prev) * 100, 2)
+        ref_prev = None if prev is None else prev["avg"] if prev["avg"] > 0 else prev["close"]
+        change_pct = _change_pct(ref_curr, ref_prev)
 
         vol_kg = latest["volume_kg"]
         vol_tl = vol_kg * ref_curr
@@ -263,7 +289,6 @@ class TuribSource:
         """Sabah raporu veya bülten için komple TÜRİB ELÜS piyasa snapshot'ı üretir (paralel)."""
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        today_str = datetime.now().strftime("%Y-%m-%d")
         indices: list[TuribIndexValue] = []
         products: list[TuribProductPrice] = []
 
@@ -297,23 +322,23 @@ class TuribSource:
         # Özet metin oluştur
         lines = []
         if hububat:
-            sign = "+" if hububat.change_pct >= 0 else ""
-            lines.append(f"TÜRİB Hububat Endeksi (TRBHUB): {_tr_number(hububat.price)} ({sign}{_tr_number(hububat.change_pct)}%)")
+            lines.append(f"TÜRİB Hububat Endeksi (TRBHUB): {_tr_number(hububat.price)} ({change_text(hububat.change_pct)})")
 
         prod_summaries = []
         for p in products:
-            sign = "+" if p.change_pct >= 0 else ""
-            prod_summaries.append(f"{p.product}: {_tr_number(p.avg_price_tl_kg)} TL/kg ({sign}{_tr_number(p.change_pct)}%)")
+            prod_summaries.append(f"{p.product}: {_tr_number(p.avg_price_tl_kg)} TL/kg ({change_text(p.change_pct)})")
         if prod_summaries:
             lines.append(" | ".join(prod_summaries))
 
         if total_tons > 0:
-            lines.append(f"İşlem Hacmi: {_tr_number(total_tons, 1)} Ton ({_tr_money(total_tl)})")
+            lines.append(f"İşlem Hacmi ({len(products)}/{len(VARSAYILAN_URUNLER)} ürün): {_tr_number(total_tons, 1)} Ton ({_tr_money(total_tl)})")
 
         summary_text = "\n".join(lines)
 
         return TuribSnapshot(
-            date=today_str,
+            # Veri tarihi satırların kendi tarihidir (karışıksa EN ESKİSİ). Bir satır bile tarihsizse ya da
+            # hiç veri yoksa boş: "bugün" yazılmaz.
+            date=_oldest_date([*indices, *products]),
             indices=indices,
             products=products,
             hububat_index=hububat,

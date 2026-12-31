@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -11,10 +11,15 @@ import {
   TrendingDown,
   X,
   ExternalLink,
-  Plus,
 } from "lucide-react";
 
-import { WATCHLIST_EXAMPLES, WATCHLIST_STORAGE_KEY as STORAGE_KEY, parseWatchlist, toggleWatch } from "@/lib/watchlist";
+import {
+  WATCHLIST_EXAMPLES,
+  getServerWatchlist,
+  getWatchlist,
+  subscribeWatchlist,
+  toggleStoredWatch,
+} from "@/lib/watchlist";
 
 interface TickerPrice {
   label: string;
@@ -28,19 +33,10 @@ interface WatchlistDrawerProps {
 }
 
 export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
-  const [watchlist, setWatchlist] = useState<string[]>([]);
+  // 1. Takip listesi: tüm örnekler aynı kaynaktan okur (lib/watchlist)
+  const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
   const [isOpen, setIsOpen] = useState(false);
   const [marketPrices, setMarketPrices] = useState<Record<string, TickerPrice>>({});
-
-  // 1. LocalStorage'dan takip listesini yükle
-  useEffect(() => {
-    try {
-      // Ön tanımlı hisse eklenmez: kayıt yoksa liste boştur.
-      setWatchlist(parseWatchlist(localStorage.getItem(STORAGE_KEY)));
-    } catch {
-      // Depolama kapalıysa liste boş kalır
-    }
-  }, []);
 
   // 2. Canlı Ticker Verilerini Çek
   useEffect(() => {
@@ -61,17 +57,6 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
     fetchPrices();
   }, [isOpen]);
 
-  // Takip Listesine Ekle / Çıkar
-  const toggleTicker = (ticker: string) => {
-    const updated = toggleWatch(watchlist, ticker);
-    setWatchlist(updated);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
-  };
-
   const isCurrentFollowed = currentTicker ? watchlist.includes(currentTicker.toUpperCase()) : false;
 
   return (
@@ -79,7 +64,7 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
       {/* Eğer bir hisse sayfasındaysak "Takip Listeme Ekle / Çıkar" Butonu */}
       {currentTicker && (
         <button
-          onClick={() => toggleTicker(currentTicker)}
+          onClick={() => toggleStoredWatch(currentTicker)}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
             isCurrentFollowed
               ? "bg-amber-500/10 border-amber-500/40 text-amber-400 hover:bg-amber-500/20"
@@ -189,7 +174,7 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
                       </Link>
 
                       <button
-                        onClick={() => toggleTicker(ticker)}
+                        onClick={() => toggleStoredWatch(ticker)}
                         className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
                         title="Listeden Çıkar"
                       >
@@ -212,7 +197,7 @@ export function WatchlistDrawer({ currentTicker }: WatchlistDrawerProps) {
                   return (
                     <button
                       key={sym}
-                      onClick={() => toggleTicker(sym)}
+                      onClick={() => toggleStoredWatch(sym)}
                       className={`text-xs font-mono px-2 py-1 rounded border transition-all ${
                         added
                           ? "bg-amber-500/10 border-amber-500/30 text-amber-400"

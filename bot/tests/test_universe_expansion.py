@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from esham import universe as U
+from esham import ratios as R
 from esham.jobs import publish_stocks as PS
 from esham.sector_map import SECTOR_MAP, map_sector
 from esham.sources import bist_companies as BC
@@ -185,6 +186,50 @@ def test_median_excludes_stale_suspect_watch_and_missing():
             _row("A", 5.0, watch=True), _row("A", None)]
     assert "A" not in PS.sector_medians(rows)  # geriye 2 uygun değer kalır
     assert PS.sector_medians(rows + [_row("A", 9.0)])["A"]["pe"] == 2.0
+
+
+def test_median_excludes_annual_basis_ratio_but_keeps_the_rest_of_the_row():
+    rows = [_row("A", 1.0), _row("A", 2.0), _row("A", 3.0), _row("A", 90.0, annual_ratios={"pe": "2025-12-31"})]
+    med = PS.sector_medians(rows)["A"]
+    assert med["pe"] == 2.0 and med["pb"] == 2.5  # PD/DD akım kalemine dayanmaz: satır onda kalır
+
+
+def test_median_excludes_unusual_ratio_but_keeps_the_rest_of_the_row():
+    rows = [_row("A", 1.0), _row("A", 2.0), _row("A", 3.0), _row("A", 90.0, unusual_ratios=["pe"])]
+    med = PS.sector_medians(rows)["A"]
+    assert med["pe"] == 2.0 and med["pb"] == 2.5
+
+
+def test_row_unusual_fields_only_from_new_files_and_only_screener_keys():
+    assert PS.row_unusual_fields({}) == {}
+    assert PS.row_unusual_fields({"unusual": {}}) == {"unusual_ratios": []}
+    assert PS.row_unusual_fields({"unusual": {"pe": {}, "interest_coverage": {}}}) == {"unusual_ratios": ["pe"]}
+
+
+def test_recompute_flags_tiny_denominator_and_keeps_value(tmp_path, monkeypatch):
+    stocks = [_mk_stock(t, pe=pe, market_cap=100) for t, pe in (("A", 4.0), ("B", 6.0), ("C", 8.0), ("D", 200.0))]  # D: net kâr 0,5 / özkaynak 100
+    files = _recompute_dir(tmp_path, monkeypatch, stocks)
+    PS.recompute_committed(tmp_path)
+    after = files()
+    uni = json.loads(after["universe.json"])
+    by = {r["ticker"]: r for r in uni["stocks"]}
+    assert by["D"]["pe"] == 200.0 and by["D"]["unusual_ratios"] == ["pe"] and by["A"]["unusual_ratios"] == []
+    assert uni["sector_median"]["S"]["pe"] == 6.0  # D dahil olsaydı 7
+    d = json.loads(after["stocks/D.json"])
+    assert d["ratios"]["pe"] == 200.0 and d["unusual"]["pe"]["denominator"] == 0.5 and d["unusual"]["pe"]["numerator"] == 100
+
+
+def test_web_net_income_floor_in_sync():
+    import re
+
+    ts = (Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "stock-page.ts").read_text(encoding="utf-8")
+    assert float(re.search(r"MIN_NET_INCOME_TO_EQUITY = ([\d.]+);", ts).group(1)) == R.MIN_NET_INCOME_TO_EQUITY
+
+
+def test_row_period_fields_only_from_new_files_and_only_screener_keys():
+    assert PS.row_period_fields({"basis": "TTM"}) == {}  # eski dosya: satıra uydurma dönem yazılmaz
+    s = {"basis": "yillik", "period": "2025-12-31", "annual_ratios": {"pe": "2025-12-31", "dso_days": "2025-12-31"}}
+    assert PS.row_period_fields(s) == {"basis": "yillik", "period": "2025-12-31", "annual_ratios": {"pe": "2025-12-31"}}
 
 
 def test_median_keys_include_new_ratios_and_rows_carry_them():
@@ -437,8 +482,87 @@ def test_outlier_flags_make_absurd_values_suspect_without_touching_values():
 
 
 def _mk_stock(t, sector="S", **ratios):
-    return {"ticker": t, "name": t, "sector": sector, "financial": False, "currency": "TRY", "quality": [], "suspect": False,
+    """Tabloları F/K = ``pe``, PD/DD = 1, net marj = %10 veren hisse dosyası."""
+    keep = R.FLOW_KEYS + R.STOCK_KEYS
+    quarterly = [{"date": d, **dict.fromkeys(keep), "net_income": 25 / ratios["pe"], "revenue": 250 / ratios["pe"], "equity": 100}
+                 for d in RECENT_QUARTERS]
+    return {"quarterly": quarterly, "annual": [], "price": 1.0, "fx_to_try": 1.0,
+            "ticker": t, "name": t, "sector": sector, "financial": False, "currency": "TRY", "quality": [], "suspect": False,
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "ratios": ratios}
+
+
+def _quarter_ends(today):
+    y, qn = today.year, (today.month - 1) // 3
+    ends = [f"{y - 1}-03-31", f"{y - 1}-06-30", f"{y - 1}-09-30", f"{y - 1}-12-31", f"{y}-03-31", f"{y}-06-30", f"{y}-09-30"]
+    return ends[qn:qn + 4]
+
+
+RECENT_QUARTERS = _quarter_ends(datetime.now(timezone.utc).date())
+
+
+def _recompute_dir(tmp_path, monkeypatch, stocks):
+    monkeypatch.setattr(PS, "load_universe", lambda: [
+        {"ticker": s["ticker"], "name": s["ticker"], "sector": "S", "financial": False, "watch": False, "market": "Ana Pazar"} for s in stocks])
+    (tmp_path / "stocks").mkdir()
+    for s in stocks:
+        (tmp_path / "stocks" / f"{s['ticker']}.json").write_text(json.dumps(s), encoding="utf-8")
+    rows = [{"ticker": s["ticker"], "sector": "S", "updated_at": s["updated_at"], "market_cap": 100, "pe": 99.0} for s in stocks]
+    (tmp_path / "universe.json").write_text(json.dumps({"count": len(rows), "sector_median": {}, "stocks": rows}), encoding="utf-8")
+    return lambda: {p.relative_to(tmp_path).as_posix(): p.read_bytes() for p in tmp_path.rglob("*.json")}
+
+
+def test_recompute_rebuilds_from_stored_tables_and_is_idempotent(tmp_path, monkeypatch):
+    now = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    ends = ("2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30")
+    old = _mk_stock("A", pe=8.0, market_cap=100, dividend_yield=3.21)
+    old["quarterly"] = [{**p, "date": d, "ebit": 5.0} for p, d in zip(old["quarterly"], ends)]
+    old["annual"] = [{"date": "2025-12-31", "net_income": 10.0, "ebit": 30.0, "interest_expense": -6.0, "dividends_paid": -2.0}]
+    old["ratios"].update(interest_coverage=3.33, pe=1.0)  # eski kural: TTM FVÖK ÷ yıllık faiz
+    old["quality"] = ["kap_eski", "ttm_yok_yillik_kullanildi", "pe_yahoo_farkli"]
+    bare = {k: v for k, v in _mk_stock("B", pe=5.0, market_cap=50).items() if k not in ("quarterly", "annual")}
+    files = _recompute_dir(tmp_path, monkeypatch, [old, bare])
+    before = files()
+
+    dry = PS.recompute_committed(tmp_path, now, dry_run=True)
+    assert files() == before and dry["changed"] == 1 and dry["universe_changed"] and dry["untouched"] == ["B"]
+
+    assert PS.recompute_committed(tmp_path, now) == dry
+    after = files()
+    assert after["stocks/B.json"] == before["stocks/B.json"]
+    s = json.loads(after["stocks/A.json"])
+    assert s["basis"] == "TTM" and s["period"] == "2026-09-30" and s["ratios"]["pe"] == 8.0
+    assert s["ratios"]["interest_coverage"] == 5.0 and s["ratios"]["payout_ratio"] == 20.0
+    assert s["annual_ratios"] == {"interest_coverage": "2025-12-31", "payout_ratio": "2025-12-31"}
+    assert s["ttm"]["net_income"] == 12.5 and not [k for k in s["ttm"] if k.startswith("_")]
+    assert s["flow_periods"]["interest_expense"] == {"basis": "yillik", "period": "2025-12-31"}
+    for k in ("updated_at", "price", "quarterly", "annual"):
+        assert s[k] == old[k]
+    assert s["ratios"]["dividend_yield"] == 3.21 and s["ratios"]["market_cap"] == 100
+    assert "kap_eski" in s["quality"] and "pe_yahoo_farkli" in s["quality"] and "ttm_yok_yillik_kullanildi" not in s["quality"]
+    by = {r["ticker"]: r for r in json.loads(after["universe.json"])["stocks"]}
+    assert by["A"]["pe"] == 8.0 and by["A"]["basis"] == "TTM" and by["B"]["pe"] == 99.0
+
+    again = PS.recompute_committed(tmp_path, now)
+    assert files() == after and again["changed"] == 0 and again["universe_changed"] is False
+
+
+def test_recompute_uses_reporting_currency_for_multiples():
+    s = {**_mk_stock("E", pe=10.0, market_cap=5000), "currency": "EUR", "fx_to_try": 50.0}
+    r = PS.recompute_stock(s, datetime.now(timezone.utc).date())["ratios"]
+    assert r["pe"] == 10.0 and r["market_cap"] == 5000  # 5000 TL ÷ 50 = 100 EUR
+    assert PS.recompute_stock({**s, "fx_to_try": None, "price": None}, datetime.now(timezone.utc).date())["ratios"]["pe"] is None
+
+
+def test_stocks_recompute_command(monkeypatch, capsys):
+    from esham import main as M
+
+    seen = []
+    monkeypatch.setattr(PS, "recompute_committed", lambda dry_run: seen.append(dry_run) or {
+        "rows": 3, "changed": 2, "universe_changed": True, "suspect": 0, "newly_suspect": 0, "stale": 0, "untouched": ["ZZZ"]})
+    monkeypatch.setattr("sys.argv", ["esham", "stocks-recompute", "--dry-run"])
+    M.main()
+    out = capsys.readouterr().out
+    assert seen == [True] and "2 / 3" in out and "ZZZ" in out and "hiçbir dosya yazılmadı" in out
 
 
 def test_recompute_committed_flags_suspects_and_rebuilds_medians(tmp_path, monkeypatch):

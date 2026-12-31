@@ -18,12 +18,12 @@ from ..sources.kap_filter import is_significant as _kap_significant
 from ..sources.viop import ViopSource, assess_margin_stress
 from ..sources.sector import SectorSource
 from ..sources.peer import PeerSource
-from ..sources.turib import TuribSource, ENDEKS_KODLARI, VARSAYILAN_URUNLER
+from ..sources.turib import TuribSource, ENDEKS_KODLARI, VARSAYILAN_URUNLER, urun_adi
 from ..sources.agri_bist import AgriBistAnalyzer
 from ..sources.tmo import TmoSource
 from ..sources.real_returns import RealReturnsCalculator
 from ..sources.storage_backtest import StorageStrategyBacktester
-from ..sources.regional_arbitrage import RegionalArbitrageScanner
+from ..sources.regional_arbitrage import HESAP_VARSAYIMI, RegionalArbitrageScanner
 
 # MCP Sunucusunu Başlat
 mcp = MCPServer(
@@ -50,8 +50,10 @@ def turib_piyasa_ozeti() -> dict[str, Any]:
     """
     source = TuribSource()
     snap = source.snapshot()
+    # Sıfır toplam "veri yok"tur (çekim başarısız); eksik toplam kapsadığı ürün sayısıyla verilir.
+    has_total = snap.total_volume_tons > 0 and snap.total_volume_tl > 0
     return {
-        "tarih": snap.date,
+        "tarih": snap.date or "veri tarihi bilinmiyor",
         "ozet_metin": snap.summary_text,
         "hububat_endeksi": {
             "kod": snap.hububat_index.code if snap.hububat_index else "TRBHUB",
@@ -71,8 +73,9 @@ def turib_piyasa_ozeti() -> dict[str, Any]:
             }
             for p in snap.products
         ],
-        "toplam_hacim_ton": round(snap.total_volume_tons, 1),
-        "toplam_hacim_tl": snap.total_volume_tl,
+        "toplam_hacim_ton": round(snap.total_volume_tons, 1) if has_total else None,
+        "toplam_hacim_tl": snap.total_volume_tl if has_total else None,
+        "toplam_kapsami": f"{len(snap.products)}/{len(VARSAYILAN_URUNLER)} ürün",
     }
 
 
@@ -84,7 +87,7 @@ def turib_emtia_fiyati(urun: str = "BUĞDAY EKMEKLİK") -> dict[str, Any]:
     Fiyatlar TL/kg cinsindendir.
     """
     source = TuribSource()
-    price_info = source.fetch_latest_product_price(urun.upper())
+    price_info = source.fetch_latest_product_price(urun_adi(urun))
     if not price_info:
         return {"hata": f"TÜRİB üzerinde '{urun}' için güncel fiyat bulunamadı."}
     return {
@@ -108,7 +111,7 @@ def turib_fiyat_gecmisi(urun: str = "BUĞDAY EKMEKLİK", bar_sayisi: int = 30) -
     Dönen her mum: tarih, açılış, yüksek, düşük, kapanış, ağırlıklı ortalama ve hacim (kg).
     """
     source = TuribSource()
-    candles = source.fetch_product_series(urun.upper())
+    candles = source.fetch_product_series(urun_adi(urun))
     return candles[-bar_sayisi:] if candles else []
 
 
@@ -219,10 +222,12 @@ def turib_depolama_backtest(
     urun_grubu: str = "BUĞDAY EKMEKLİK",
     yillik_faiz_yuzde: float = 45.0,
 ) -> dict[str, Any]:
-    """Tarımsal depolama stratejisi simülatörü (2020-2026 backtest).
+    """Depolama süresi geriye dönük hesabı (2020-2026 hasat sezonları).
     
-    'Hasatta Spot Sat' vs '3 Ay Depola' vs '6 Ay Depola' vs '9 Ay Depola' stratejilerini
-    resmî lisanslı depo kirası, yasal fire ve finansman maliyetiyle test eder.
+    Hasatta satış fiyatını 3, 6 ve 9 ay sonraki aylık ortalama fiyatla karşılaştırır; varsayılan depo
+    kirası, fire oranı ve finansman faizi düşülür. Satış ayı fiyatı olmayan sezon o vadenin sayımına ve
+    ortalamasına girmez; o vadede hiç fiyat yoksa oran ve ortalama null döner. Geçmiş sonuç, gelecek
+    için tahmin değildir.
     """
     bt = StorageStrategyBacktester()
     rep = bt.run_backtest(urun_grubu, yillik_faiz_pct=yillik_faiz_yuzde)
@@ -231,8 +236,8 @@ def turib_depolama_backtest(
         "test_edilen_sezon_sayisi": rep.test_edilen_sezon_sayisi,
         "varsayimlar": {
             "yillik_finansman_faizi_yuzde": rep.yillik_faiz_pct,
-            "depolama_kaynagi": "Resmî LİDAŞ kira tarifesi (günlük ~0.005 TL/kg)",
-            "yasal_fire_orani": "Uygulandı (%0.35 - %1.15)",
+            "depolama_kaynagi": "Model varsayımı: depo kirası günlük yaklaşık 0,005 TL/kg",
+            "yasal_fire_orani": "Model varsayımı olarak uygulandı (%0,35 - %1,15)",
         },
         "istatistikler": {
             "strateji_3ay_kazanma_orani_yuzde": rep.strateji_3ay_kazanma_orani_pct,
@@ -240,6 +245,14 @@ def turib_depolama_backtest(
             "strateji_9ay_kazanma_orani_yuzde": rep.strateji_9ay_kazanma_orani_pct,
             "ortalama_6ay_net_getiri_yuzde": rep.ortalama_6ay_net_getiri_pct,
             "en_basarili_strateji": rep.en_basarili_strateji,
+            "vade_sezon_sayilari": {
+                f"{vade}_ay": {
+                    "hesaplanan_sezon": i.sezon_sayisi,
+                    "spotu_gecen_sezon": i.gecen_sayisi,
+                    "verisi_olmayan_sezon": i.veri_olmayan_sayisi,
+                }
+                for vade, i in rep.vadeler.items()
+            },
         },
         "sezon_detaylari": [
             {
@@ -269,17 +282,19 @@ def turib_bolgesel_arbitraj(
     urun: str = "BUĞDAY",
     tahmini_nakliye_maliyeti_tl_kg: float = 0.50,
 ) -> dict[str, Any]:
-    """TÜRİB günlük bülteninde iller ve lisanslı depolar (LİDAŞ) arasındaki fiyat makasını tarar.
+    """TÜRİB günlük bülteninde lisanslı depolar (LİDAŞ) arasındaki fiyat farkını hesaplar.
     
-    Nakliye maliyetini düşerek risksiz net arbitraj potansiyeli olan rotaları tespit eder.
+    İki deponun ortalama fiyat farkından yalnız tahmini nakliye düşülür; diğer masraflar ve fiyat
+    değişimi riski hesapta yoktur (bkz. dönen `varsayimlar`).
     """
     scanner = RegionalArbitrageScanner()
     rep = scanner.scan(urun=urun, nakliye_maliyeti_tl_kg=tahmini_nakliye_maliyeti_tl_kg)
     return {
-        "bulten_tarihi": rep.tarih,
+        "bulten_tarihi": rep.tarih if rep.taranan_islem_sayisi else None,  # bülten yoksa tarih de yok
         "urun": rep.urun_filtresi,
         "taranan_islem_adedi": rep.taranan_islem_sayisi,
         "genel_degerlendirme": rep.genel_degerlendirme,
+        "varsayimlar": HESAP_VARSAYIMI,
         "en_iyi_arbitraj_rotalari": [
             {
                 "alim_yapilacak_depo": f"{f.ucuz_il} ({f.ucuz_lidas})",
@@ -357,7 +372,7 @@ def bist_kap_bildirimleri(limit: int = 10, sadece_onemli: bool = True) -> list[d
             "sirket": d.company,
             "ticker": d.ticker,
             "baslik": d.title,
-            "tarih": d.date,
+            "tarih": d.date or "veri tarihi bilinmiyor",
             "tur": d.disclosure_type,
             "pdf_link": d.pdf_link,
             "insider": d.is_insider,
@@ -449,8 +464,8 @@ def bist_dcf_degerleme(
 ) -> dict[str, Any]:
     """Borsa İstanbul hissesi için İndirgenmiş Nakit Akışı (İNA / DCF) değerleme modeli çalıştırır.
     
-    Serbest nakit akımı (FCF), firma değeri (EV), net borç köprüsü, hisse başına adil değer,
-    prim/iskonto potansiyeli (%), 5x5 WACC vs. Uç Büyüme duyarlılık matrisi ve Ayı/Baz/Boğa senaryolarını üretir.
+    Serbest nakit akımı (FCF), firma değeri (EV), net borç köprüsü, hisse başına model değeri,
+    model değerinin piyasa fiyatına göre farkı (%), 5x5 WACC vs. Uç Büyüme duyarlılık matrisi ve Ayı/Baz/Boğa senaryolarını üretir.
     Parametre verilmezse şirketin fonksiyonel para birimine (TRY/USD) uygun varsayılan oranlar kullanılır."""
     from ..sources.bist_quant import BistQuantAnalyzer
     analyzer = BistQuantAnalyzer()
@@ -541,14 +556,15 @@ def devaluasyon_risk_analizi() -> dict[str, Any]:
 @mcp.tool()
 def agri_bist_korelasyon() -> dict[str, Any]:
     """BIST Gıda Endeksi (XGIDA) ve hisseleri (ULUUN, BANVT, TATGD, PETUN, TUKAS) ile
-    TÜRİB ELÜS tarımsal emtia fiyatlarının (Buğday, Mısır, Arpa) çapraz marj ve kârlılık analizi.
+    TÜRİB ELÜS tarımsal emtia fiyatlarını (Buğday, Mısır, Arpa) yan yana verir.
     
-    Emtia fiyat artışlarının şirket girdi maliyetlerine ve hisse kârlılıklarına etkisini inceler.
+    Her şirket için girdi emtiasının fiyatı ve günlük değişimi listelenir; marj, kârlılık ya da
+    korelasyon hesaplanmaz.
     """
     analyzer = AgriBistAnalyzer()
     rep = analyzer.analyze()
     return {
-        "tarih": rep.date,
+        "tarih": rep.date or None,
         "xgida_endeks_fiyati": rep.xgida_price,
         "xgida_gunluk_degisim": rep.xgida_change,
         "turib_hububat_endeksi": rep.turib_hububat_index,
@@ -561,7 +577,7 @@ def agri_bist_korelasyon() -> dict[str, Any]:
                 "hisse_degisimi": c.stock_change,
                 "bagli_emtia": c.commodity,
                 "emtia_fiyati_tl_kg": c.commodity_price,
-                "emtia_gunluk_degisimi": f"%{c.commodity_change}",
+                "emtia_gunluk_degisimi": f"%{c.commodity_change}" if c.commodity_change is not None else None,
                 "marj_baskisi": c.margin_pressure,
                 "yorum": c.commentary,
             }
@@ -585,7 +601,8 @@ def kombine_piyasa_raporu() -> str:
         "2. turib_piyasa_ozeti ile Hububat Endeksi ve buğday/mısır/arpa fiyatlarını al.\n"
         "3. agri_bist_korelasyon ile tarımsal emtia fiyatlarının BIST gıda şirketlerine (ULUUN, BANVT vb.) etkisini çıkar.\n"
         "4. bist_kap_bildirimleri ile son önemli şirket açıklamalarını incele.\n"
-        "5. Elde ettiğin verilerle yatırımcılara yönelik profesyonel, veri odaklı bir günlük bülten hazırla."
+        "5. Elde ettiğin verilerle günlük bir bülten hazırla: rakamları kaynak ve tarihiyle yaz, eksik veriyi "
+        "eksik olarak belirt, veriyi aşan yorum ve al/sat tavsiyesi ekleme."
     )
 
 

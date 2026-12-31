@@ -11,6 +11,9 @@ log = get_logger(__name__)
 
 def run_fear_greed_report() -> None:
     res = calculate_fear_greed()
+    if res is None:
+        log.warning("Korku/açgözlülük endeksi yayınlanmadı: hiçbir bileşen alınamadı.")
+        return
     
     # Kicker ve Başlık
     kicker = "Korku ve Açgözlülük Endeksi"

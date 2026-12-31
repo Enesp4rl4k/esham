@@ -11,6 +11,9 @@ import { FundAumSection, FundFlowSection, FundInvestorsSection } from "@/compone
 import { PriceChart, type ChartRange } from "@/components/PriceChart";
 import { NITELIKLI_LINE, NITELIKLI_WHO, accessExplain, isNitelikli } from "@/lib/fund-access";
 import { FundDisclaimer } from "@/components/FundDisclaimer";
+import { ReportError } from "@/components/ReportError";
+import { reportDate } from "@/lib/report-error";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { kod: string };
 
@@ -49,7 +52,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 const returnTone = (v: number | null) => {
-  if (v === null) return "text-zinc-400";
+  if (v === null || v === 0) return "text-zinc-400";
   return v >= 0 ? "text-emerald-400" : "text-red-400";
 };
 const cell = "px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap";
@@ -107,10 +110,18 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
     ["Yönetim ücreti (yıllık)", fmtPct(f.fee)],
     ["TEFAS risk değeri", riskLabel(f.risk)],
   ];
+  const dataDate = reportDate(f.as_of);
+  const reportFigures = [
+    ...stats.map(([label, value]) => ({ label, value })),
+    { label: "Getiri (dönem tablosu)" },
+    { label: "Risk ölçüsü" },
+    { label: "Portföy dağılımı" },
+    { label: "Başka bir rakam" },
+  ].map((x) => ({ ...x, source: "TEFAS", date: dataDate }));
 
   return (
     <div className="container mx-auto px-6 py-10 max-w-5xl">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="mb-4 text-sm">
         <Link href="/fonlar" className="inline-flex items-center gap-1 text-zinc-400 hover:text-white min-h-[44px]">
           <ArrowLeft className="w-4 h-4" /> Fonlar
@@ -276,6 +287,8 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
       )}
 
       <FundDisclaimer updatedAt={f.updated_at} />
+
+      <ReportError code={code} url={`${SITE_URL}/fon/${code}`} figures={reportFigures} page={{ source: "TEFAS", date: dataDate }} />
     </div>
   );
 }

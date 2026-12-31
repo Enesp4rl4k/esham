@@ -11,7 +11,16 @@ export interface UniverseStock {
   sector: string;
   financial: boolean;
   price: number | null;
+  /** Fiyatın son işlem günü (YYYY-MM-DD, TSİ); eski satırlarda yok */
+  price_date?: string | null;
   as_of: string;
+  /** Hisse düzeyi esas ve akım rakamlarının dönemi (eski satırlarda yok) */
+  basis?: "TTM" | "yillik" | null;
+  period?: string | null;
+  /** Yıllık tabloya dayanan oran → mali yıl sonu (eski satırlarda yok) */
+  annual_ratios?: Record<string, string>;
+  /** bot: paydası çok küçük ("olağan dışı") oranlar; değer durur, sıralama/medyana girmez (eski satırlarda yok) */
+  unusual_ratios?: string[];
   /** Bu satırın kendi veri zamanı (ISO); dosya düzeyi updated_at değil */
   updated_at?: string;
   /** bot: son turda alınamadı, önceki turdan taşındı */
@@ -41,7 +50,7 @@ export interface Universe {
 
 
 export { STALE_ROW_HOURS, isStale, staleLabel, freshOnly, staleSummary, emptyStateText } from "./programmatic";
-import { isStale } from "./programmatic";
+import { isStale, ttmOnly } from "./programmatic";
 
 let cache: Universe | null | undefined;
 
@@ -54,6 +63,16 @@ export function loadUniverse(): Universe | null {
     cache = null;
   }
   return cache;
+}
+
+/** data-status.json'daki bölüm kaynağı (bot yazar); okunamazsa "kaynak bilinmiyor". */
+export function statusSource(id: string): string {
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "data", "data-status.json"), "utf-8"));
+    return doc.sections.find((s: { id: string }) => s.id === id)?.source || "kaynak bilinmiyor";
+  } catch {
+    return "kaynak bilinmiyor";
+  }
 }
 
 export function getUniverseTickers(): string[] {
@@ -88,6 +107,7 @@ export function buildLeaderboards(u: Universe, n = 5): Leaderboard[] {
     metric,
     unit,
     rows: big
+      .map(ttmOnly) // yıllık esaslı ve olağan dışı işaretli oran sıralamaya girmez
       .filter((s) => typeof s[metric] === "number" && ok(s))
       .sort((a, b) => dir * ((a[metric] as number) - (b[metric] as number)))
       .slice(0, n),

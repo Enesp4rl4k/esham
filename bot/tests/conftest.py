@@ -1,12 +1,14 @@
 """Ortak test ayarları.
 
 - Hiçbir test gerçek giden kutusuna (bot/state/telegram_outbox.json) yazmaz.
+- Hiçbir test (``network`` işaretliler dahil) commit'li ``web/public/data/turib-market.json``'a yazmaz: yol geçici kopyaya çevrilir.
 - ``network`` işaretli OLMAYAN hiçbir test dış ağa çıkamaz: soket bağlantısı ve DNS çözümlemesi yalnız yerel
   adreslere (127.0.0.1, ::1, localhost) izinli; dış bağlantı denemesi testi KIRAR (sessizce canlı Yahoo/KAP'a
   gitmesin; ör. bir kaynak yeni bir HTTP çağrısı eklediğinde taklit edilmemişse hemen görünür).
 """
 from __future__ import annotations
 
+import shutil
 import socket
 
 import pytest
@@ -29,6 +31,16 @@ def _isolated_outbox(tmp_path, monkeypatch):
     monkeypatch.setenv("ESHAM_OUTBOX_FILE", str(tmp_path / "outbox" / "telegram_outbox.json"))
     monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
     monkeypatch.delenv("GITHUB_RUN_ATTEMPT", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_turib_json(tmp_path_factory, monkeypatch):
+    from esham.publishing import turib_data
+
+    copy = tmp_path_factory.mktemp("turib") / "turib-market.json"  # testin kendi tmp_path'i boş kalır
+    if turib_data.TURIB_JSON.exists():  # son yayın okunabilir kalır (taşıma davranışı aynı), yazım kopyaya gider
+        shutil.copyfile(turib_data.TURIB_JSON, copy)
+    monkeypatch.setattr(turib_data, "TURIB_JSON", copy)
 
 
 @pytest.fixture(autouse=True)

@@ -62,8 +62,14 @@ export const monYear = (d: string) => (isoOk(d) ? `${MONTHS[Number(d.slice(5, 7)
 export const qlabel = (d: string) => (isoOk(d) ? `${d.slice(0, 4)}/${Number(d.slice(5, 7))}` : "—");
 export const dmy = (d: string | null | undefined) => (isoOk(d) ? `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "—");
 
+/** Haftalık serinin tarihi hafta-başıdır; tek bir işlem günü gibi yazılmaz. */
+export const weekOf = (d: string | null | undefined) => (isoOk(d) ? `${dmy(d)} haftası` : "—");
+
 // ------------------------------------------------------------------ ham veri tipleri (tümü savunmacı)
 export interface GrowthPoint { date: string; value: Num; growth_pct: Num }
+export type Basis = "TTM" | "yillik" | null;
+export interface FlowPeriod { basis: "TTM" | "yillik"; period: string }
+export interface Unusual { numeratorItem: string; numerator: number; denominatorItem: string; denominator: number }
 export interface StockData {
   ticker: string;
   name: string;
@@ -72,9 +78,24 @@ export interface StockData {
   isHolding: boolean;
   currency: string;
   fxToTry: Num;
+  /** Ham kaynak alanları; etikete `lib/source-labels` çevirir (burada varsayılan yok) */
+  data_source: string | null;
+  annual_source: string | null;
   updatedAt: string;
   asOf: string;
   price: Num;
+  /** Fiyatın son işlem günü (bot: Yahoo regularMarketTime, TSİ); eski dosyalarda null */
+  priceDate: string | null;
+  /** Hisse düzeyi esas: net kâr ve hasılat gerçek son 12 ay ise "TTM"; karışık/yok ise null */
+  basis: Basis;
+  /** Akım rakamlarının dönem sonu ("" = bilinmiyor: eski dosyada yıllık esas ya da karışık) */
+  period: string;
+  /** Kalem → esas ve dönem; alanı olmayan eski dosyalarda null */
+  flowPeriods: Record<string, FlowPeriod> | null;
+  /** Yıllık tabloya dayanan oran → mali yıl sonu; eski dosyalarda null */
+  annualRatios: Record<string, string> | null;
+  /** Paydası çok küçük ("olağan dışı") oranlar → ham pay/payda (raporlama para birimi); eski dosyalarda boş */
+  unusual: Record<string, Unusual>;
   ratios: Record<string, Num>;
   ttm: Record<string, Num>;
   history: Record<string, Num | string>[];
@@ -113,6 +134,22 @@ export function normalizeStock(raw: unknown): StockData {
   const d = rec(raw);
   const g = rec(d.growth);
   const sector = typeof d.sector === "string" ? d.sector : "";
+  const asOf = typeof d.as_of === "string" ? d.as_of : "";
+  const basis: Basis = d.basis === "TTM" || d.basis === "yillik" ? d.basis : null;
+  let flowPeriods: StockData["flowPeriods"] = null, annualRatios: StockData["annualRatios"] = null;
+  if (d.flow_periods && d.annual_ratios) {
+    flowPeriods = {};
+    for (const [k, v] of Object.entries(rec(d.flow_periods))) {
+      const { basis: b, period: p } = rec(v);
+      if ((b === "TTM" || b === "yillik") && isoOk(p)) flowPeriods[k] = { basis: b, period: p };
+    }
+    annualRatios = Object.fromEntries(Object.entries(rec(d.annual_ratios)).filter((e): e is [string, string] => isoOk(e[1])));
+  }
+  const unusual: StockData["unusual"] = {};
+  for (const [k, v] of Object.entries(rec(d.unusual))) {
+    const u = rec(v), numerator = n(u.numerator), denominator = n(u.denominator);
+    if (numerator !== null && denominator !== null) unusual[k] = { numeratorItem: String(u.numerator_item), numerator, denominatorItem: String(u.denominator_item), denominator };
+  }
   return {
     ticker: typeof d.ticker === "string" ? d.ticker : "",
     name: typeof d.name === "string" ? d.name : "",
@@ -121,9 +158,18 @@ export function normalizeStock(raw: unknown): StockData {
     isHolding: sector === "Holding",
     currency: typeof d.currency === "string" && d.currency ? d.currency : "TRY",
     fxToTry: n(d.fx_to_try),
+    data_source: typeof d.data_source === "string" ? d.data_source : null,
+    annual_source: typeof d.annual_source === "string" ? d.annual_source : null,
     updatedAt: typeof d.updated_at === "string" ? d.updated_at : "",
-    asOf: typeof d.as_of === "string" ? d.as_of : "",
+    asOf,
+    basis,
+    // Eski dosya yıllık esasta hangi yılın kullanıldığını yazmıyordu: as_of'u o rakamların dönemi gibi göstermeyiz.
+    period: isoOk(d.period) ? d.period : flowPeriods === null && basis === "TTM" ? asOf : "",
+    flowPeriods,
+    annualRatios,
+    unusual,
     price: n(d.price),
+    priceDate: typeof d.price_date === "string" && isoOk(d.price_date) ? d.price_date : null,
     ratios: numMap(d.ratios),
     ttm: numMap(d.ttm),
     history: rowList(d.history),
@@ -137,6 +183,50 @@ export function normalizeStock(raw: unknown): StockData {
       revenueCagr3y: n(g.revenue_cagr_3y),
     },
   };
+}
+
+// ------------------------------------------------------------------ rakamların esası ve dönemi
+type BasisData = Pick<StockData, "basis" | "period" | "flowPeriods" | "annualRatios">;
+/** "Yıllık · 2025"; mali yıl bilinmiyorsa "Yıllık" */
+export const annualText = (period?: string) => (isoOk(period) ? `Yıllık · ${period.slice(0, 4)}` : "Yıllık");
+const stockTag = (d: BasisData): string | null => (d.basis === "TTM" ? "TTM" : d.basis === "yillik" ? annualText(d.period) : null);
+/** Akım kalemlerinin esası: "TTM" | "Yıllık · 2025" | null (söylenemez). Dönem kaydı yoksa hisse düzeyi esas. */
+export function flowTag(d: BasisData, ...keys: string[]): string | null {
+  const ps = keys.map((k) => d.flowPeriods?.[k]).filter((p): p is FlowPeriod => p !== undefined);
+  if (!ps.length) return stockTag(d);
+  const annual = ps.find((p) => p.basis === "yillik");
+  return annual ? annualText(annual.period) : "TTM";
+}
+/** Yayınlanmış bir oranın esası (bot `annual_ratios`); eski dosyada hisse düzeyi esas. */
+export function ratioTag(d: Pick<StockData, "ratios"> & BasisData, key: string): string | null {
+  if (d.annualRatios === null || (d.ratios[key] ?? null) === null) return stockTag(d);
+  return d.annualRatios[key] ? annualText(d.annualRatios[key]) : "TTM";
+}
+/** İki kalem farklı 12 aylık dönemlere mi dayanıyor? (dönem kaydı yoksa bilinemez → false) */
+export function mixedPeriods(d: BasisData, a: string, b: string): boolean {
+  const x = d.flowPeriods?.[a], y = d.flowPeriods?.[b];
+  return !!x && !!y && x.period !== y.period;
+}
+const ITEM_NAMES: Record<string, string> = {
+  market_cap: "piyasa değeri", enterprise_value: "firma değeri", net_debt: "net borç", net_income: "net kâr", dividends_paid: "temettü",
+  ebit: "FVÖK", ebitda: "FAVÖK", revenue: "hasılat", interest_expense: "faiz gideri",
+};
+/** "Olağan dışı. Payda çok küçük: net kâr 2,2 mn TL, temettü 55,0 mn TL"; işaretli değilse null. Gider/ödeme kalemlerinin işareti kaynağa göre değişir → mutlak. */
+export function unusualText(d: Pick<StockData, "unusual" | "currency">, key: string): string | null {
+  const u = d.unusual[key];
+  if (!u) return null;
+  const item = (k: string, v: number) => `${ITEM_NAMES[k] ?? k} ${money(k === "dividends_paid" || k === "interest_expense" ? Math.abs(v) : v)} ${currencyLabel(d)}`;
+  return `Olağan dışı. Payda çok küçük: ${item(u.denominatorItem, u.denominator)}, ${item(u.numeratorItem, u.numerator)}`;
+}
+/** "Dağıtım oranı (TTM)"; esas söylenemiyorsa yalın ad */
+export const withTag = (text: string, tag: string | null) => (tag ? `${text} (${tag})` : text);
+/** "TTM net kâr"; esas söylenemiyorsa yalın ad */
+const tagged = (tag: string | null, text: string) => (tag ? `${tag} ${text}` : text);
+/** Başlık satırı: "dönem Eyl 2026 (2026/9) · TTM (son 12 ay)" | "dönem Ara 2025 (2025/12) · Yıllık" */
+export function periodText(d: BasisData & Pick<StockData, "asOf">): string {
+  const p = d.period || (d.basis === null ? d.asOf : "");
+  const parts = [p ? `dönem ${monYear(p)} (${qlabel(p)})` : "", d.basis === "TTM" ? "TTM (son 12 ay)" : d.basis === "yillik" ? "Yıllık" : ""];
+  return parts.filter(Boolean).join(" · ");
 }
 
 export type Price = [string, number];
@@ -190,7 +280,7 @@ export interface Change {
   words: string | null;
   /** Yüzde neden yok ("önceki dönem ≤ 0", "önceki dönem verisi yok") */
   why: string | null;
-  /** Yüzde KAP verisindeki growth_pct'ten geldi (hesaplanan değil) */
+  /** Yüzde veri dosyasındaki growth_pct'ten geldi (hesaplanan değil) */
   fromData?: boolean;
 }
 export interface BarChg { yoy: Change; qoq: Change | null }
@@ -221,7 +311,7 @@ export function changeCell(c: Change | null): string {
 }
 function changeLine(name: string, baseLabel: string | null, baseVal: string | null, c: Change): string {
   const base = baseLabel ? ` (${baseLabel}${baseVal ? `: ${baseVal}` : ""})` : "";
-  if (c.pct !== null) return `${name}${base}: ${arrow(c.dir)}${spct(c.pct, 1)}${c.fromData ? " — KAP verisindeki growth_pct" : ""}`;
+  if (c.pct !== null) return `${name}${base}: ${arrow(c.dir)}${spct(c.pct, 1)}${c.fromData ? " — veri dosyasındaki growth_pct" : ""}`;
   if (c.words) return `${name}${base}: ${c.words}`;
   return `${name}${base}: — (${c.why ?? "veri yok"})`;
 }
@@ -264,8 +354,8 @@ export function periodRefs(labels: string[], mode: "year" | "quarter"): { yoy: P
 export interface PeriodChanges { chg: BarChg[]; lines: string[][]; discrepancies: { label: string; computed: number; data: number }[] }
 /**
  * Bir zaman serisinin yıllık ve (çeyrekte) çeyreklik değişimleri; yalnızca serinin kendi değerlerinden.
- * dataYoy verilirse (KAP growth_pct) ve hesaplanabilir yüzde varsa VERİDEKİ değer korunur; fark 0,06 puanı aşarsa discrepancies'e yazılır.
- * Taban yoksa ama veride growth_pct varsa veri değeri "KAP verisindeki growth_pct" etiketiyle gösterilir.
+ * dataYoy verilirse (growth_pct) ve hesaplanabilir yüzde varsa VERİDEKİ değer korunur; fark 0,06 puanı aşarsa discrepancies'e yazılır.
+ * Taban yoksa ama veride growth_pct varsa veri değeri "veri dosyasındaki growth_pct" etiketiyle gösterilir.
  */
 export function periodChanges(a: {
   labels: string[]; vals: Num[]; mode: "year" | "quarter"; kind: ChangeKind; money: (v: number) => string; dataYoy?: Num[];
@@ -304,7 +394,7 @@ export function bandTipRows(name: string, date: string, value: number, median: n
     ? (Math.abs((value / median - 1) * 100) < 0.05 ? "medyanla aynı düzeyde" : `medyanın %${num(Math.abs((value / median - 1) * 100), 1, 1)} ${value > median ? "üstünde" : "altında"}`)
     : "—";
   return {
-    title: dmy(date),
+    title: weekOf(date),
     rows: [`${name}: ${ratio(value)}`, `Medyana göre: ${pos} (medyan ${ratio(median)})`],
     note: "hesaplanan: değer ÷ medyan − 1",
   };
@@ -381,6 +471,10 @@ export interface MultipleRow {
   /** 0..1 aralığı: şirket ve medyan çubuğunun ortak ölçeğe göre konumu */
   barFrac: number;
   medFrac: number | null;
+  /** Değer yıllık tabloya dayanıyorsa "Yıllık · 2025"; son 12 aylık medyanla karşılaştırılmaz */
+  annual: string | null;
+  /** Olağan dışı açıklaması; işaretli çarpan sektör medyanıyla karşılaştırılmaz */
+  unusual: string | null;
 }
 export const MIN_SECTOR_N = 5;
 /** sectorRows: evrendeki aynı sektör satırları (çarpan anahtarlarıyla); verilirse n sayılır ve n < 5 ise karşılaştırma cümlesi kurulmaz. */
@@ -393,11 +487,14 @@ export function multiples(d: StockData, sectorMedian: Record<string, number> | n
   return defs.map(([key, name, formula]) => {
     const value = n(d.ratios[key]);
     const m = n(med[key]);
-    const count = sectorRows ? sectorRows.filter((r) => n(r[key]) !== null).length : null;
-    const base = { key, name, formula, value, median: m, n: count, hasMedian: false, statement: null as string | null, barFrac: 0, medFrac: null as number | null };
+    const count = sectorRows ? sectorRows.filter((r) => n(r[key]) !== null && !rec(r.annual_ratios)[key] && !(Array.isArray(r.unusual_ratios) && r.unusual_ratios.includes(key))).length : null;
+    const tag = key === "pb" ? null : ratioTag(d, key);
+    const annual = value !== null && tag !== null && tag !== "TTM" ? tag : null;
+    const unusual = value !== null ? unusualText(d, key) : null;
+    const base = { annual, unusual, key, name, formula, value, median: m, n: count, hasMedian: false, statement: null as string | null, barFrac: 0, medFrac: null as number | null };
     if (value === null) return { ...base, status: "nodata" as const };
     if (value <= 0) return { ...base, status: "negative" as const };
-    const hasMedian = m !== null && m > 0;
+    const hasMedian = m !== null && m > 0 && annual === null && unusual === null;
     const mx = Math.max(value, hasMedian ? (m as number) : 0) * 1.18;
     let statement: string | null = null;
     if (hasMedian) {
@@ -419,11 +516,12 @@ export interface YieldsSection {
 export function yields(d: StockData): YieldsSection {
   const pe = d.ratios.pe ?? null;
   const ey = pe !== null && pe > 0 ? 100 / pe : null;
+  const sub = (key: string, ttm: string) => { const t = ratioTag(d, key); return t === null || t === "TTM" ? ttm : t; };
   const items: BarItem[] = [
-    { label: "Kazanç verimi", v: ey, sub: "1 ÷ F/K", tip: `hesaplanan: 100 ÷ F/K (${ratio(pe)}) = ${ey !== null ? pct(ey, 2) : "—"}`, formula: `hesaplanan: 100 ÷ F/K (${ratio(pe)})` },
+    { label: "Kazanç verimi", v: ey, sub: sub("pe", "1 ÷ F/K"), tip: `hesaplanan: 100 ÷ F/K (${ratio(pe)}) = ${ey !== null ? pct(ey, 2) : "—"}`, formula: `hesaplanan: 100 ÷ F/K (${ratio(pe)})` },
   ];
   const omit: YieldsSection["fcfOmitted"] = d.financial ? "bank" : d.isHolding ? "holding" : null;
-  if (!omit) items.push({ label: "SNA verimi", v: d.ratios.fcf_yield ?? null, sub: "SNA ÷ PD", tip: "ratios.fcf_yield (serbest nakit akışı ÷ piyasa değeri)", formula: "serbest nakit akışı ÷ piyasa değeri (veride hazır)" });
+  if (!omit) items.push({ label: "SNA verimi", v: d.ratios.fcf_yield ?? null, sub: sub("fcf_yield", "SNA ÷ PD"), tip: "ratios.fcf_yield (serbest nakit akışı ÷ piyasa değeri)", formula: "serbest nakit akışı ÷ piyasa değeri (veride hazır)" });
   // Verim 0 görünürken TTM'de temettü ödemesi varsa 0 olgu değil, kaynakta verim satırı yok demektir.
   const dy = d.ratios.dividend_yield ?? null;
   const paid = d.ttm.dividends_paid ?? null;
@@ -433,7 +531,7 @@ export function yields(d: StockData): YieldsSection {
   const fy = d.ratios.fcf_yield ?? null;
   if (!omit && fy !== null && fy > 50) extra = " Not: SNA verimi olağan dışı yüksek; kaynak kalemleri (işletme nakit akışı, yatırım harcaması) ayrıca kontrol edilmeli.";
   if (omit === "bank") extra = ` Serbest nakit akışı ${isBank(d) ? "bankalar" : "finansal şirketler"} için uygulanmaz.`;
-  if (dyMissingRow) extra += " Temettü verimi: kaynakta bu hisse için verim satırı yok (son 12 ayda ödenen temettü var); 0 olarak gösterilmedi.";
+  if (dyMissingRow) extra += " Temettü verimi: kaynakta bu hisse için verim satırı yok" + (flowTag(d, "dividends_paid") === "TTM" ? " (son 12 ayda ödenen temettü var)" : "") + "; 0 olarak gösterilmedi.";
   if (omit === "holding") extra = " Serbest nakit akışı verimi holdingler için gösterilmez: konsolide nakit akışı finansal iştirakleri de içerir.";
   return { items, note: "Kazanç verimi hesaplanan: 100 ÷ F/K. SNA = serbest nakit akışı. Çubuklar aynı ölçekte yan yana." + extra, fcfOmitted: omit };
 }
@@ -473,14 +571,19 @@ export interface CapitalReturns {
   dupont: null | { netMargin: number; assetTurnover: number; leverage: number; roe: number };
   /** dupont null ise nedeni */
   dupontReason: string | null;
+  /** Çubukların ve DuPont'un esası ("TTM" | "Yıllık · 2025" | null) */
+  tag: string | null;
+  dupontTag: string | null;
 }
 export function capitalReturns(d: StockData): CapitalReturns {
   const R = d.ratios;
+  const tag = flowTag(d, "net_income"), ni12 = tagged(tag, "net kâr");
   const bars: BarItem[] = [
-    { label: "ROE", v: R.roe ?? null, tip: "ratios.roe (TTM net kâr ÷ özkaynak)", formula: "TTM net kâr ÷ özkaynak (veride hazır)" },
-    { label: "ROA", v: R.roa ?? null, tip: "ratios.roa (TTM net kâr ÷ aktif)", formula: "TTM net kâr ÷ aktif (veride hazır)" },
+    { label: "ROE", v: R.roe ?? null, tip: `ratios.roe (${ni12} ÷ özkaynak)`, formula: `${ni12} ÷ özkaynak (veride hazır)` },
+    { label: "ROA", v: R.roa ?? null, tip: `ratios.roa (${ni12} ÷ aktif)`, formula: `${ni12} ÷ aktif (veride hazır)` },
   ];
-  if (!d.financial) bars.push({ label: "ROIC", v: R.roic ?? null, tip: "ratios.roic" });
+  const roicTag = ratioTag(d, "roic");
+  if (!d.financial) bars.push({ label: "ROIC", v: R.roic ?? null, tip: "ratios.roic", ...(R.roic != null && roicTag !== tag ? { sub: roicTag } : {}) });
   const hist = trimmedHistory(d);
   const series: LineSeries[] = ([
     { name: "ROE", vals: hist.map((h) => nv(h, "roe")), cls: "c1", shape: 0 },
@@ -489,13 +592,13 @@ export function capitalReturns(d: StockData): CapitalReturns {
   const { net_income: ni, revenue: rev, total_assets: ta, equity: eq } = d.ttm;
   let dupont: CapitalReturns["dupont"] = null;
   let dupontReason: string | null = null;
-  if (ni != null && rev != null && ta != null && eq != null && eq > 0 && ta > 0 && rev > 0) {
+  if (ni != null && rev != null && ta != null && eq != null && eq > 0 && ta > 0 && rev > 0 && !mixedPeriods(d, "net_income", "revenue")) {
     const netMargin = ni / rev, assetTurnover = rev / ta, leverage = ta / eq;
     dupont = { netMargin: netMargin * 100, assetTurnover, leverage, roe: netMargin * assetTurnover * leverage * 100 };
   }
   else if (eq != null && eq <= 0) dupontReason = "özkaynak ≤ 0; kaldıraç ve ROE anlamsız";
   else dupontReason = "net kâr, hasılat, aktif veya özkaynak eksik";
-  return { bars, yearLabels: hist.map((h) => String(h.date).slice(0, 4)), roeRoaSeries: series, dupont, dupontReason };
+  return { bars, yearLabels: hist.map((h) => String(h.date).slice(0, 4)), roeRoaSeries: series, dupont, dupontReason, tag, dupontTag: flowTag(d, "net_income", "revenue") };
 }
 
 // ------------------------------------------------------------------ 8. borçluluk
@@ -504,6 +607,8 @@ export interface DebtSection {
   bank: boolean;
   tiles: Tile[];
   netDebtBars: BarItem[];
+  /** Net borç/FAVÖK olağan dışıysa açıklaması */
+  netDebtUnusual: string | null;
   leverageSeries: LineSeries[];
   quarterLabels: string[];
 }
@@ -518,6 +623,7 @@ export function debt(d: StockData): DebtSection {
       bank: true,
       tiles: [{ k: "Özkaynak / aktif", v: eta !== null ? (pct(eta, 2) as string) : "veri yok", cap: "ratios.equity_to_assets", tip: "" }],
       netDebtBars: [],
+      netDebtUnusual: null,
       leverageSeries: [{ name: "Yükümlülük / aktif", vals: qs.map((q) => nv(q, "leverage")), cls: "c1", shape: 0 }],
       quarterLabels,
     };
@@ -528,8 +634,10 @@ export function debt(d: StockData): DebtSection {
     { k: "Net borç", v: nd !== null ? ndText(nd) : "veri yok", cap: "ratios.net_debt (toplam borç − nakit)", tip: nd !== null ? (full(nd, cur) as string) : "" },
   ];
   const ic = R.interest_coverage ?? null, de = R.debt_to_equity ?? null, cr = R.current_ratio ?? null, qr = R.quick_ratio ?? null;
+  const icTag = ic !== null ? ratioTag(d, "interest_coverage") : null; // hisse geneli TTM iken oran mali yıldan gelebilir
+  const icUnusual = unusualText(d, "interest_coverage");
   tiles.push(
-    { k: "Faiz karşılama", v: ic !== null ? `${ratio(ic)}×` : "veri yok", cap: ic !== null ? "FAVÖK/faiz yerine FVÖK ÷ faiz gideri" : "FVÖK veya faiz gideri yok", tip: "" },
+    { k: icTag !== null && icTag !== stockTag(d) ? withTag("Faiz karşılama", icTag) : "Faiz karşılama", v: ic !== null ? `${ratio(ic)}×` : "veri yok", cap: icUnusual !== null ? icUnusual : ic !== null ? "FAVÖK/faiz yerine FVÖK ÷ faiz gideri" : "FVÖK veya faiz gideri yok", tip: "" },
     { k: "Borç / özkaynak", v: de !== null ? (ratio(de) as string) : "veri yok", cap: "toplam borç ÷ özkaynak", tip: "" },
     { k: "Cari oran", v: cr !== null ? (ratio(cr) as string) : "veri yok", cap: "dönen varlıklar ÷ kısa vadeli yükümlülük", tip: "" },
     { k: "Likidite oranı", v: qr !== null ? (ratio(qr) as string) : "veri yok", cap: "(dönen varlık − stok) ÷ kısa vadeli yük.", tip: "" },
@@ -540,8 +648,10 @@ export function debt(d: StockData): DebtSection {
   });
   const hy = trimmedHistory(d);
   const ndLabels = hy.map((h) => String(h.date).slice(0, 4)), ndVals = hy.map((h) => nv(h, "net_debt_ebitda"));
-  const netDebtBars = [...hy.map((h, i) => ({ ...bar(ndLabels[i], ndVals[i]), lines: [diffLine("Önceki yıla göre fark", ndLabels, ndVals, i, "×")] })), { ...bar("TTM", R.net_debt_ebitda ?? null), lines: [TTM_NOTE] }];
-  return { bank: false, tiles, netDebtBars, leverageSeries: [], quarterLabels };
+  const netDebtBars: BarItem[] = [...hy.map((h, i) => ({ ...bar(ndLabels[i], ndVals[i]), lines: [diffLine("Önceki yıla göre fark", ndLabels, ndVals, i, "×")] }))];
+  // Yıllık esasta ayrı "TTM" sütunu çizilmez: o mali yıl zaten kendi sütununda.
+  if (ratioTag(d, "net_debt_ebitda") === "TTM") netDebtBars.push({ ...bar("TTM", R.net_debt_ebitda ?? null), lines: [TTM_NOTE] });
+  return { bank: false, tiles, netDebtBars, netDebtUnusual: unusualText(d, "net_debt_ebitda"), leverageSeries: [], quarterLabels };
 }
 
 // ------------------------------------------------------------------ 9. nakit kalitesi
@@ -559,7 +669,11 @@ export function cashQuality(d: StockData): CashQuality {
     const cfo = nv(a, "cfo"), capex = nv(a, "capex");
     return { y: String(a.date).slice(0, 4), ni: nv(a, "net_income"), cfo, fcf: cfo !== null && capex !== null ? cfo - Math.abs(capex) : null };
   });
-  per.push({ y: "TTM", ni: d.ttm.net_income ?? null, cfo: d.ttm.cfo ?? null, fcf: d.ratios.fcf ?? null });
+  // "TTM" sütununa yalnızca gerçekten son 12 aya dayanan kalem girer; yıllık kalem zaten kendi yılının sütununda.
+  const isTtm = { ni: flowTag(d, "net_income") === "TTM", cfo: flowTag(d, "cfo") === "TTM", fcf: ratioTag(d, "fcf") === "TTM" };
+  if (isTtm.ni || isTtm.cfo || isTtm.fcf) {
+    per.push({ y: "TTM", ni: isTtm.ni ? d.ttm.net_income ?? null : null, cfo: isTtm.cfo ? d.ttm.cfo ?? null : null, fcf: isTtm.fcf ? d.ratios.fcf ?? null : null });
+  }
   const mk = (name: string, pick: (p: (typeof per)[number]) => Num, tipf?: (p: (typeof per)[number]) => string, kind: ChangeKind = "flow"): BarItem[] => {
     const pc = periodChanges({ labels: per.map((p) => p.y), vals: per.map(pick), mode: "year", kind, money: (v) => full(v, cur) as string });
     return per.map((p, i) => ({
@@ -583,7 +697,7 @@ export function cashQuality(d: StockData): CashQuality {
 
 // ------------------------------------------------------------------ 10. işletme sermayesi
 export interface WorkingCapitalRow { code: string; name: string; days: Num; cls: "c1" | "c2" | "c3"; formula: string; frac: number }
-export interface WorkingCapital { rows: WorkingCapitalRow[]; cycle: Num; missingCount: number }
+export interface WorkingCapital { rows: WorkingCapitalRow[]; cycle: Num; /** Döngünün esası satırlarınkinden farklıysa "Yıllık · 2025" */ cycleTag: string | null; missingCount: number; tag: string | null }
 export function workingCapital(d: StockData): WorkingCapital {
   const R = d.ratios;
   const defs: [string, string, Num, "c1" | "c2" | "c3", string][] = [
@@ -592,11 +706,16 @@ export function workingCapital(d: StockData): WorkingCapital {
     ["DPO", "Borç ödeme süresi", R.dpo_days ?? null, "c2", "ticari borçlar ÷ satılan malın maliyeti × 365"],
   ];
   const cycle = R.cash_cycle_days ?? null;
+  const tag = ratioTag(d, "dso_days");
+  const keyOf: Record<string, string> = { DSO: "dso_days", DIO: "dio_days", DPO: "dpo_days" };
+  const nameOf = (code: string, name: string) => { const t = ratioTag(d, keyOf[code]); return t !== tag && t !== null ? `${name} · ${t}` : name; };
   const mx = Math.max(...defs.map((x) => x[2]).filter((v): v is number => v !== null), cycle ?? 0, 1) * 1.12;
   return {
-    rows: defs.map(([code, name, days, cls, formula]) => ({ code, name, days, cls, formula, frac: days !== null ? days / mx : 0 })),
+    rows: defs.map(([code, name, days, cls, formula]) => ({ code, name: nameOf(code, name), days, cls, formula, frac: days !== null ? days / mx : 0 })),
     cycle,
+    cycleTag: cycle !== null && ratioTag(d, "cash_cycle_days") !== tag ? ratioTag(d, "cash_cycle_days") : null,
     missingCount: defs.filter((x) => x[2] === null).length,
+    tag,
   };
 }
 
@@ -609,6 +728,8 @@ export interface DividendSection {
   hasKap: boolean;
   bars: BarItem[] | null;
   payoutRatio: Num;
+  payoutTag: string | null;
+  payoutUnusual: string | null;
   latest: DividendItem | null;
   noDividend: DividendItem | null;
 }
@@ -624,11 +745,15 @@ export function dividends(d: StockData, doc: DividendDoc | null | undefined): Di
     const abs = absDiv[i];
     return { label: String(a.date).slice(0, 4), v: abs, lines: dpc.lines[i], valueText: abs !== null ? (full(abs, cur) as string) : undefined, tip: `Ödenen temettü ${String(a.date).slice(0, 4)} (nakit akış tablosu): ${abs !== null ? full(abs, cur) : "veri yok"}` };
   });
-  const dpd = d.ttm.dividends_paid ?? null, ni = d.ttm.net_income ?? null;
+  // Oran ve dönemi botta hesaplanır (`payout_ratio`); alanı olmayan eski dosyada TTM kalemlerinden, dönemler aynıysa.
+  const published = "payout_ratio" in d.ratios;
+  const dpd = d.ttm.dividends_paid ?? null, ni = d.ttm.net_income ?? null, mixed = mixedPeriods(d, "dividends_paid", "net_income");
   return {
     hasKap,
     bars: hasKap && hasValues(items) ? items : null,
-    payoutRatio: dpd !== null && ni !== null && ni > 0 ? (Math.abs(dpd) / ni) * 100 : null,
+    payoutTag: published ? ratioTag(d, "payout_ratio") : mixed ? stockTag(d) : flowTag(d, "dividends_paid", "net_income"),
+    payoutUnusual: unusualText(d, "payout_ratio"),
+    payoutRatio: published ? d.ratios.payout_ratio : dpd !== null && ni !== null && ni > 0 && !mixed ? (Math.abs(dpd) / ni) * 100 : null,
     latest: mine[mine.length - 1] ?? null,
     noDividend: nd[nd.length - 1] ?? null,
   };
@@ -700,18 +825,23 @@ export function checklist(d: StockData): Checklist {
   const bankNa: string | false = bank ? `${noun} için uygulanmaz` : false;
   const cfNa: string | false = bank ? `${noun} için uygulanmaz` : d.isHolding ? HOLDING_CASH_NOTE : false;
   const fyN = (k: string) => nv(fy, k);
-  chk("Net kâr pozitif", T.net_income ?? null, 0, "TTM net kâr", "eşik", tl, (a) => a > 0);
-  chk("İşletme nakit akışı pozitif", T.cfo ?? null, 0, "TTM işletme nakit akışı", "eşik", tl, (a) => a > 0, cfNa);
-  chk("İşletme nakit akışı > net kâr", T.cfo ?? null, T.net_income ?? null, "işletme nak. akışı", "net kâr", tl, (a, b) => a > b, cfNa);
-  chk("ROA yükseliyor", R.roa ?? null, nv(fyHist, "roa"), "TTM ROA", `${fyY} ROA`, (v) => pct(v, 2) as string, (a, b) => a > b);
+  const niTag = flowTag(d, "net_income"), cfoTag = flowTag(d, "cfo");
+  // Son mali yılla karşılaştırma yalnızca gerçek TTM değerle anlamlı: yıllık esasta aynı yıl kendisiyle karşılaştırılırdı.
+  const ttmOnly = (tag: string | null, v: Num): Num => (tag === "TTM" ? v : null);
+  // Bilanço kalemleri: yıllık esaslı hissede "TTM" yazılmaz, bilanço dönemi yazılır.
+  const now = stockTag(d) === "TTM" ? "TTM" : qlabel(d.asOf);
+  chk("Net kâr pozitif", T.net_income ?? null, 0, tagged(niTag, "net kâr"), "eşik", tl, (a) => a > 0);
+  chk("İşletme nakit akışı pozitif", T.cfo ?? null, 0, tagged(cfoTag, "işletme nakit akışı"), "eşik", tl, (a) => a > 0, cfNa);
+  chk("İşletme nakit akışı > net kâr", mixedPeriods(d, "cfo", "net_income") ? null : T.cfo ?? null, T.net_income ?? null, "işletme nak. akışı", "net kâr", tl, (a, b) => a > b, cfNa);
+  chk("ROA yükseliyor", ttmOnly(ratioTag(d, "roa"), R.roa ?? null), nv(fyHist, "roa"), "TTM ROA", `${fyY} ROA`, (v) => pct(v, 2) as string, (a, b) => a > b);
   const taT = T.total_assets ?? null, taP = fyN("total_assets");
   const levT = T.total_debt != null && taT ? T.total_debt / taT : null;
   const levP = fyN("total_debt") !== null && taP ? (fyN("total_debt") as number) / taP : null;
-  chk("Kaldıraç düşüyor (toplam borç ÷ aktif)", levT, levP, "TTM", fyY, (v) => pct(v * 100, 2) as string, (a, b) => a < b);
-  chk("Cari oran yükseliyor", R.current_ratio ?? null, nv(fyHist, "current_ratio"), "TTM", fyY, (v) => ratio(v) as string, (a, b) => a > b, bankNa);
-  chk("Pay sayısı artmadı", T.shares ?? null, fyN("shares"), "TTM pay", `${fyY} pay`, (v) => num(v, 0) as string, (a, b) => a <= b, false, SHARES_NOTE);
-  chk("Brüt marj yükseliyor", R.gross_margin ?? null, nv(fyHist, "gross_margin"), "TTM", fyY, (v) => pct(v, 2) as string, (a, b) => a > b, bankNa);
-  const atT = T.revenue != null && taT ? T.revenue / taT : null;
+  chk("Kaldıraç düşüyor (toplam borç ÷ aktif)", levT, levP, now, fyY, (v) => pct(v * 100, 2) as string, (a, b) => a < b);
+  chk("Cari oran yükseliyor", R.current_ratio ?? null, nv(fyHist, "current_ratio"), now, fyY, (v) => ratio(v) as string, (a, b) => a > b, bankNa);
+  chk("Pay sayısı artmadı", T.shares ?? null, fyN("shares"), `${now} pay`, `${fyY} pay`, (v) => num(v, 0) as string, (a, b) => a <= b, false, SHARES_NOTE);
+  chk("Brüt marj yükseliyor", ttmOnly(ratioTag(d, "gross_margin"), R.gross_margin ?? null), nv(fyHist, "gross_margin"), "TTM", fyY, (v) => pct(v, 2) as string, (a, b) => a > b, bankNa);
+  const atT = ttmOnly(flowTag(d, "revenue"), T.revenue != null && taT ? T.revenue / taT : null);
   const atP = fyN("revenue") !== null && taP ? (fyN("revenue") as number) / taP : null;
   chk("Aktif devir hızı yükseliyor (hasılat ÷ aktif)", atT, atP, "TTM", fyY, (v) => ratio(v, 3) as string, (a, b) => a > b);
   const meas = items.filter((i) => i.ok !== null);
@@ -773,6 +903,9 @@ export function splitSegments<T extends { date: string }>(pts: T[], gapDays = BA
   return out;
 }
 
+/** bot/esham/ratios.py MIN_NET_INCOME_TO_EQUITY ile AYNI olmalı (test denetler): yıllık F/K bandının paydası bu paydan küçükse cümlede karşılaştırma kurulmaz. */
+export const MIN_NET_INCOME_TO_EQUITY = 0.01;
+
 /** TMS 29 (enflasyon muhasebesi) FY2023 raporlarıyla başladı: öncesi ve sonrası düzeyler karşılaştırılamaz. */
 export const TMS_FROM_YEAR = 2023;
 
@@ -817,7 +950,9 @@ export function historicalBand(d: StockData, prices: Price[] | null | undefined,
   }
   const series: BandSeries[] = [];
   const hidden: HiddenBand[] = [];
-  const build = (name: "PD/DD" | "F/K", all: BandPoint[], formula: string, staleReason: string, ttm: Num) => {
+  const fy = fiscalYearAsOf(years, lastWeek, lagDays);
+  const tinyProfit = fy !== null && fy.netIncome !== null && fy.netIncome > 0 && fy.equity !== null && fy.equity > 0 && fy.netIncome < MIN_NET_INCOME_TO_EQUITY * fy.equity;
+  const build = (name: "PD/DD" | "F/K", all: BandPoint[], formula: string, staleReason: string, ttm: Num, tag: string | null) => {
     if (all.length && all[all.length - 1].date !== lastWeek) return void hidden.push({ name, reason: staleReason });
     // TMS 29 penceresi: FY2023 ve sonrası rapora dayanan haftalar; öncesi de kullanılıyorsa o haftalar çıkarılır.
     const post = all.filter((p) => p.fy >= tmsFromYear);
@@ -825,21 +960,24 @@ export function historicalBand(d: StockData, prices: Price[] | null | undefined,
     if (win.length < BAND_MIN_POINTS) return void hidden.push({ name, reason: "oranı hesaplanabilen hafta sayısı yetersiz" });
     const stats = bandStats(win);
     series.push({
-      name, points: win, stats, sentence: bandSentence(name, stats), formula, excludedWeeks: all.length - win.length,
-      ttmLabel: ttm !== null && ttm > 0 ? `Güncel çarpan (TTM, Değerleme kartındaki): ${ratio(ttm)}` : null,
+      name, points: win, stats, formula, excludedWeeks: all.length - win.length,
+      sentence: name === "F/K" && tinyProfit
+        ? `Son yıllık tabloya göre bugünkü F/K değeri (${ratio(stats.current)}) olağan dışı. Payda çok küçük: ${fy.date.slice(0, 4)} net kârı ${money(fy.netIncome)} TL. Geçmiş medyanıyla karşılaştırılmadı.`
+        : bandSentence(name, stats),
+      ttmLabel: ttm !== null && ttm > 0 ? `Güncel çarpan (${tag ? `${tag}, ` : ""}Değerleme kartındaki): ${ratio(ttm)}${name === "F/K" && d.unusual.pe ? " (olağan dışı)" : ""}` : null,
     });
   };
   const eqNow = d.ttm.equity ?? null;
   if (eqNow !== null && eqNow <= 0) hidden.push({ name: "PD/DD", reason: "güncel özkaynak ≤ 0 olduğu için PD/DD hesaplanmıyor" });
-  else build("PD/DD", pbAll, "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son mali yıl sonu özkaynağı", "son yıllık özkaynak ≤ 0 olduğu için PD/DD hesaplanmıyor", d.ratios.pb ?? null);
-  build("F/K", peAll, "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son tam yıl net kârı (kâr ≤ 0 ise hafta atlanır)", "son yıllık net kâr ≤ 0 olduğu için F/K hesaplanmıyor", d.ratios.pe ?? null);
+  else build("PD/DD", pbAll, "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son mali yıl sonu özkaynağı", "son yıllık özkaynak ≤ 0 olduğu için PD/DD hesaplanmıyor", d.ratios.pb ?? null, stockTag(d) === "TTM" ? "TTM" : null);
+  build("F/K", peAll, "hafta sonu fiyatı × pay adedi ÷ o tarihte kamuya açık son tam yıl net kârı (kâr ≤ 0 ise hafta atlanır)", "son yıllık net kâr ≤ 0 olduğu için F/K hesaplanmıyor", d.ratios.pe ?? null, ratioTag(d, "pe"));
   if (!series.length) return no(hidden.length ? hidden.map((h) => `${h.name}: ${h.reason}`).join("; ") : "oranı hesaplanabilen hafta sayısı yetersiz");
   const excluded = Math.max(...series.map((x) => x.excludedWeeks));
   return {
     status: "ok", shares, sharesSource: ttmShares !== null ? "ttm" : "annual", series, hidden,
     note: `TMS 29 uyarısı: seri, enflasyon muhasebesine göre yeniden ifade edilmiş yıllık rapor önceki rakamların yerine geçtiğinde basamaklı değişir (ör. OYAKC PD/DD Mart 2024'te 4,21 → 1,97); bu tarihten önceki ve sonraki düzeyler karşılaştırılamaz. ` +
       (excluded > 0 ? `Bu yüzden en düşük / medyan / en yüksek ve çizgi, FY${tmsFromYear} veya sonrası raporu kullanan ilk haftadan başlar (önceki ${excluded} hafta dışarıda). ` : `Pencere, FY${tmsFromYear} öncesi rapora dayanan hafta içermez. `) +
-      `Varsayım: mali yıl raporu dönem sonundan ${lagDays} gün sonra kamuya açık sayılır; bir haftanın değeri yalnızca o tarihte açık olan rapora dayanır (ileriye bakış yok). Pay adedi: ${num(shares, 0)} — ${BAND_SHARES_NOTE}. Fiyatlar bedelsiz düzeltmelidir; bu yüzden güncel pay adedi bedelsiz artırımlarda tutarlıdır. Bandın "bugünkü" değeri son yıllık tabloyla hesaplanır; Değerleme kartındaki güncel çarpan son çeyrek özkaynağı / TTM kâr kullandığından farklı olabilir.`,
+      `Varsayım: mali yıl raporu dönem sonundan ${lagDays} gün sonra kamuya açık sayılır; bir haftanın değeri yalnızca o tarihte açık olan rapora dayanır (ileriye bakış yok). Pay adedi: ${num(shares, 0)} — ${BAND_SHARES_NOTE}. Fiyatlar bedelsiz düzeltmelidir; bu yüzden güncel pay adedi bedelsiz artırımlarda tutarlıdır. Bandın "bugünkü" değeri son yıllık tabloyla hesaplanır; Değerleme kartındaki güncel çarpan son çeyrek özkaynağı / ${tagged(ratioTag(d, "pe"), "kâr")} kullandığından farklı olabilir.`,
   };
 }
 

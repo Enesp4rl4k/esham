@@ -10,9 +10,11 @@ JSON formatı:
   "tickers": [
     {"label": "BIST100", "value": "10.450", "change": "+1,2%", "up": true},
     {"label": "USD/TRY", "value": "32,85", "change": "+0,3%", "up": true},
+    {"label": "THYAO", "value": "336,25 TL", "change": "-%1,10", "up": false, "price_date": "2026-12-25"},
     ...
   ]
 }
+Değişim bilinmiyorsa ``change`` boş metindir; bant hiçbir değişim yazmaz.
 """
 from __future__ import annotations
 
@@ -21,9 +23,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import PROJECT_ROOT, get_logger
+from ..formatting import tr_number
 from ..sources.bist import BistSource
-from ..sources.global_macro import GlobalMacroSource
+from ..sources.global_macro import GlobalMacroSource, drop_stale_macro
 from ..sources.watchlist import WATCHLIST, fetch_stock_price
+from ..turkish import tr_fold
 
 log = get_logger(__name__)
 
@@ -33,7 +37,8 @@ TICKER_JSON = PROJECT_ROOT / "web" / "public" / "data" / "market-ticker.json"
 def update_ticker_data() -> bool:
     """Anlık fiyatları çekip JSON'a yazar; başarıysa True döner."""
     TR_TZ = timezone(timedelta(hours=3))
-    now_str = datetime.now(TR_TZ).isoformat(timespec="seconds")
+    now = datetime.now(TR_TZ)
+    now_str = now.isoformat(timespec="seconds")
 
     tickers: list[dict] = []
 
@@ -45,42 +50,47 @@ def update_ticker_data() -> bool:
             "value": bist.price,
             "change": bist.change,
             "up": not bist.change.startswith("-"),
+            "price_date": bist.as_of.date().isoformat() if bist.as_of else None,
         })
     except Exception as exc:
         log.warning("Ticker JSON — BIST alınamadı: %s", exc)
 
     # Makro enstrümanlar
     try:
-        snap = GlobalMacroSource().snapshot()
+        # Bandın tek zamanı ``updatedAt`` (çekiliş anı): eski enstrüman orada taze görünürdü.
+        snap = drop_stale_macro(GlobalMacroSource().snapshot(), now)
         for t in snap.tickers:
             tickers.append({
                 "label": t.label,
                 "value": t.value_str,
-                "change": t.change_str,
-                "up": t.change_pct >= 0,
+                "change": t.change_str if t.change_pct is not None else "",
+                "up": (t.change_pct or 0) >= 0,
+                "price_date": t.as_of.date().isoformat() if t.as_of else None,
             })
     except Exception as exc:
         log.warning("Ticker JSON — makro alınamadı: %s", exc)
 
     # TÜRİB ELÜS endeksleri
     try:
-        from ..sources.turib import TuribSource
+        from ..sources.turib import TuribSource, change_text
         tsnap = TuribSource().snapshot()
         for idx in tsnap.indices:
             if idx.code in ("TRBHUB", "TRBBGD"):
                 tickers.append({
                     "label": idx.code,
                     "value": f"{idx.price:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
-                    "change": f"{idx.change_pct:+.2f}%".replace(".", ","),
-                    "up": idx.change_pct >= 0,
+                    "change": change_text(idx.change_pct, ""),
+                    "up": (idx.change_pct or 0) >= 0,
                 })
         for prod in tsnap.products:
-            if "EKMEKLIK" in prod.product.upper():
+            if "ekmeklik" in tr_fold(prod.product):  # kaynakta "EKMEKLİK" (noktalı İ) yazar
                 tickers.append({
                     "label": "ELÜS BUĞDAY",
-                    "value": f"{prod.avg_price_tl_kg:.2f} ₺",
-                    "change": f"{prod.change_pct:+.2f}%".replace(".", ","),
-                    "up": prod.change_pct >= 0,
+                    "value": f"{tr_number(prod.avg_price_tl_kg)} ₺/kg",
+                    "change": change_text(prod.change_pct, ""),
+                    "up": (prod.change_pct or 0) >= 0,
+                    # Endekslerin tarihini bant turib-market.json'dan alır; bu satırın tarihi yalnız burada.
+                    "price_date": prod.date or None,
                 })
     except Exception as exc:
         log.warning("Ticker JSON — TÜRİB alınamadı: %s", exc)
@@ -98,6 +108,7 @@ def update_ticker_data() -> bool:
                         "value": move.price_str,
                         "change": move.change_str,
                         "up": move.change_pct >= 0,
+                        "price_date": move.price_date,  # fiyatın işlem günü; ``updatedAt`` yalnız çekiliş zamanıdır
                     })
     except Exception as exc:
         log.warning("Ticker JSON — watchlist alınamadı: %s", exc)

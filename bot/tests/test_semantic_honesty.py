@@ -255,7 +255,7 @@ fakes = P.fakes
 GOLDEN = {
     "sabah bülteni": (
         "XU100 son işlem 10.000,00 (27.11.2026 18:10 TSİ), önceki kapanışa göre +%1,20. "
-        "Küresel makro gelişmeler ve KAP gündemi sabah bülteninde.",
+        "Küresel makro gelişmeler ve KAP gündemi günün bülteninde.",
         ["BIST XU100 endeksinde son işlem: 10.000,00 (27.11.2026 18:10 TSİ); önceki kapanışa göre değişim +%1,20. "
          "Seans şu an kapalı.",
          "- **Yükselen sektörler (en yüksek günlük değişim):** Bankacılık (+%2,50), Sınai (+%1,00), Gıda (+%0,20)",
@@ -271,7 +271,7 @@ GOLDEN = {
         "Borsa İstanbul XU100 endeksi 27.11.2026 seansını 9.950,00 puandan açtı; açılışın önceki kapanışa göre "
         "farkı +%0,50. Veri gecikmeli olabilir (~15 dk). BIST XU100 endeksinde son işlem: 10.000,00 "
         "(27.11.2026 18:10 TSİ); önceki kapanışa göre "
-        "değişim +%1,20. Seans şu an kapalı.",
+        "değişim +%1,20. Seans açık; rakamlar gün içi. Veri gecikmeli olabilir (~15 dk).",
         ["**Sektör endeksleri — günlük değişim (önceki kapanışa göre; veri tarihi 27.11.2026):**"]),
     "kapanış bülteni": (
         "BIST XU100 endeksi 27.11.2026 seansını 10.000,00 puandan kapattı; önceki kapanışa göre değişim +%1,20.",
@@ -337,7 +337,7 @@ def test_producers_without_timestamp_do_not_publish_dated_claims(monkeypatch, fa
     pipeline.run_morning_report(publish_social=False)
     (d,) = P._Store.drafts
     assert "10.000,00" not in d.summary and "10.000,00" not in d.body
-    assert d.summary == "Küresel makro gelişmeler ve KAP gündemi sabah bülteninde."
+    assert d.summary == "Küresel makro gelişmeler ve KAP gündemi günün bülteninde."
 
 
 # ---- inceleme turu 2 ----------------------------------------------------------------------------

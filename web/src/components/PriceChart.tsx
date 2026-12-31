@@ -99,7 +99,7 @@ export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digit
         <div>
           <p className="font-mono text-2xl font-bold text-white tabular-nums">{nf.format(act[1])} ₺</p>
           <p className="text-xs text-zinc-400 mt-0.5">
-            {fmtDate(act[0])} ·{" "}
+            {fmtDate(act[0])}{given ? "" : " haftası"} ·{" "}
             <span style={{ color }} className="font-mono font-semibold">
               {up ? "▲" : "▼"} %{nf.format(Math.abs(change))}
             </span>{" "}
@@ -130,7 +130,7 @@ export function PriceChart({ ticker, series: given, ranges = STOCK_RANGES, digit
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto touch-pan-y"
         role="img"
-        aria-label={`${ticker} haftalık kapanış fiyatı, ${fmtDate(pts[0][0])} – ${fmtDate(pts[pts.length - 1][0])}: ${nf.format(first)} ₺'den ${nf.format(last)} ₺'ye, en düşük ${nf.format(lo)}, en yüksek ${nf.format(hi)}`}
+        aria-label={`${ticker} haftalık kapanış fiyatı, ${fmtDate(pts[0][0])} – ${fmtDate(pts[pts.length - 1][0])}${given ? "" : " haftaları"}: ${nf.format(first)} ₺'den ${nf.format(last)} ₺'ye, en düşük ${nf.format(lo)}, en yüksek ${nf.format(hi)}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >

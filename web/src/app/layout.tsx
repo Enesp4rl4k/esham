@@ -8,6 +8,7 @@ import { MobileMenu } from "@/components/MobileMenu";
 import { DesktopNav } from "@/components/DesktopNav";
 import { SearchCommandPalette } from "@/components/SearchCommandPalette";
 import { loadUniverse } from "@/lib/stocks";
+import { jsonLdScript } from "@/lib/json-ld";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WatchlistDrawer } from "@/components/WatchlistDrawer";
 import { FOOTER_TAGLINE, HOME_TITLE, SOCIAL_TITLE, promiseDescription } from "@/lib/site-copy";
@@ -129,7 +130,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: jsonLdScript({
               "@context": "https://schema.org",
               "@graph": [
                 {

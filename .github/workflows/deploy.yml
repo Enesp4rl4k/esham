@@ -18,6 +18,7 @@ on:
 concurrency:
   group: esham-publish
   cancel-in-progress: false
+  queue: max   # esham-schedule.yml ile aynı grup: bekleyen yayın koşusunu iptal etmesin
 
 permissions:
   contents: read

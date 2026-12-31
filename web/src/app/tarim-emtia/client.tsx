@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { UNKNOWN_SOURCE } from "@/lib/source-labels";
+import { useState } from "react";
 import {
   Wheat,
   Scale,
@@ -9,7 +9,6 @@ import {
   Truck,
   TrendingUp,
   TrendingDown,
-  Minus,
   Download,
   Copy,
   Check,
@@ -17,19 +16,20 @@ import {
   ExternalLink,
   ShieldCheck,
   Search,
-  Sparkles,
   Layers,
-  ArrowRight,
   Database,
   Fuel,
 } from "lucide-react";
 import { PetrolTankerSection } from "@/components/PetrolTankerSection";
+import { useLocationSearch } from "@/lib/use-client-value";
+import { DataDate } from "@/components/DataDate";
+import { bulletinSummaryView, dataDateNote, lagsBehind, regionalNoDiffNote, pctOrNoData, signedDiff, termCountNote } from "@/lib/turib-summary";
 
 export interface PetrolTankerDataset {
   updatedAt?: string;
   date?: string;
   oilBenchmarks?: {
-    brent?: { price: number; priceStr: string; changePct: number; changeStr: string };
+    brent?: { price: number; priceStr: string; changePct: number | null; changeStr: string };
     wti?: { price: number; priceStr: string; changePct: number; changeStr: string };
     brentWtiSpread?: number;
     urals?: { price: number; discount: number; priceStr: string; g7Cap: number };
@@ -81,13 +81,15 @@ export interface TuribMarketDataset {
     name: string;
     value: number;
     valueStr: string;
-    change: number;
-    changePct: number;
+    change: number | null;
+    changePct: number | null;
     changeStr: string;
     high: number;
     low: number;
     volumeTon: number;
     volumeStr: string;
+    asOf?: string;
+    stale?: boolean;
   }>;
   spotCommodities: Array<{
     name: string;
@@ -96,12 +98,14 @@ export interface TuribMarketDataset {
     avgPriceStr: string;
     minPrice: number;
     maxPrice: number;
-    changePct: number;
+    changePct: number | null;
     changeStr: string;
     volumeTon: number;
     volumeStr: string;
     volumeTl: number;
     volumeTlStr: string;
+    asOf?: string;
+    stale?: boolean;
   }>;
   bulletinSummary: {
     totalVolumeTon?: number;
@@ -110,6 +114,8 @@ export interface TuribMarketDataset {
     totalValueTlStr?: string;
     hububatIndex?: number;
     summaryText?: string;
+    asOf?: string | null;
+    stale?: boolean;
   };
   tmoComparison: Array<{
     commodity: string;
@@ -138,10 +144,16 @@ export interface TuribMarketDataset {
     stale?: boolean;
     testedSeasonsCount?: number;
     annualInterestPct?: number;
-    winRate3mPct?: number;
-    winRate6mPct?: number;
-    winRate9mPct?: number;
-    avgNetReturn6mPct?: number;
+    winRate3mPct?: number | null;
+    termSeasons3m?: number;
+    termWins3m?: number;
+    winRate6mPct?: number | null;
+    termSeasons6m?: number;
+    termWins6m?: number;
+    winRate9mPct?: number | null;
+    termSeasons9m?: number;
+    termWins9m?: number;
+    avgNetReturn6mPct?: number | null;
     bestStrategy?: string;
     strategicAdvice?: string;
     seasons?: Array<{
@@ -167,7 +179,10 @@ export interface TuribMarketDataset {
   };
   regionalArbitrage: {
     date?: string;
+    asOf?: string;
+    stale?: boolean;
     totalScannedTrades?: number;
+    scannedDepots?: number;
     evaluation?: string;
     opportunities: Array<{
       commodity: string;
@@ -187,6 +202,9 @@ export interface TuribMarketDataset {
   };
   agriBist: {
     date?: string;
+    asOf?: string;
+    stale?: boolean;
+    xgidaAsOf?: string | null;
     xgidaPrice?: string;
     xgidaChange?: string;
     turibHububatIndex?: string;
@@ -199,7 +217,7 @@ export interface TuribMarketDataset {
       stockChange: string;
       commodity: string;
       commodityPrice: string;
-      commodityChange: string;
+      commodityChange: number | string | null;
       marginPressure: string;
       commentary: string;
     }>;
@@ -240,6 +258,8 @@ export interface SectionMeta {
   fetchedAt: string | null;
   stale: boolean;
   status: "fresh" | "stale" | "missing";
+  /** Tarihi bilinmeyen satır sayısı (eski yayında alan yok). */
+  undatedCount?: number;
 }
 
 const NO_DATA = "Veri yok";
@@ -257,6 +277,16 @@ const StaleNote = ({ asOf }: { asOf?: string }) => (
     Son geçerli veri{asOf ? ` (${asOf})` : ""}; güncel değil.
   </p>
 );
+
+/** Satırın kendi veri günü; diğerlerinden eski satırda yüzdenin o güne ait olduğu da yazılır. */
+function RowDate({ row, lags, builtAt }: Readonly<{ row: { asOf?: string; stale?: boolean; changeStr: string }; lags: boolean; builtAt: number }>) {
+  return (
+    <span className="block text-xs font-normal" style={{ color: "var(--text-muted)" }}>
+      <DataDate asOf={row.asOf} carried={row.stale === true} builtAt={builtAt} />
+      {lags && row.changeStr ? " · değişim o güne ait" : ""}
+    </span>
+  );
+}
 
 const STATUS_LABEL: Record<SectionMeta["status"], string> = { fresh: "güncel", stale: "güncel değil", missing: "veri yok" };
 
@@ -283,7 +313,10 @@ function SectionStamps({ sections }: { sections?: Record<string, SectionMeta> })
               <tr key={key}>
                 <td className="py-1 pr-4">{m.label}</td>
                 <td className="py-1 pr-4">{m.asOf ?? "—"}</td>
-                <td className="py-1 pr-4">{STATUS_LABEL[m.status] ?? m.status}</td>
+                <td className="py-1 pr-4">
+                  {STATUS_LABEL[m.status] ?? m.status}
+                  {m.undatedCount ? ` · ${m.undatedCount} satırda tarih bilinmiyor` : ""}
+                </td>
                 <td className="py-1 pr-4">
                   <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
                     {m.source}
@@ -301,31 +334,35 @@ function SectionStamps({ sections }: { sections?: Record<string, SectionMeta> })
   );
 }
 
+const TABS = [
+  { id: "all", label: "Tüm Terminal", icon: Layers },
+  { id: "petrolTanker", label: "Petrol & Tanker Navlun", icon: Fuel },
+  { id: "indices", label: "TÜRİB Endeks & Spot", icon: Wheat },
+  { id: "tmoStorage", label: "TMO & Depolama Backtest", icon: Warehouse },
+  { id: "arbitrage", label: "Bölgesel Arbitraj", icon: Truck },
+  { id: "agriBist", label: "Agri-BIST Hisseleri", icon: Scale },
+  { id: "api", label: "Açık Veri & MCP API", icon: Terminal },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+const isTabId = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
+
 export function TuribMarketClient({
   dataset,
+  builtAt,
   initialTab,
 }: {
   dataset: TuribMarketDataset;
+  /** Derleme anı: ilk çizimde veri tarihinin eskiliği buna göre hesaplanır (bkz. DataDate) */
+  builtAt: number;
   initialTab?: string;
 }) {
-  const [activeTab, setActiveTab] = useState<
-    "all" | "petrolTanker" | "indices" | "tmoStorage" | "arbitrage" | "agriBist" | "api"
-  >((initialTab as any) || "all");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab");
-      if (
-        tabParam &&
-        ["all", "petrolTanker", "indices", "tmoStorage", "arbitrage", "agriBist", "api"].includes(
-          tabParam
-        )
-      ) {
-        setActiveTab(tabParam as any);
-      }
-    }
-  }, []);
+  // Öncelik: kullanıcının tıkladığı sekme > adresteki ?tab= > initialTab
+  const [pickedTab, setActiveTab] = useState<TabId | null>(null);
+  const search = useLocationSearch();
+  const urlTab = search === null ? null : new URLSearchParams(search).get("tab");
+  const activeTab: TabId = pickedTab ?? (isTabId(urlTab) ? urlTab : (initialTab as TabId | undefined) || "all");
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedMcp, setCopiedMcp] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -374,6 +411,10 @@ export function TuribMarketClient({
         o.cheapCity.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR")) ||
         o.expensiveCity.toLocaleLowerCase("tr-TR").includes(searchQuery.toLocaleLowerCase("tr-TR"))
   );
+
+  const summary = bulletinSummaryView(dataset.bulletinSummary);
+  const noDiffNote = regionalNoDiffNote(dataset.regionalArbitrage);
+  const indexDateNote = dataDateNote([...(dataset.indices || []), ...(dataset.spotCommodities || [])]);
 
   return (
     <div className="space-y-12">
@@ -464,7 +505,7 @@ export function TuribMarketClient({
               Toplam Günlük Hacim
             </p>
             <p className="text-lg md:text-xl font-bold mt-1" style={{ color: "var(--text-primary)" }}>
-              {dataset.bulletinSummary?.totalVolumeTonStr || NO_DATA}
+              {summary.volume}
             </p>
           </div>
           <div>
@@ -472,29 +513,26 @@ export function TuribMarketClient({
               İşlem Tutarı
             </p>
             <p className="text-lg md:text-xl font-bold mt-1" style={{ color: "var(--accent)" }}>
-              {dataset.bulletinSummary?.totalValueTlStr || NO_DATA}
+              {summary.value}
             </p>
           </div>
+          {summary.dateNote && (
+            <p className="col-span-2 text-xs" style={{ color: "var(--text-muted)" }}>
+              {summary.dateNote}
+            </p>
+          )}
         </div>
       </div>
 
       {/* ── Navigation Tabs ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-        {[
-          { id: "all", label: "Tüm Terminal", icon: Layers },
-          { id: "petrolTanker", label: "Petrol & Tanker Navlun", icon: Fuel },
-          { id: "indices", label: "TÜRİB Endeks & Spot", icon: Wheat },
-          { id: "tmoStorage", label: "TMO & Depolama Backtest", icon: Warehouse },
-          { id: "arbitrage", label: "Bölgesel Arbitraj", icon: Truck },
-          { id: "agriBist", label: "Agri-BIST Hisseleri", icon: Scale },
-          { id: "api", label: "Açık Veri & MCP API", icon: Terminal },
-        ].map((tab) => {
+        {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs md:text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
               style={{
                 background: isActive ? "var(--accent)" : "transparent",
@@ -538,14 +576,15 @@ export function TuribMarketClient({
             <NoSource what="TÜRİB endeks ve spot bülteni" />
           ) : (
           <>
-          {dataset.date && (
+          {indexDateNote && (
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Veri tarihi: {dataset.date}
+              {indexDateNote}
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {(dataset.indices || []).map((idx) => {
-              const isUp = idx.changePct >= 0;
+              const isUp = (idx.changePct ?? 0) >= 0;
+              const lags = lagsBehind(idx, dataset.indices);
               return (
                 <div
                   key={idx.code}
@@ -559,14 +598,17 @@ export function TuribMarketClient({
                     >
                       {idx.code}
                     </span>
-                    <span
-                      className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                        isUp ? "text-emerald-400" : "text-red-400"
-                      }`}
-                    >
-                      {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                      {idx.changeStr}
-                    </span>
+                    {/* Önceki işlem günü yoksa değişim boştur: ok ve renk yazılmaz */}
+                    {idx.changeStr && (
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                          lags ? "text-zinc-400" : isUp ? "text-emerald-400" : "text-red-400"
+                        }`}
+                      >
+                        {lags ? null : isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                        {idx.changeStr}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs line-clamp-1 mb-2" style={{ color: "var(--text-muted)" }}>
                     {idx.name}
@@ -574,6 +616,7 @@ export function TuribMarketClient({
                   <p className="text-2xl font-bold font-display" style={{ color: "var(--text-primary)" }}>
                     {idx.valueStr}
                   </p>
+                  <RowDate row={idx} lags={lags} builtAt={builtAt} />
                   <div className="mt-4 pt-3 border-t flex items-center justify-between text-xs" style={{ borderColor: "var(--border)" }}>
                     <span style={{ color: "var(--text-muted)" }}>Hacim: {idx.volumeStr}</span>
                     <span style={{ color: "var(--text-muted)" }}>
@@ -625,24 +668,30 @@ export function TuribMarketClient({
                 <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
                   {filteredSpot.length > 0 ? (
                     filteredSpot.map((prod) => {
-                      const isUp = prod.changePct >= 0;
+                      const isUp = (prod.changePct ?? 0) >= 0;
+                      const lags = lagsBehind(prod, dataset.spotCommodities);
                       return (
                         <tr key={prod.name} className="hover:bg-zinc-900/50 transition-colors">
                           <td className="py-3.5 px-4 md:px-6 font-semibold" style={{ color: "var(--text-primary)" }}>
                             {prod.name}
+                            <RowDate row={prod} lags={lags} builtAt={builtAt} />
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold" style={{ color: "var(--accent)" }}>
                             {prod.avgPriceStr}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-flex items-center gap-1 font-semibold ${
-                                isUp ? "text-emerald-400" : "text-red-400"
-                              }`}
-                            >
-                              {isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                              {prod.changeStr}
-                            </span>
+                            {prod.changeStr ? (
+                              <span
+                                className={`inline-flex items-center gap-1 font-semibold ${
+                                  lags ? "text-zinc-400" : isUp ? "text-emerald-400" : "text-red-400"
+                                }`}
+                              >
+                                {lags ? null : isUp ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                                {prod.changeStr}
+                              </span>
+                            ) : (
+                              <span style={{ color: "var(--text-muted)" }}>—</span>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 font-mono text-xs" style={{ color: "var(--text-secondary)" }}>
                             {prod.minPrice > 0 ? `${prod.minPrice.toFixed(2)} - ${prod.maxPrice.toFixed(2)} ₺` : "—"}
@@ -659,7 +708,7 @@ export function TuribMarketClient({
                   ) : (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-zinc-400">
-                        Eşleşen ürün kaydı bulunamadı.
+                        {(dataset.spotCommodities || []).length === 0 ? NO_DATA : "Eşleşen ürün kaydı bulunamadı."}
                       </td>
                     </tr>
                   )}
@@ -708,10 +757,10 @@ export function TuribMarketClient({
                   {" · Kaynak: "}
                   {r.sourceUrl ? (
                     <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                      {r.source ?? "TCMB"}
+                      {r.source ?? UNKNOWN_SOURCE}
                     </a>
                   ) : (
-                    (r.source ?? "TCMB")
+                    (r.source ?? UNKNOWN_SOURCE)
                   )}
                   {r.fetchedAt ? ` · çekiliş: ${new Date(r.fetchedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}` : ""}
                 </p>
@@ -748,7 +797,7 @@ export function TuribMarketClient({
                 TMO Taban Alım Fiyatı vs. Serbest Piyasa ELÜS Kıyaslaması
               </h3>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Üreticinin TMO yerine serbest piyasayı tercih etme prim oranları (TL/kg ve %).
+                Serbest piyasa (ELÜS) fiyatının TMO taban alım fiyatından farkı (TL/kg ve %).
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
                 TMO sütunları, sezonu satırda belirtilen açıklanan alım fiyatlarıdır (güncel piyasa fiyatı değildir).
@@ -847,13 +896,13 @@ export function TuribMarketClient({
                     LİDAŞ Depolama Stratejisi Backtest Simülatörü
                   </h3>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    Hasat dönemi spot satış vs. 3, 6 ve 9 ay LİDAŞ'ta saklama. Alternatif faiz (model varsayımı): %
+                    Hasat dönemi spot satış vs. 3, 6 ve 9 ay LİDAŞ&apos;ta saklama. Alternatif faiz (model varsayımı): %
                     {dataset.storageBacktest.annualInterestPct}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 font-mono">
-                    En İyi Strateji:{" "}
+                    Spotu En Sık Geçen Vade:{" "}
                     <strong className="text-amber-400">{dataset.storageBacktest.bestStrategy}</strong>
                   </span>
                 </div>
@@ -865,9 +914,11 @@ export function TuribMarketClient({
                     3 Ay Saklama Başarısı
                   </span>
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
-                    %{dataset.storageBacktest.winRate3mPct?.toFixed(1)}
+                    {pctOrNoData(dataset.storageBacktest.winRate3mPct, (v) => `%${v}`)}
                   </p>
-                  <p className="text-xs text-zinc-400 mt-1">Hasat spot satışını geçme oranı</p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    {termCountNote(3, dataset.storageBacktest.testedSeasonsCount, dataset.storageBacktest.termSeasons3m, dataset.storageBacktest.termWins3m) ?? "Hasat spot satışını geçme oranı"}
+                  </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
@@ -875,11 +926,16 @@ export function TuribMarketClient({
                     6 Ay Saklama Başarısı
                   </span>
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
-                    %{dataset.storageBacktest.winRate6mPct?.toFixed(1)}
+                    {pctOrNoData(dataset.storageBacktest.winRate6mPct, (v) => `%${v}`)}
                   </p>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Ort. Net Getiri: {dataset.storageBacktest.avgNetReturn6mPct?.toFixed(1)}%
+                    Ort. Net Getiri: {pctOrNoData(dataset.storageBacktest.avgNetReturn6mPct, (v) => `${v}%`)}
                   </p>
+                  {dataset.storageBacktest.termSeasons6m !== undefined && (
+                    <p className="text-xs text-zinc-400 mt-1">
+                      {termCountNote(6, dataset.storageBacktest.testedSeasonsCount, dataset.storageBacktest.termSeasons6m, dataset.storageBacktest.termWins6m)}
+                    </p>
+                  )}
                 </div>
 
                 <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
@@ -887,15 +943,17 @@ export function TuribMarketClient({
                     9 Ay Saklama Başarısı
                   </span>
                   <p className="text-2xl font-bold font-display mt-1 text-zinc-200">
-                    %{dataset.storageBacktest.winRate9mPct?.toFixed(1)}
+                    {pctOrNoData(dataset.storageBacktest.winRate9mPct, (v) => `%${v}`)}
                   </p>
-                  <p className="text-xs text-zinc-400 mt-1">Yüksek faiz taşıma maliyeti baskısı</p>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    {termCountNote(9, dataset.storageBacktest.testedSeasonsCount, dataset.storageBacktest.termSeasons9m, dataset.storageBacktest.termWins9m) ?? "Hasat spot satışını geçme oranı"}
+                  </p>
                 </div>
               </div>
 
               {dataset.storageBacktest.strategicAdvice && (
                 <p className="text-xs md:text-sm leading-relaxed p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 text-zinc-300">
-                  <strong className="text-amber-400">Stratejik Sonuç: </strong>
+                  <strong className="text-amber-400">Sonuç: </strong>
                   {dataset.storageBacktest.strategicAdvice}
                 </p>
               )}
@@ -916,13 +974,20 @@ export function TuribMarketClient({
                 </h2>
               </div>
               <p className="text-xs md:text-sm" style={{ color: "var(--text-secondary)" }}>
-                Üretim havzası depoları ile tüketim merkezi LİDAŞ'lar arasındaki nakliye maliyeti düşülmüş net arbitraj spread'leri.
+                Üretim havzası depoları ile tüketim merkezi LİDAŞ&apos;lar arasındaki nakliye maliyeti düşülmüş net arbitraj spread&apos;leri.
               </p>
             </div>
           </div>
 
+          {dataset.regionalArbitrage?.stale && <StaleNote asOf={dataset.regionalArbitrage.asOf} />}
           {(dataset.regionalArbitrage?.opportunities || []).length === 0 ? (
-            <NoSource what="Bölgesel arbitraj taraması" />
+            noDiffNote ? (
+              <p className="text-xs md:text-sm rounded-xl border p-4" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                {noDiffNote}
+              </p>
+            ) : (
+              <NoSource what="Bölgesel arbitraj taraması" />
+            )
           ) : (
           <div className="rounded-xl border overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="p-4 md:p-6 border-b" style={{ borderColor: "var(--border)" }}>
@@ -968,8 +1033,8 @@ export function TuribMarketClient({
                         </td>
                         <td className="py-3.5 px-4 font-mono">{op.grossSpread.toFixed(2)} ₺</td>
                         <td className="py-3.5 px-4 font-mono text-zinc-400">-{op.freightCost.toFixed(2)} ₺</td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-emerald-400">
-                          +{op.netArbitrage.toFixed(2)} ₺/kg (%{op.netArbitragePct.toFixed(1)})
+                        <td className={`py-3.5 px-4 font-mono font-bold ${op.netArbitrage < 0 ? "text-red-400" : "text-emerald-400"}`}>
+                          {signedDiff(op.netArbitrage)} ₺/kg (%{op.netArbitragePct.toFixed(1)})
                         </td>
                         <td className="py-3.5 px-4 md:px-6 text-right">
                           <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200">
@@ -1013,11 +1078,17 @@ export function TuribMarketClient({
               <span className="text-zinc-400">XGIDA Endeksi:</span>
               <strong className="text-zinc-200">{dataset.agriBist?.xgidaPrice || NO_DATA}</strong>
               {dataset.agriBist?.xgidaChange && (
-                <span className="text-emerald-400 font-semibold">{dataset.agriBist.xgidaChange}</span>
+                <span className={`font-semibold ${dataset.agriBist.xgidaChange.startsWith("-") ? "text-red-400" : "text-emerald-400"}`}>
+                  {dataset.agriBist.xgidaChange}
+                </span>
+              )}
+              {dataset.agriBist?.xgidaAsOf && (
+                <span className="text-zinc-400">Veri tarihi: {dataset.agriBist.xgidaAsOf} · Yahoo Finance</span>
               )}
             </div>
           </div>
 
+          {dataset.agriBist?.stale && <StaleNote asOf={dataset.agriBist.asOf} />}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {(dataset.agriBist?.companies || []).length === 0 && <NoSource what="Agri-BIST hisse radarı" />}
             {(dataset.agriBist?.companies || []).filter((c) => Number(c.commodityPrice) > 0).map((c) => {
@@ -1052,7 +1123,7 @@ export function TuribMarketClient({
                       </div>
                       <div className="flex justify-between">
                         <span className="text-zinc-400">Emtia Değişim:</span>
-                        <span className="font-semibold text-zinc-300">{c.commodityChange}</span>
+                        <span className="font-semibold text-zinc-300">{c.commodityChange ?? "—"}</span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-zinc-800">
                         <span className="text-zinc-400">Girdi Fiyatı:</span>

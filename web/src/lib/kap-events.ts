@@ -5,6 +5,7 @@
  */
 import fs from "fs";
 import path from "path";
+import type { IpoScan } from "./feed-notes";
 
 export interface ScanInfo {
   windowFrom: string;
@@ -108,7 +109,11 @@ export interface MacroDoc {
   fetchedAt: string;
   indicators: MacroIndicator[];
   evdsEnabled: boolean;
+  evdsIssues?: { id: string; series?: string; reason?: string }[];
   attribution: string;
+  /** Bot son çekiliş denemesini yazar; ``lastAttemptOk === false`` ise tüm kaynaklar düştü ve gösterilenler son başarılı çekilişten. */
+  lastAttemptAt?: string;
+  lastAttemptOk?: boolean;
 }
 
 function readJson(name: string): unknown {
@@ -139,6 +144,12 @@ export function loadMacro(): MacroDoc | null {
   if (!d || typeof d.fetchedAt !== "string" || !Array.isArray(d.indicators)) return null;
   const items = d.indicators.filter((i) => hasStamp(i as unknown as Record<string, unknown>) && typeof i.value === "number");
   return items.length ? { ...d, indicators: items } : null;
+}
+
+/** Halka arz takvimi için KAP tarama kaydı (bot/esham/ipo_scan.py); dosya yoksa null. */
+export function loadIpoScan(): IpoScan | null {
+  const d = readJson("ipo-scan.json") as IpoScan | null;
+  return d && typeof d === "object" ? d : null;
 }
 
 const TR_MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];

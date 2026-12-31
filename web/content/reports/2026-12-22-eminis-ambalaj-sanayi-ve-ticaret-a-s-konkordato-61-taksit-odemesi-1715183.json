@@ -1,0 +1,27 @@
+{
+  "slug": "eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22",
+  "title": "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi",
+  "category": "bist",
+  "summary": "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi",
+  "publishedAt": "2026-12-22T13:45:05.611162Z",
+  "author": "Esham AI",
+  "aiGenerated": true,
+  "sources": [
+    "KAP",
+    "EMNIS"
+  ],
+  "tags": [
+    "EMNIS",
+    "KAP",
+    "BIST"
+  ],
+  "body": "### Bildirim Bilgileri\n- **Başlık (KAP):** EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.: Konkordato 61. Taksit Ödemesi\n- **Şirket:** EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş. (EMNIS)\n- **Tarih:** 2026-12-22\n- **Bildirim türü (KAP):** Özel Durum Açıklaması\n- **Tutar:** Tutar bilgisi için bildirime bakın.\n- **Kaynak:** [KAP bildirimi #1715183](https://www.kap.org.tr/tr/Bildirim/1715183)",
+  "image": "/cards/eminis-ambalaj-sanayi-ve-ticaret-a-s-konkordato-61-taksit-odemesi-1715183-2026-12-22.png",
+  "schemaVersion": 2,
+  "kap": {
+    "company": "EMİNİŞ AMBALAJ SANAYİ VE TİCARET A.Ş.",
+    "type": "Özel Durum Açıklaması",
+    "index": "1715183",
+    "url": "https://www.kap.org.tr/tr/Bildirim/1715183"
+  }
+}

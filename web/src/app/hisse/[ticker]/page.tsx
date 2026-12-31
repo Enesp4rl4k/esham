@@ -1,25 +1,18 @@
 import { SITE_URL } from "@/lib/config";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { promises as fs } from "fs";
 import path from "path";
 import {
   ArrowLeft,
   Building2,
-  FileText,
   Activity,
-  Layers,
   ArrowUpRight,
-  ShieldAlert,
 } from "lucide-react";
 import {
-  getAllReports,
   getReportsByTicker,
   getAllTickers,
-  formatDate,
-  type Report,
 } from "@/lib/content";
 import { ReportCard } from "@/components/ReportCard";
 import { FundamentalMetricsCard } from "@/components/FundamentalMetricsCard";
@@ -31,12 +24,18 @@ import { NavCalculator } from "@/components/NavCalculator";
 import { SectorComparison } from "@/components/SectorComparison";
 import { FinancialStatements } from "@/components/FinancialStatements";
 import { slugify } from "@/lib/programmatic";
-import { priceStampLabel } from "@/lib/price-stamp";
+import { headerSourceText, sourceName, statementsSourceText, stockSources } from "@/lib/source-labels";
+import { stockMeta } from "@/lib/stock-meta";
+import { isKapSummary } from "@/lib/home-feed";
+import { headerPriceDay, headerPriceStamp } from "@/lib/data-date";
+import { ReportError } from "@/components/ReportError";
+import { stockReport } from "@/lib/report-error";
 import { Newsletter } from "@/components/Newsletter";
 import { StockTabs, type TabDef } from "@/components/StockTabs";
 import { StockCorporateActionsCard } from "@/components/StockCorporateActionsCard";
 import { loadBuybacks, loadDividends } from "@/lib/kap-events";
 import { StockPeerComparisonCard } from "@/components/StockPeerComparisonCard";
+import type { MarketTicker, QuantData } from "@/lib/data-types";
 import { RatiosCard, type StockRatiosData } from "@/components/RatiosCard";
 import { getStockName, loadUniverse } from "@/lib/stocks";
 import { SectorPeersCard } from "@/components/SectorPeersCard";
@@ -44,7 +43,8 @@ import { RatioTrendCharts } from "@/components/RatioTrendCharts";
 import { StockGrid } from "@/components/stock/StockSections";
 import { Sparkline } from "@/components/stock/Sparkline";
 import { Empty, Stat } from "@/components/stock/ui";
-import { currencyLabel, money, monYear, normalizePrices, normalizeStock, qlabel, sparkline } from "@/lib/stock-page";
+import { currencyLabel, flowTag, money, monYear, normalizePrices, normalizeStock, periodText, ratioTag, sparkline } from "@/lib/stock-page";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { ticker: string };
 
@@ -62,15 +62,17 @@ export async function generateMetadata({
   const clean = ticker.toUpperCase();
   const companyName = COMPANY_NAMES[clean] || getStockName(clean) || `${clean} Pay Piyasası`;
 
+  const meta = stockMeta(clean, companyName, getReportsByTicker(clean).some(isKapSummary));
+
   return {
-    title: `$${clean} Hisse: Finansallar, Oranlar & KAP Bildirimleri`,
-    description: `Borsa İstanbul $${clean} (${companyName}) hissesine ait finansal tablolar, bilanço çarpanları, temettü bilgisi ve KAP bildirim özetleri.`,
+    title: meta.title,
+    description: meta.description,
     keywords: [
       `$${clean}`,
       `${clean} hisse`,
       `${clean} finansallar`,
       `${clean} analiz`,
-      `${clean} kap`,
+      ...meta.kapKeywords,
       `${clean} bilanço`,
       `${clean} temettü`,
       companyName,
@@ -81,8 +83,8 @@ export async function generateMetadata({
       canonical: `${SITE_URL}/hisse/${clean}`,
     },
     openGraph: {
-      title: `$${clean} Hisse: Finansallar & KAP Bildirimleri | Esham`,
-      description: `$${clean} (${companyName}) finansal tablolar, oranlar, KAP geçmişi ve temettü takvimi.`,
+      title: meta.socialTitle,
+      description: meta.ogDescription,
       url: `${SITE_URL}/hisse/${clean}`,
       siteName: "Esham",
       locale: "tr_TR",
@@ -91,15 +93,15 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `$${clean} Hisse: Finansallar & KAP Bildirimleri | Esham`,
-      description: `${companyName} hissesi için finansal tablolar, oranlar ve güncel KAP bildirim özetleri.`,
+      title: meta.socialTitle,
+      description: meta.twitterDescription,
       creator: "@eshamcomtr",
       images: [DEFAULT_OG_IMAGE.url],
     },
   };
 }
 
-async function loadMarketTickerData() {
+async function loadMarketTickerData(): Promise<MarketTicker | null> {
   try {
     const filePath = path.join(process.cwd(), "public", "data", "market-ticker.json");
     const raw = await fs.readFile(filePath, "utf-8");
@@ -109,7 +111,7 @@ async function loadMarketTickerData() {
   }
 }
 
-async function loadQuantValuationData() {
+async function loadQuantValuationData(): Promise<QuantData | null> {
   try {
     const filePath = path.join(process.cwd(), "public", "data", "bist-quant-valuation.json");
     const raw = await fs.readFile(filePath, "utf-8");
@@ -217,12 +219,13 @@ export default async function TickerPage({
   ]);
   const dividendsDoc = loadDividends();
   const buybacksDoc = loadBuybacks();
-  const companyQuant = quantData ? quantData[cleanTicker] : null;
+  const quantRow = quantData?.[cleanTicker];
+  const companyQuant = typeof quantRow === "object" ? quantRow : null;
   const fundamentalData = companyQuant?.fundamental;
   const financialHealthData = companyQuant?.financial_health;
 
   const liveQuote = tickerData?.tickers?.find(
-    (t: any) => t.label.toUpperCase() === cleanTicker
+    (t) => t.label.toUpperCase() === cleanTicker
   );
 
   const companyName = COMPANY_NAMES[cleanTicker] || getStockName(cleanTicker) || `${cleanTicker} Pay Piyasası`;
@@ -240,12 +243,13 @@ export default async function TickerPage({
   const normPrices = normalizePrices(prices ?? []);
   const last52 = normPrices.slice(-52).map((p) => p[1]);
   const headerPrice: number | null = stockRatios?.price ?? (normPrices.length ? normPrices[normPrices.length - 1][1] : null);
-  // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
-  // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
-  const priceStamp = priceStampLabel(livePrice !== null ? tickerData?.updatedAt : stockRatios?.updated_at);
-  const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   // Tasarım kartları için güvenli (null'a düşen) veri modeli; dosya yoksa kartlar hiç çizilmez.
   const sd = stockRatios ? normalizeStock(stockRatios) : null;
+  // Fiyat canlı çekilmez: bot dosyaları (market-ticker.json / stocks/<kod>.json) derleme sırasında okunur.
+  // Etiket verinin kendi zaman damgasını yazar; "anlık" denmez.
+  const bandQuote = livePrice !== null ? { price: livePrice, fetchedAt: tickerData?.updatedAt, priceDate: liveQuote?.price_date } : null;
+  const priceStamp = headerPriceStamp(bandQuote, sd);
+  const range52 = last52.length && headerPrice !== null ? { lo: Math.min(...last52), hi: Math.max(...last52), cur: headerPrice } : null;
   const spark = sparkline(normPrices);
 
   const stockRow = universe?.stocks.find((s) => s.ticker === cleanTicker) ?? null;
@@ -267,6 +271,20 @@ export default async function TickerPage({
         }))
       : [];
   const navHoldingMcap = stockRow?.market_cap ?? null;
+
+  // "Bu rakamda hata mı var?": yalnız sayfada gösterilen değerler, sayfadaki kaynak adı ve işlem günüyle (çekiliş zamanı verilmez).
+  const shownPrice = livePrice ?? headerPrice;
+  const sources = stockSources(stockRatios);
+  const report = stockReport({
+    price: shownPrice !== null ? `${shownPrice.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺` : null,
+    priceDay: headerPriceDay(bandQuote, sd),
+    marketCap: sd && sd.ratios.market_cap != null ? `${money(sd.ratios.market_cap)} TL` : null,
+    marketCapDay: sd?.priceDate ?? null,
+    range52: range52 ? `${range52.lo.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} – ${range52.hi.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺` : null,
+    range52Week: normPrices.at(-1)?.[0] ?? null,
+    priceSource: sourceName(sources.price),
+    tables: stockRatios ? { source: statementsSourceText(sources), period: stockRatios.as_of } : null,
+  });
 
   const tabs: TabDef[] = [
     {
@@ -295,7 +313,7 @@ export default async function TickerPage({
             id: "finansallar",
             label: "Finansallar",
             content: (
-              <FinancialStatements source={stockRatios.data_source} annual={stockRatios.annual} quarterly={stockRatios.quarterly ?? []} currency={stockRatios.currency} asOf={stockRatios.as_of} />
+              <FinancialStatements sources={stockSources(stockRatios)} annual={stockRatios.annual} quarterly={stockRatios.quarterly ?? []} currency={stockRatios.currency} asOf={stockRatios.as_of} />
             ),
           },
         ]
@@ -343,12 +361,10 @@ export default async function TickerPage({
                     price={stockRatios.price ?? null}
                     shares={stockRatios.ttm.shares ?? null}
                     netDebt={stockRatios.ratios.net_debt ?? null}
-                    fcf={
-                      stockRatios.ttm.cfo !== null && stockRatios.ttm.cfo !== undefined && stockRatios.ttm.capex !== null && stockRatios.ttm.capex !== undefined
-                        ? stockRatios.ttm.cfo - Math.abs(stockRatios.ttm.capex)
-                        : null
-                    }
+                    fcf={stockRatios.ratios.fcf ?? null}
                     netIncome={stockRatios.ttm.net_income ?? null}
+                    fcfTag={sd && ratioTag(sd, "fcf")}
+                    netIncomeTag={sd && flowTag(sd, "net_income")}
                   />
                 ) : stockRatios?.financial ? (
                   <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6">
@@ -419,7 +435,7 @@ export default async function TickerPage({
     tickerSymbol: cleanTicker,
     exchange: "BIST",
     currency: "TRY",
-    description: `Borsa İstanbul $${cleanTicker} (${companyName}) hisse senedi finansal tabloları, finansal çarpanları ve KAP bildirim özetleri.`,
+    description: stockMeta(cleanTicker, companyName, reports.some(isKapSummary)).jsonLdDescription,
     url: `${SITE_URL}/hisse/${cleanTicker}`,
   };
 
@@ -452,11 +468,11 @@ export default async function TickerPage({
     <div className="container mx-auto px-6 py-12 max-w-6xl">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(financialProductJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(financialProductJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd) }}
       />
       {/* Breadcrumb Navigation */}
       <div className="flex items-center gap-3 mb-8 text-xs text-zinc-400">
@@ -521,8 +537,8 @@ export default async function TickerPage({
               )}
             </div>
             {sd && (
-              <p className="src">
-                Veri: KAP · dönem {monYear(sd.asOf)} ({qlabel(sd.asOf)}) · TTM (son 12 ay){currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
+              <p className="src" data-source-label>
+                {headerSourceText(stockSources(stockRatios))} · {periodText(sd)}{currencyLabel(sd) !== "TL" ? ` · tablo tutarları ${currencyLabel(sd)}` : ""}
               </p>
             )}
           </div>
@@ -546,6 +562,8 @@ export default async function TickerPage({
       <div className="mt-10">
         <Newsletter />
       </div>
+
+      <ReportError code={cleanTicker} url={`${SITE_URL}/hisse/${cleanTicker}`} figures={report.figures} page={report.page} />
     </div>
   );
 }

@@ -122,3 +122,31 @@ def test_client_fails_over_to_backup_host(monkeypatch):
     c = T.TefasClient(min_interval=0, bases=("https://primary/api", "https://backup/api"))
     assert c.post("x", {}) == [{"ok": 1}]
     assert calls[0].startswith("https://primary") and calls[-1].startswith("https://backup")
+
+
+# ------------------------------------------------------------------ "veri yok" anlamındaki sıfırlar (gerçek satırlar, 25-28 Ara 2026)
+def _ret(m1, m3, m6, ytd, y1, y3=None, y5=None):
+    return {"1m": m1, "3m": m3, "6m": m6, "ytd": ytd, "1y": y1, "3y": y3, "5y": y5}
+
+
+@pytest.mark.parametrize("returns,aum,empty", [
+    (_ret(None, None, 0.0, 0.0, 0.0), 0.0, True),  # PHE: fiyat 15 Eyl 2026'da kesildi
+    (_ret(None, None, 0.0, 0.0, 0.0, 0.0, 0.0), 0.0, True),  # TLY
+    (_ret(None, 0.0, 0.0, 0.0, 0.0), None, True),  # SHU
+    (_ret(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), 0.0, True),  # KSA: günün fiyatı henüz girilmemiş (kısmi gün)
+    (_ret(0.0, 0.0, 0.0, 0.0, 0.0), 12_862_403.13, False),  # büyüklüğü olan fonun gerçek sıfırı kalır
+    (_ret(0.0, 1.2, 3.4, 5.6, 7.8), None, False),  # tek dönemi 0 olan fon: gerçek 0
+    (_ret(13.7303, -99.9365, -99.9352, -99.9003, -99.9028), 1_399_862.72, False),  # KHA: uç ama gerçek
+    (_ret(None, None, None, None, None), None, False),  # zaten boş
+])
+def test_empty_return_row_needs_all_zero_and_no_size(returns, aum, empty):
+    assert T.is_empty_return_row(returns, aum) is empty
+
+
+def test_drop_empty_returns_keeps_the_fund_but_not_its_zeros():
+    rows = [{"code": "PHE", "category": "Hisse Senedi", "returns": _ret(None, None, 0.0, 0.0, 0.0)},
+            {"code": "AAA", "category": "Hisse Senedi", "returns": _ret(0.0, 0.0, 0.0, 0.0, 0.0)}]
+    out = T.drop_empty_returns(rows, {"PHE": {"aum": 0.0}, "AAA": {"aum": 5.0}})
+    assert [r["code"] for r in out] == ["PHE", "AAA"]
+    assert out[0]["returns"] == _ret(None, None, None, None, None) and out[1]["returns"]["1y"] == 0.0
+    assert T.rank_in_categories(out) == {"AAA": (1, 1)}

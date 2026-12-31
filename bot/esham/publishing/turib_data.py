@@ -13,10 +13,12 @@ from typing import Any
 
 from ..config import PROJECT_ROOT, get_logger
 from ..freshness import build_section_meta
-from ..sources.turib import TuribSource
-from ..sources.tmo import TmoSource
+from ..sources.turib import VARSAYILAN_URUNLER, TuribSource, change_text
+from ..sources.tmo import TmoSource, fark_cumlesi
 from ..sources.real_returns import RealReturnsCalculator
-from ..sources.storage_backtest import StorageStrategyBacktester
+from ..sources.storage_backtest import (
+    StorageStrategyBacktester, VadeIstatistik, en_cok_gecen_vade, ozet_cumlesi, vade_istatistikleri,
+)
 from ..sources.regional_arbitrage import RegionalArbitrageScanner
 from ..sources.agri_bist import AgriBistAnalyzer
 
@@ -59,6 +61,30 @@ def load_previous_market_data(path: Path | None = None) -> dict[str, Any] | None
     return prev if isinstance(prev, dict) else None
 
 
+def _carried_entry(
+    old: dict[str, Any], as_of: Any, previous: dict[str, Any], max_age_days: int | None = MAX_CARRY_DAYS
+) -> dict[str, Any] | None:
+    """Taşınacak kopya; taşınamıyorsa None.
+
+    Veri tarihi yalnız girdinin kendi özgün tarihidir: yoksa ``asOf`` yazılmaz (önceki yayının tarihi veri tarihi
+    olmaz). ``carriedSince`` taşımanın başladığı günü tutar; tarihsiz girdinin taşıma süresi de ondan ölçülür.
+    """
+    published = previous.get("date")
+    since = old.get("carriedSince") or (published if old.get("stale") else _today().isoformat())
+    if as_of:
+        if _too_old(as_of, max_age_days):
+            return None
+    elif not (published or old.get("carriedSince")) or _too_old(since, max_age_days):
+        return None
+    entry = {k: v for k, v in old.items() if k != "asOf"}
+    if as_of:
+        entry["asOf"] = as_of
+    if since:
+        entry["carriedSince"] = since
+    entry["stale"] = True
+    return entry
+
+
 def _carry_over(
     skipped: list[str],
     previous: dict[str, Any] | None,
@@ -67,11 +93,7 @@ def _carry_over(
     date_keys: tuple[str, ...],
     max_age_days: int | None = MAX_CARRY_DAYS,
 ) -> list[dict[str, Any]]:
-    """Canlı veri alınamayan girdiler için son yayınlanmış değeri özgün tarihiyle taşır.
-
-    Taşınan girdiye `asOf` (özgün veri tarihi) ve `stale: true` yazılır; önceki değer
-    yoksa ya da tarihi bilinmiyorsa girdi atlanır (tarihsiz eski veri taze gibi sunulmaz).
-    """
+    """Canlı veri alınamayan girdiler için son yayınlanmış değeri taşır (bkz. ``_carried_entry``)."""
     carried: list[dict[str, Any]] = []
     if not previous:
         return carried
@@ -82,59 +104,123 @@ def _carry_over(
         old = next((e for e in old_entries if isinstance(e, dict) and e.get(key) == name), None)
         if old is None:
             continue
-        as_of = old.get("asOf") or next((old[k] for k in date_keys if old.get(k)), None) or previous.get("date")
-        if not as_of or _too_old(as_of, max_age_days):
+        as_of = old.get("asOf") or next((old[k] for k in date_keys if old.get(k)), None)
+        entry = _carried_entry(old, as_of, previous, max_age_days)
+        if entry is None:
             continue
-        entry = dict(old)
-        entry["asOf"] = as_of
-        entry["stale"] = True
         carried.append(entry)
-        log.warning("TuribData: %s %s canlı veri yok; son yayınlanan değer (%s) taşındı.", section, name, as_of)
+        log.warning("TuribData: %s %s canlı veri yok; son yayınlanan değer (veri tarihi: %s) taşındı.",
+                    section, name, as_of or "bilinmiyor")
     return carried
 
 
 _SECTION_DATE_KEYS = ("asOf", "date", "cpiDate", "endDate")
 
 
-def _section_as_of(entry: Any, previous: dict[str, Any]) -> str | None:
-    """Bölüm/girdi için özgün veri tarihi; bilinmiyorsa None (tarihsiz eski veri taşınmaz)."""
+def _section_as_of(entry: Any) -> str | None:
+    """Bölüm/girdi için özgün veri tarihi; bilinmiyorsa None."""
     if isinstance(entry, dict):
         for k in _SECTION_DATE_KEYS:
             if entry.get(k):
                 return str(entry[k])
         if entry.get("updatedAt"):
             return str(entry["updatedAt"])[:10]
-    return previous.get("date") or None
+    return None
 
 
 def _carry_entries(old: list[Any], previous: dict[str, Any]) -> list[dict[str, Any]]:
-    carried: list[dict[str, Any]] = []
-    for e in old:
-        as_of = _section_as_of(e, previous) if isinstance(e, dict) else None
-        if as_of and not _too_old(as_of):
-            carried.append({**e, "asOf": as_of, "stale": True})
-    return carried
+    carried = (_carried_entry(e, _section_as_of(e), previous) for e in old if isinstance(e, dict))
+    return [e for e in carried if e is not None]
+
+
+def _has_volume(summary: Any) -> bool:
+    """Bülten özetinde gerçek bir işlem toplamı var mı. Sıfır toplam "değer yok" demektir: canlı seri
+    alınamayınca toplam 0 çıkar ve bu, gerçekten işlemsiz bir günden ayırt edilemez."""
+    return isinstance(summary, dict) and all((summary.get(k) or 0) > 0 for k in ("totalVolumeTon", "totalValueTl"))
 
 
 def _carry_section(data: dict[str, Any], previous: dict[str, Any] | None, section: str) -> None:
-    """Bölüm bu turda boş çıktıysa son iyi bölümü özgün tarihiyle (`asOf`) ve `stale: true` ile taşır.
+    """Bölüm bu turda boş çıktıysa son iyi bölümü taşır (`stale: true`; tarih yalnız özgün tarih, bkz. ``_carried_entry``).
 
-    Önceki yayında da bölüm yoksa ya da tarihi bilinmiyorsa bölüm boş kalır (tarihsiz veri taze gibi sunulmaz).
+    Önceki yayında da bölüm yoksa bölüm boş kalır.
     """
     old = previous.get(section) if previous else None
+    if section == "petrolTanker" and isinstance(old, dict):
+        old = {k: v for k, v in old.items() if k != "straits"}  # boğazlar ayrı taşınır (_collect_straits)
     if data.get(section) or not old or previous is None:
         return
+    if section == "bulletinSummary" and (not _has_volume(old) or not old.get("productCount")):
+        return  # sıfırlı ya da kapsamı bilinmeyen (eksik olabilecek) özet "son iyi değer" değildir
+    if section == "regionalArbitrage" and not old.get("opportunities"):
+        return  # karşılaştırma içermeyen (sıfır taramalı) bölüm "son iyi değer" değildir
+    if section == "agriBist" and not old.get("companies"):
+        return  # şirket satırı olmayan radar "son iyi değer" değildir
     if isinstance(old, list):
         carried = _carry_entries(old, previous)
         data[section].extend(carried)
         if carried:
             log.warning("TuribData: bölüm canlı veri yok; son yayın girdileri taşındı (adet=%d).", len(carried))
     elif isinstance(old, dict):
-        as_of = _section_as_of(old, previous)
-        if as_of and not _too_old(as_of):
-            data[section] = {}
-            data[section].update({**old, "asOf": as_of, "stale": True})
+        entry = _carried_entry(old, _section_as_of(old), previous)
+        if entry is not None:
+            data[section] = entry
             log.warning("TuribData: bölüm canlı veri yok; son yayın bölümü taşındı.")
+
+
+def _index_volume_fields(volume_kg: float) -> dict[str, Any]:
+    """Endeks hacmi TÜRİB'den KİLOGRAM gelir (buğday endeksi = ekmeklik + makarnalık kg toplamı); sitede ton yazılır."""
+    tons = round(volume_kg / 1000.0, 1)
+    return {
+        "volumeKg": volume_kg,
+        "volumeTon": tons,
+        "volumeStr": f"{tons:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
+    }
+
+
+def _rewrite_carried_texts(data: dict[str, Any]) -> None:
+    """Taşınan girdilerin eski yayından gelen cümleleri, kendi sayılarından yeniden yazılır."""
+    for e in data["indices"]:
+        # ``volumeKg`` alanı olmayan eski yayın, kilogramı "volumeTon" diye yazmıştı
+        if e.get("stale") and "volumeKg" not in e and e.get("volumeTon") is not None:
+            e.update(_index_volume_fields(e["volumeTon"]))
+    for e in data["tmoComparison"]:
+        price, base = e.get("turibFreePrice"), e.get("tmoPurchasePrice")
+        if e.get("stale") and price and base:
+            e["commentary"] = fark_cumlesi(price, base, e.get("year"), e.get("asOf") or "")
+    bt = data["storageBacktest"]
+    if bt.get("stale"):
+        _recount_carried_backtest(bt)
+
+
+def _term_fields(ist: dict[int, VadeIstatistik]) -> dict[str, Any]:
+    """Vade başına oran ve sayım alanları; o vadede hiç fiyat yoksa oran None (sıfır değil)."""
+    out: dict[str, Any] = {"avgNetReturn6mPct": ist[6].ortalama_net_getiri_pct}
+    for term, i in ist.items():
+        out[f"winRate{term}mPct"] = i.kazanma_orani_pct
+        out[f"termSeasons{term}m"] = i.sezon_sayisi
+        out[f"termWins{term}m"] = i.gecen_sayisi
+    return out
+
+
+def _recount_carried_backtest(bt: dict[str, Any]) -> None:
+    """Taşınan testin oranları ve cümleleri sezon satırlarından yeniden sayılır (eski yayın eksik vadeyi
+    %0 saymış olabilir). Sezon satırı yoksa payda bilinemez: cümleler yayından çıkar."""
+    seasons = bt.get("seasons")
+    rate = bt.get("annualInterestPct")
+    if not seasons or rate is None:
+        bt.pop("bestStrategy", None)
+        bt.pop("strategicAdvice", None)
+        return
+    ist = vade_istatistikleri([
+        [(x["termMonths"], x["netReturnPct"], x["beatSpot"]) for x in s["strategies"]] for s in seasons
+    ])
+    n = len(seasons)
+    wins = [ist[t].gecen_sayisi for t in (3, 6, 9)]
+    denoms = [ist[t].sezon_sayisi for t in (3, 6, 9)]
+    bt.update(_term_fields(ist))
+    bt["testedSeasonsCount"] = n
+    bt["bestStrategy"] = en_cok_gecen_vade(n, *wins, *denoms)
+    bt["strategicAdvice"] = ozet_cumlesi(n, rate, *wins, ist[6].ortalama_net_getiri_pct, *denoms)
 
 
 def _collect_straits(previous: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -190,13 +276,12 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "name": idx.name,
                 "value": idx.price,
                 "valueStr": f"{idx.price:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
-                "change": round(idx.price * (idx.change_pct / 100.0), 2),
+                "change": round(idx.price * (idx.change_pct / 100.0), 2) if idx.change_pct is not None else None,
                 "changePct": idx.change_pct,
-                "changeStr": f"{'+' if idx.change_pct >= 0 else ''}{idx.change_pct:.2f}%".replace(".", ","),
+                "changeStr": change_text(idx.change_pct, ""),
                 "high": idx.high,
                 "low": idx.low,
-                "volumeTon": idx.volume,
-                "volumeStr": f"{idx.volume:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
+                **_index_volume_fields(idx.volume),
             })
 
         # Spot Ürünler
@@ -210,23 +295,29 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "minPrice": prod.low,
                 "maxPrice": prod.high,
                 "changePct": prod.change_pct,
-                "changeStr": f"{'+' if prod.change_pct >= 0 else ''}{prod.change_pct:.2f}%".replace(".", ","),
+                "changeStr": change_text(prod.change_pct, ""),
                 "volumeTon": round(prod.volume_kg / 1000.0, 1),
                 "volumeStr": f"{round(prod.volume_kg / 1000.0, 1):,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
                 "volumeTl": prod.volume_tl,
                 "volumeTlStr": f"{prod.volume_tl:,.0f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
             })
 
-        # Bülten Özeti
-        data["bulletinSummary"] = {
+        # Bülten Özeti: toplam yoksa bölüm boş kalır (aşağıda son iyi özet kendi tarihiyle taşınır).
+        summary = {
             "totalVolumeTon": snap.total_volume_tons,
             "totalVolumeTonStr": f"{snap.total_volume_tons:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
             "totalValueTl": snap.total_volume_tl,
             "totalValueTlStr": f"{snap.total_volume_tl:,.0f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
-            "asOf": min((e.date for e in [*snap.indices, *snap.products] if e.date), default=None),
+            # Toplam yalnız ürünlerden hesaplanır; işlem görmemiş bir endeksin eski tarihi özete yazılmaz.
+            "asOf": min((p.date for p in snap.products if p.date), default=None),
             "hububatIndex": snap.hububat_index.price if snap.hububat_index else None,
             "summaryText": snap.summary_text,
+            # Toplam yalnız çekilebilen ürünleri kapsar; kaçını kapsadığı sayfada yazılır.
+            "productCount": len(snap.products),
+            "expectedProductCount": len(VARSAYILAN_URUNLER),
         }
+        if _has_volume(summary):
+            data["bulletinSummary"] = summary
     except Exception as exc:
         log.warning("TuribData: TÜRİB snapshot derlenirken hata: %s", exc)
 
@@ -305,14 +396,11 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "strategies": strats,
             })
         data["storageBacktest"] = {
-            "asOf": date_str,  # hesaplama tarihi (TÜRİB tarihsel serisinin çekildiği gün)
+            "asOf": bt_rep.seri_son_tarih or None,  # fiyat serisinin son işlem günü, hesaplama günü değil
             "productGroup": bt_rep.urun_grubu,
             "testedSeasonsCount": bt_rep.test_edilen_sezon_sayisi,
             "annualInterestPct": bt_rep.yillik_faiz_pct,
-            "winRate3mPct": bt_rep.strateji_3ay_kazanma_orani_pct,
-            "winRate6mPct": bt_rep.strateji_6ay_kazanma_orani_pct,
-            "winRate9mPct": bt_rep.strateji_9ay_kazanma_orani_pct,
-            "avgNetReturn6mPct": bt_rep.ortalama_6ay_net_getiri_pct,
+            **_term_fields(bt_rep.vadeler),
             "bestStrategy": bt_rep.en_basarili_strateji,
             "strategicAdvice": bt_rep.stratejik_tavsiye,
             "seasons": seasons,
@@ -341,16 +429,20 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "opportunityLevel": sp.firsat_seviyesi,
                 "notes": sp.aciklama,
             })
-        data["regionalArbitrage"] = {
-            "date": arb_rep.tarih,
-            "totalScannedTrades": arb_rep.taranan_islem_sayisi,
-            "evaluation": arb_rep.genel_degerlendirme,
-            "opportunities": best_spreads,
-        }
+        # İki depodan az veri varsa karşılaştırma yapılmamıştır: bölüm boş kalır (son iyi bölüm aşağıda taşınır).
+        if len(arb_rep.bolgesel_fiyatlar) >= 2:
+            data["regionalArbitrage"] = {
+                "date": arb_rep.tarih,
+                "totalScannedTrades": arb_rep.taranan_islem_sayisi,
+                "scannedDepots": arb_rep.taranan_depo_sayisi,
+                "evaluation": arb_rep.genel_degerlendirme,
+                "opportunities": best_spreads,
+            }
     except Exception as exc:
         log.warning("TuribData: Bölgesel arbitraj derlenirken hata: %s", exc)
 
     # 5. Agri-BIST Çapraz Piyasa Hisseleri
+    xgida_only: dict[str, Any] = {}
     try:
         agri_bist = AgriBistAnalyzer()
         ab_rep = agri_bist.analyze()
@@ -367,15 +459,27 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
                 "marginPressure": imp.margin_pressure,
                 "commentary": imp.commentary,
             })
-        data["agriBist"] = {
-            "date": ab_rep.date,
-            "xgidaPrice": ab_rep.xgida_price,
-            "xgidaChange": ab_rep.xgida_change,
-            "turibHububatIndex": ab_rep.turib_hububat_index,
-            "turibHububatChange": ab_rep.turib_hububat_change,
-            "macroTakeaway": ab_rep.macro_takeaway,
-            "companies": companies,
-        }
+        # Hiç şirket satırı yoksa (TÜRİB fiyatı alınamadı) özet cümlesi de yayınlanmaz.
+        if companies:
+            data["agriBist"] = {
+                "date": ab_rep.date,
+                "xgidaPrice": ab_rep.xgida_price,
+                "xgidaChange": ab_rep.xgida_change,
+                "xgidaAsOf": ab_rep.xgida_as_of or None,
+                "turibHububatIndex": ab_rep.turib_hububat_index,
+                "turibHububatChange": ab_rep.turib_hububat_change,
+                "macroTakeaway": ab_rep.macro_takeaway,
+                "companies": companies,
+            }
+        elif ab_rep.xgida_as_of and not _too_old(ab_rep.xgida_as_of):
+            # Şirket satırı yok ama XGIDA değeri gerçek: taşınacak bölüm de yoksa aşağıda tek başına yazılır.
+            xgida_only = {
+                "date": ab_rep.xgida_as_of,
+                "xgidaAsOf": ab_rep.xgida_as_of,
+                "xgidaPrice": ab_rep.xgida_price,
+                "xgidaChange": ab_rep.xgida_change,
+                "companies": [],
+            }
     except Exception as exc:
         log.warning("TuribData: Agri-BIST analizi derlenirken hata: %s", exc)
 
@@ -443,6 +547,9 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
         "regionalArbitrage", "agriBist", "petrolTanker",
     ):
         _carry_section(data, previous, section)
+    if not data["agriBist"]:
+        data["agriBist"] = xgida_only
+    _rewrite_carried_texts(data)
 
     data["sections"] = build_section_meta(data, now_str)
     return data

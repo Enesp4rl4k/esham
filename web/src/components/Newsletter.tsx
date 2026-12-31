@@ -60,7 +60,7 @@ export function Newsletter() {
           <Mail className="w-8 h-8" />
         </div>
         <h2 className="text-3xl md:text-5xl font-outfit font-bold mb-4">
-          Piyasalar Her Sabah Kutunuzda
+          Günlük Bülten Kutunuzda
         </h2>
         <p className="text-zinc-400 text-lg mb-8 max-w-2xl mx-auto font-light">
           BIST bülteni, makro özetler ve yeni halka arz analizlerini kaçırmamak için

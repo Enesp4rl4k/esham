@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { findBanned, normalize, stripBanned, legacyView, legacyTitle, legacySummary, disambiguateLegacyTitles, NOTE_KAP, isKapReport, isLegacy, distinctSummary } from "./neutral.ts";
+import { findBanned, normalize, stripBanned, legacyView, legacyTitle, legacySummary, disambiguateLegacyTitles, NOTE_KAP, isLegacy, distinctSummary } from "./neutral.ts";
 import { isIndexable } from "./thin-content.ts";
 
 const vectors = JSON.parse(readFileSync(new URL("./neutral-vectors.json", import.meta.url), "utf-8"));

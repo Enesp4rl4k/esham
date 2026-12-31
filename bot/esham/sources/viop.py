@@ -11,13 +11,14 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import requests
 
 from ..config import default_headers, get_logger, sample_data_allowed, settings
 from ..http import retry_get, retry_post
-from ..formatting import tr_money, tr_number, tr_pct
+from ..formatting import TR_TZ, is_number, tr_money, tr_number, tr_pct
+from ..freshness import market_as_of_status
 
 log = get_logger(__name__)
 
@@ -47,18 +48,28 @@ class ViopQuote:
         return bool(self.futures_symbol and self.futures_price)
 
 
+#: Kaynak veri tarihi vermediğinde ekrana yazılan ifade (yerine bugünün/çekiliş tarihi YAZILMAZ).
+UNKNOWN_DATE_TEXT = "tarih bilinmiyor"
+
+
 @dataclass
 class ViopMarginSnapshot:
-    as_of: str
-    margined_account_count: int
-    margin_call_total_tl: float
+    data_date: str | None  # kaynağın verdiği veri tarihi; bulunamadıysa None
+    # Kaynakta bulunamayan her rakam None'dır (0 DEĞİL); 0 yalnız kaynağın yazdığı sıfırdır.
+    margined_account_count: int | None
+    margin_call_total_tl: float | None
     required_margin_total_tl: float
-    margin_call_to_required_pct: float
-    futures_oi_value_tl: float = 0.0
-    futures_volume_tl: float = 0.0
-    options_volume_tl: float = 0.0
-    profit_loss_total_tl: float = 0.0
+    margin_call_to_required_pct: float | None
+    futures_oi_value_tl: float | None = None
+    futures_volume_tl: float | None = None
+    options_volume_tl: float | None = None
+    profit_loss_total_tl: float | None = None
     is_sample: bool = False
+
+    @property
+    def as_of(self) -> str:
+        """Gösterim için veri tarihi; bilinmiyorsa "tarih bilinmiyor" (ayrıştırılamaz, güncel sayılmaz)."""
+        return self.data_date or UNKNOWN_DATE_TEXT
 
     def margin_call_pretty(self) -> str:
         return tr_money(self.margin_call_total_tl)
@@ -187,7 +198,7 @@ class ViopSource:
             text = resp.text
 
             date_match = re.search(r"(\d{2}\.\d{2}\.\d{4})\s*Tarihli", text)
-            as_of = date_match.group(1) if date_match else datetime.now(timezone.utc).strftime("%d.%m.%Y")
+            data_date = date_match.group(1) if date_match else None
 
             table_match = re.search(r"<table[^>]*class=['\"]grey-table['\"][^>]*>(.*?)</table>", text, re.S)
             if not table_match:
@@ -208,36 +219,35 @@ class ViopSource:
                 clean = v_str.replace(".", "").replace(",", ".").strip()
                 return float(clean)
 
-            def get_num(key_substr: str) -> float:
-                for k, v in data.items():
-                    if key_substr.lower() in k.lower():
-                        m = re.search(r"(\d+(?:\.\d+)*(?:,\d+)?)", v)
-                        if m:
-                            return parse_num(m.group(1))
-                return 0.0
-
-            def get_int(key_substr: str) -> int:
-                return int(get_num(key_substr))
-
-            req = get_num("Bulunması Gereken Teminat") or get_num("Bulunmas Gereken Teminat")
-            call = get_num("Teminat Tamamlama Çağrısı") or get_num("Teminat Tamamlama ars")
-            acc = get_int("Teminatlı Hesap Sayısı") or get_int("Teminatl Hesap Says")
-            fut_vol = get_num("Vadeli İşlem Sözleşmesi İşlem Hacmi") or get_num("Vadeli lem Szlemesi lem Hacmi")
-            opt_vol = get_num("Opsiyon İşlem Hacmi") or get_num("Opsiyon lem Hacmi")
-            oi_val = get_num("Vadeli İşlem Sözleşmesi Açık Pozisyon Değeri") or get_num("Vadeli lem Szlemesi Ak Pozisyon Deeri")
-            pnl = get_num("Kar / Zarar Tutarı") or get_num("Kar / Zarar Tutar")
-
-            if req <= 0:
+            def get_num(*key_substrs: str) -> float | None:
+                """İlk eşleşen satırın sayısı; satır ya da sayı yoksa None."""
+                for key_substr in key_substrs:
+                    for k, v in data.items():
+                        if key_substr.lower() in k.lower():
+                            m = re.search(r"(\d+(?:\.\d+)*(?:,\d+)?)", v)
+                            if m:
+                                return parse_num(m.group(1))
                 return None
 
-            pct = (call / req * 100.0) if req > 0 else 0.0
+            req = get_num("Bulunması Gereken Teminat", "Bulunmas Gereken Teminat")
+            call = get_num("Teminat Tamamlama Çağrısı", "Teminat Tamamlama ars")
+            acc = get_num("Teminatlı Hesap Sayısı", "Teminatl Hesap Says")
+            fut_vol = get_num("Vadeli İşlem Sözleşmesi İşlem Hacmi", "Vadeli lem Szlemesi lem Hacmi")
+            opt_vol = get_num("Opsiyon İşlem Hacmi", "Opsiyon lem Hacmi")
+            oi_val = get_num("Vadeli İşlem Sözleşmesi Açık Pozisyon Değeri", "Vadeli lem Szlemesi Ak Pozisyon Deeri")
+            pnl = get_num("Kar / Zarar Tutarı", "Kar / Zarar Tutar")
+
+            if req is None or req <= 0:
+                return None
+
+            pct = round(call / req * 100.0, 4) if call is not None else None
 
             return ViopMarginSnapshot(
-                as_of=as_of,
-                margined_account_count=acc,
+                data_date=data_date,
+                margined_account_count=int(acc) if acc is not None else None,
                 margin_call_total_tl=call,
                 required_margin_total_tl=req,
-                margin_call_to_required_pct=round(pct, 4),
+                margin_call_to_required_pct=pct,
                 futures_oi_value_tl=oi_val,
                 futures_volume_tl=fut_vol,
                 options_volume_tl=opt_vol,
@@ -253,24 +263,25 @@ class ViopSource:
         if not isinstance(snap, dict) or "required_margin_total_tl" not in snap:
             return None
 
-        def num(key: str) -> float:
-            v = snap.get(key, 0)
-            return float(v) if isinstance(v, (int, float)) else 0.0
+        def num(key: str) -> float | None:
+            v = snap.get(key)
+            return float(v) if is_number(v) and not isinstance(v, str) else None
 
         required = num("required_margin_total_tl")
         call = num("margin_call_total_tl")
-        if required <= 0:
+        if required is None or required <= 0:
             return None
 
-        pct = snap.get("margin_call_to_required_pct")
-        if not isinstance(pct, (int, float)):
-            pct = (call / required * 100) if required else 0.0
+        pct = num("margin_call_to_required_pct")
+        if pct is None and call is not None:
+            pct = call / required * 100
+        accounts = num("margined_account_count")
         return ViopMarginSnapshot(
-            as_of=str(payload.get("as_of", datetime.now(timezone.utc).isoformat())),
-            margined_account_count=int(num("margined_account_count")),
+            data_date=str(payload["as_of"]) if payload.get("as_of") else None,
+            margined_account_count=int(accounts) if accounts is not None else None,
             margin_call_total_tl=call,
             required_margin_total_tl=required,
-            margin_call_to_required_pct=float(pct),
+            margin_call_to_required_pct=pct,
             futures_oi_value_tl=num("futures_oi_value_tl"),
             futures_volume_tl=num("futures_volume_tl"),
             options_volume_tl=num("options_volume_tl"),
@@ -279,15 +290,58 @@ class ViopSource:
         )
 
 
+def parse_data_day(text: str | None) -> date | None:
+    """Kaynağın veri tarihi metni ('26.11.2026' / '2026-11-26' / '2026-11-26T18:00:00') -> gün; çözülemezse None."""
+    raw = (text or "").strip()
+    for part, fmt in ((raw, "%d.%m.%Y"), (raw[:10], "%Y-%m-%d")):
+        try:
+            return datetime.strptime(part, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def margin_block_reason(snap: ViopMarginSnapshot, now: datetime) -> str | None:
+    """Teminat verisi yayınlanamıyorsa nedeni, yayınlanabiliyorsa None.
+
+    Sınır diğer piyasa rakamlarıyla aynıdır (``freshness.MARKET_DATA_MAX_AGE_DAYS``: hafta sonu + bir resmî tatil).
+    Tarihi bilinmeyen verinin yaşı ölçülemez; güncel sayılmaz, yayınlanmaz. Teminat çağrısı rakamı kaynakta
+    bulunamadıysa oran da yoktur: %0 diye yayınlanmaz.
+    """
+    day = parse_data_day(snap.data_date)
+    if day is None:
+        return "veri tarihi bilinmiyor"
+    if market_as_of_status(datetime.combine(day, datetime.min.time(), TR_TZ), now) == "stale":
+        return f"veri tarihi {day.isoformat()} yaş sınırının dışında"
+    if snap.margin_call_total_tl is None or snap.margin_call_to_required_pct is None:
+        return "teminat tamamlama çağrısı tutarı ya da oranı kaynakta bulunamadı"
+    return None
+
+
+def comparable_prior(snap: ViopMarginSnapshot, prior_pct: float | None, prior_date: str | None) -> float | None:
+    """Önceki kayıt yalnız veri tarihi bugünkü veriden ESKİYSE kıyaslanır; yoksa None.
+
+    Aynı tarihli veri kendisiyle kıyaslanınca fark sıfır çıkar ve ölçülmüş gibi "Sabit" yazılırdı. Tarihsiz eski
+    kayıtta (ya da tarihsiz yeni veride) iki ölçümün ayrı günlere ait olduğu bilinemez.
+    """
+    before, current = parse_data_day(prior_date), parse_data_day(snap.data_date)
+    if before is None or current is None or before >= current:
+        return None
+    return prior_pct
+
+
 def assess_margin_stress(
-    today_pct: float, prior_pct: float | None = None, *, jump_threshold: float = 0.05
+    today_pct: float | None, prior_pct: float | None = None, *, jump_threshold: float = 0.05
 ) -> MarginStress:
     """margin_call/required oranını ÖNCEKİ KAYITLI ÖLÇÜMLE kıyaslayarak yönünü çıkarır.
 
-    Önceki değer, bir önceki VİOP raporu koşusunda kaydedilen orandır; tarihi saklanmadığı için metin
-    "önceki güne göre" DEMEZ ("önceki kayıtlı ölçüme göre"). Oranlar tablodaki gibi 3 ondalıkla yazılır.
+    Önceki değer, son yayınlanan VİOP raporunda kaydedilen orandır; bir önceki güne ait olmayabileceği için metin
+    "önceki güne göre" DEMEZ ("önceki kayıtlı ölçüme göre"). Kıyaslanabilir olup olmadığına ``comparable_prior``
+    karar verir. Oranlar tablodaki gibi 3 ondalıkla yazılır.
     `jump_threshold`: oranın yüzde-puan bazında anlamlı değişim eşiği.
     """
+    if today_pct is None:
+        return MarginStress("Bilinmiyor", "Margin-call tutarı kaynakta bulunamadı; oran hesaplanamadı.")
     if prior_pct is None:
         return MarginStress("Bilinmiyor", "Karşılaştırma için önceki kayıtlı ölçüm yok.")
     before, now = tr_pct(prior_pct, 3, signed=False), tr_pct(today_pct, 3, signed=False)

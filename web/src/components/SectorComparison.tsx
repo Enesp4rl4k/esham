@@ -37,7 +37,7 @@ export function SectorComparison({ stock, universe }: { stock: UniverseStock; un
       <p className="mt-5 text-xs text-zinc-400 leading-relaxed">
         Sıra ve medyan, sektördeki {usable} hisse üzerinden hesaplanır; uç değerli ya da veri tutarsızlığı bayrağı taşıyan hisseler dâhil edilmez.
         Çubuk, sektörün %10–%90 aralığını gösterir (en uçtaki değerler kırpılır). Sektörde en az 3 geçerli değer yoksa medyan ve sıra gösterilmez.
-        Zarar eden şirketlerde F/K hesaplanmaz.
+        Zarar eden şirketlerde F/K hesaplanmaz. Paydası çok küçük (olağan dışı) oranlar sıraya ve medyana girmez.
       </p>
     </div>
   );
@@ -47,7 +47,8 @@ function Row({ m }: { m: MetricPosition }) {
   const { def } = m;
   const tone = "text-zinc-100"; // renk yerine metin: yeşil/kırmızı sitede fiyat yönü demek
   const verdict = m.value === null || m.median === null || m.value === m.median ? "" : m.value < m.median ? " · medyanın altında" : " · medyanın üstünde";
-  const rankText = m.rank !== null ? `${m.of} hissede ${m.rank}.${verdict}` : m.value === null ? "Hesaplanamadı" : "Yetersiz veri";
+  const marks = [m.annual, m.unusual && "Olağan dışı: sıraya girmez"].filter(Boolean).join(" · ");
+  const rankText = marks || (m.rank !== null ? `${m.of} hissede ${m.rank}.${verdict}` : m.value === null ? "Hesaplanamadı" : "Yetersiz veri");
 
   return (
     <li className="py-3.5 grid grid-cols-[7.5rem_1fr] sm:grid-cols-[9rem_1fr_9rem] items-center gap-x-4 gap-y-1.5">

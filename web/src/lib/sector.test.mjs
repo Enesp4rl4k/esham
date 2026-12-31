@@ -54,3 +54,20 @@ test("konum 0-1 aralığına sıkıştırılır (uç değer çubuğu bozmaz)", (
   const a = sectorPositions(all[0], all).find((m) => m.def.key === "roe");
   assert.ok(a.pos >= 0 && a.pos <= 1);
 });
+
+test("yıllık esaslı oran son 12 aylık medyana ve sıraya girmez, etiketiyle gösterilir", () => {
+  const row = (ticker, pe, extra = {}) => ({ ticker, sector: "S", financial: false, pe, pb: null, ev_ebitda: null, roe: null, net_margin: null, dividend_yield: null, net_debt_ebitda: null, ...extra });
+  const y = row("Y", 1, { annual_ratios: { pe: "2025-12-31" } });
+  const all = [row("A", 4), row("B", 6), row("C", 8), y];
+  const pe = (s) => sectorPositions(s, all).find((m) => m.def.key === "pe");
+  assert.deepEqual([pe(all[0]).median, pe(all[0]).rank, pe(all[0]).of, pe(all[0]).annual], [6, 1, 3, null]);
+  assert.deepEqual([pe(y).value, pe(y).rank, pe(y).pos, pe(y).annual], [1, null, null, "Yıllık · 2025"]);
+});
+
+test("olağan dışı oran medyana ve sıraya girmez, değeri işaretiyle gösterilir", () => {
+  const u = mk("U", { pe: 1, unusual_ratios: ["pe"] });
+  const all = [mk("A", { pe: 4 }), mk("B", { pe: 6 }), mk("C", { pe: 8 }), u];
+  const pe = (s) => sectorPositions(s, all).find((m) => m.def.key === "pe");
+  assert.deepEqual([pe(all[0]).median, pe(all[0]).rank, pe(all[0]).of, pe(all[0]).unusual], [6, 1, 3, false]);
+  assert.deepEqual([pe(u).value, pe(u).rank, pe(u).pos, pe(u).unusual], [1, null, null, true]);
+});

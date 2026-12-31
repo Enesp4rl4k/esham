@@ -25,7 +25,7 @@ class TankerFreightSnapshot:
     date: str
     brent_price: float
     brent_str: str
-    brent_change_pct: float
+    brent_change_pct: float | None  # None: değişim bilinmiyor (metni boş)
     brent_change_str: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -60,13 +60,17 @@ class TankerFreightSource:
             log.warning("TankerFreightSource: canlı Brent yok; veri yayınlanmıyor.")
             return None
 
+        if brent.as_of is None:
+            log.warning("TankerFreightSource: Brent kotasyonunun işlem zamanı yok; tarihsiz veri yayınlanmıyor.")
+            return None
+
         now = datetime.now(timezone(timedelta(hours=3)))
-        sign = "+" if brent.change_pct >= 0 else ""
+        pct = brent.change_pct
         return TankerFreightSnapshot(
             updated_at=now.isoformat(timespec="seconds"),
-            date=now.strftime("%Y-%m-%d"),
+            date=brent.as_of.strftime("%Y-%m-%d"),  # kotasyonun işlem günü, çekiliş günü değil
             brent_price=brent.price,
             brent_str=f"${brent.price:.2f}",
-            brent_change_pct=brent.change_pct,
-            brent_change_str=f"{sign}{brent.change_pct:.2f}%",
+            brent_change_pct=pct,
+            brent_change_str=f"{pct:+.2f}%" if pct is not None else "",
         )

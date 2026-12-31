@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
+from ..formatting import price_day
 from ..freshness import STOCK_ROW_STALE_HOURS
 from .. import ratios as R
 from ..kap_merge import choose_source, merge_statements
@@ -37,12 +38,12 @@ MIN_MEDIAN_N = 3  # bir sektörde bir anahtar için en az bu kadar değer yoksa 
 SCREENER_KEYS = ("market_cap", "pe", "pb", "ev_ebitda", "ev_sales", "p_sales", "roe", "roic", "net_margin", "dividend_yield", "net_debt_ebitda")
 
 
-def _quality_flags(snap: dict, quarterly: list, annual: list, financial: bool) -> list[str]:
+def _quality_flags(snap: dict, quarterly: list, annual: list, financial: bool, today: date | None = None) -> list[str]:
     flags: list[str] = []
-    if not quarterly or len(quarterly) < 4:
+    if snap.get("_basis") == "yillik":
         flags.append("ttm_yok_yillik_kullanildi")
     last = (quarterly or annual)[-1]["date"] if (quarterly or annual) else None
-    if last and (date.today() - date.fromisoformat(last)).days > 200:
+    if last and ((today or date.today()) - date.fromisoformat(last)).days > 200:
         flags.append("bilanco_eski")
     # TTM gelir, aralık sonu yıllık gelirle uyuşmalı (TMS 29 / çeyrek kümülatif hatası tespiti)
     if quarterly and annual and len(quarterly) >= 4:
@@ -91,9 +92,12 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
     kap_doc = _load_kap(ticker)
     source, source_note = choose_source(kap_doc, q, fx_yahoo)
     currency = raw["currency"]
+    annual_source = "Yahoo"
     if source == "KAP" and kap_doc:
         q, a = merge_statements(kap_doc, q, a, raw["currency"])
         currency = kap_doc.get("currency") or "TRY"
+        if a is not raw["annual"]:  # KAP yıllık serisi kısa kalırsa merge_statements Yahoo yıllığını korur
+            annual_source = "KAP"
     snap = R.build_ttm_snapshot(q, a)
     as_of = (q or a)[-1]["date"]
     # Tablolar raporlama para biriminde (ör. THYAO USD); piyasa değeri TL.
@@ -114,6 +118,7 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         dividend_per_share_ttm=dividend_ttm(raw["dividends"], date.today().isoformat()) if raw["dividends"] else None,
         financial=financial,
     )
+    unusual = R.unusual_ratios(snap, rat)
     rat["market_cap"] = raw["market_cap"]  # gösterim/tarayıcı için her zaman TL
     quality = _quality_flags(snap, q, a, financial) + R.outlier_flags(rat, None if source == "KAP" else raw.get("yahoo_ref"), currency, financial)
     if source_note:
@@ -128,13 +133,16 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
         "watch": bool(meta.get("watch")),  # Alt Pazar / Yakın İzleme / PÖİP: sayfa var, sektör medyanına girmez
         "market": meta.get("market"),
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "as_of": as_of,
-        "basis": "TTM" if snap["_basis"] else "yillik",
-        "data_source": source,  # "KAP" | "Yahoo" — finansal tabloların kaynağı (fiyat/piyasa değeri/temettü her zaman Yahoo)
+        "as_of": as_of,  # en yeni tablo satırı (bilanço kalemlerinin tarihi); akım rakamlarının dönemi: "period"
+        **period_fields(snap, rat),
+        "data_source": source,  # "KAP" | "Yahoo" — çeyreklik tablolar/TTM kaynağı (fiyat/piyasa değeri/temettü her zaman Yahoo)
+        "annual_source": annual_source,  # yıllık tabloların kaynağı
         "currency": currency,  # tabloların para birimi
         "fx_to_try": fx,
         "price": raw["price"],  # her zaman TL
+        "price_date": price_day(raw.get("price_time")) if raw["price"] else None,
         "ratios": rat,
+        "unusual": unusual,  # paydası çok küçük oranlar (değer aynen durur) → ham pay/payda
         "ttm": {k: v for k, v in snap.items() if not k.startswith("_")},
         "growth": {
             "annual_revenue": R.growth_series(a, "revenue", 1),
@@ -152,6 +160,29 @@ def build_stock(meta: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def period_fields(snap: dict[str, Any], ratios: dict[str, float | None]) -> dict[str, Any]:
+    """Akım rakamlarının gerçekte dayandığı esas ve dönem (hisse düzeyi + kalem + oran bazında)."""
+    return {
+        "basis": snap["_basis"],  # "TTM" (net kâr ve hasılat gerçek son 12 ay) | "yillik" | None (karışık/veri yok)
+        "period": snap["_period"],
+        "flow_periods": snap["_periods"],
+        "annual_ratios": R.annual_ratios(snap, ratios),  # yıllık tabloya dayanan oran → mali yıl sonu
+    }
+
+
+def row_period_fields(stock: dict[str, Any]) -> dict[str, Any]:
+    """Evren satırına hisse dosyasından taşınan dönem alanları (alanı olmayan eski dosyada satıra da yazılmaz)."""
+    if "annual_ratios" not in stock:
+        return {}
+    return {"basis": stock["basis"], "period": stock["period"],
+            "annual_ratios": {k: v for k, v in stock["annual_ratios"].items() if k in SCREENER_KEYS}}
+
+
+def row_unusual_fields(stock: dict[str, Any]) -> dict[str, Any]:
+    """Evren satırına "olağan dışı" işaretli oranların adları (alanı olmayan eski dosyada satıra da yazılmaz)."""
+    return {"unusual_ratios": [k for k in stock["unusual"] if k in SCREENER_KEYS]} if "unusual" in stock else {}
+
+
 def eligible_for_median(row: dict[str, Any]) -> bool:
     """Sektör medyanına yalnızca taze, şüphesiz ve izleme-dışı satırlar girer."""
     return not (row.get("stale") or row.get("suspect") or row.get("watch"))
@@ -159,13 +190,15 @@ def eligible_for_median(row: dict[str, Any]) -> bool:
 
 def sector_medians(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     """Sektör → {anahtar: medyan}. Yalnızca ``eligible_for_median`` satırlar; bir anahtarda ≥3 değer yoksa o anahtar YOK
-    (web "sektör medyanı yok" der). Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
+    (web "sektör medyanı yok" der). Yıllık tabloya dayanan oran (``annual_ratios``) son 12 aylık medyana, paydası çok
+    küçük oran (``unusual_ratios``) hiçbir medyana girmez. Finansal satırlarda FAVÖK/FD vb. zaten hesaplanmaz (None) → medyana girmez."""
     by_sector: dict[str, dict[str, list[float]]] = {}
     for r in rows:
         if not eligible_for_median(r):
             continue
+        skip = {*(r.get("annual_ratios") or {}), *(r.get("unusual_ratios") or [])}
         for k in MEDIAN_KEYS:
-            v = r.get(k)
+            v = None if k in skip else r.get(k)
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 by_sector.setdefault(r["sector"], {}).setdefault(k, []).append(float(v))
     out = {
@@ -415,7 +448,8 @@ def run_stocks(
             new_rows[s["ticker"]] = {
                 "ticker": s["ticker"], "name": s["name"], "sector": s["sector"], "financial": s["financial"],
                 "watch": bool(meta_by.get(s["ticker"], {}).get("watch")), "market": meta_by.get(s["ticker"], {}).get("market"),
-                "price": s["price"], "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
+                "price": s["price"], "price_date": s.get("price_date"), "as_of": s["as_of"], "suspect": s["suspect"], "updated_at": s["updated_at"],
+                **row_period_fields(s), **row_unusual_fields(s),
                 **{k: s["ratios"].get(k) for k in SCREENER_KEYS},
             }
         if not new_rows:
@@ -513,52 +547,90 @@ def _print_summary(r: RunReport, planned: int, stale_rows: int, hidden: int) -> 
         print(f"UYARI: kaynak engeli/429 — koşu durduruldu: {r.blocked}")
 
 
-def recompute_committed(data_dir: Path | None = None, now: datetime | None = None) -> dict[str, int]:
-    """AĞSIZ: commit'li ``stocks/<T>.json`` + ``universe.json`` üzerinde kural değişikliklerini yeniden uygular.
+#: Tablolardan ve oranlardan türetilen kalite bayrakları: yeniden hesapta baştan kurulur (kaynak notları ``kap_*`` olduğu gibi kalır).
+DERIVED_FLAGS = ("ttm_yok_yillik_kullanildi", "bilanco_eski", "ceyreklik_toplam_yillikle_uyusmuyor", "favok_yaklasik_ebit",
+                 "enflasyon_muhasebesi_tms29_karsilastirma_dikkat", *R.SUSPECT_FLAGS)
 
-    Ham değerler DEĞİŞMEZ. Yapılanlar: ad/sektör/financial/watch/market güncel evrenden; yeni uç-değer bayrağı (``outlier_flags``)
-    kalite listesine eklenir ve ``suspect`` yeniden türetilir; evren satırları (``SCREENER_KEYS`` dahil yeni oranlar) hisse
-    dosyasından doldurulur; ``stale`` yeniden hesaplanır; sektör medyanları yeniden yazılır."""
+
+def recompute_stock(s: dict[str, Any], today: date) -> dict[str, Any] | None:
+    """AĞSIZ: hisse dosyasındaki ``quarterly``/``annual`` dizilerinden TTM, oranlar, dönem alanları ve kalite bayrakları.
+
+    ``build_stock`` ile aynı fonksiyonlar kullanılır. Dizilerden türetilemeyenler dosyadaki değeriyle kalır: fiyat, TL piyasa
+    değeri, kur, temettü verimi, ``updated_at``. Diziler (ya da ``ratios``) yoksa None: dosyaya dokunulmaz."""
+    q, a, stored = s.get("quarterly"), s.get("annual"), s.get("ratios")
+    if not isinstance(q, list) or not isinstance(a, list) or not (q or a) or not isinstance(stored, dict):
+        return None
+    currency, financial = s.get("currency") or "TRY", bool(s.get("financial"))
+    mcap_try, fx = stored.get("market_cap"), s.get("fx_to_try")
+    mcap = mcap_try if currency == "TRY" else (mcap_try / fx if mcap_try and fx else None)
+    snap = R.build_ttm_snapshot(q, a, today)
+    rat = R.compute_ratios(snap, price=s.get("price"), market_cap=mcap, financial=financial)
+    unusual = R.unusual_ratios(snap, rat)
+    rat["market_cap"] = mcap_try
+    rat["dividend_yield"] = stored.get("dividend_yield")  # temettü kayıtları dosyada yok
+    before = list(s.get("quality") or [])
+    quality = _quality_flags(snap, q, a, financial, today) + R.outlier_flags(rat, None, currency, financial)
+    if "pe_yahoo_farkli" in before and rat["pe"] is not None:
+        quality.append("pe_yahoo_farkli")  # Yahoo'nun F/K'sı dosyada yok: verilmiş uyarı ağsız kaldırılamaz
+    quality += [f for f in before if f not in DERIVED_FLAGS]
+    return {**s, **period_fields(snap, rat), "ratios": rat, "unusual": unusual, "ttm": {k: v for k, v in snap.items() if not k.startswith("_")},
+            "quality": quality, "suspect": any(f in R.SUSPECT_FLAGS for f in quality)}
+
+
+def recompute_committed(data_dir: Path | None = None, now: datetime | None = None, dry_run: bool = False) -> dict[str, Any]:
+    """AĞSIZ: commit'li ``stocks/<T>.json`` + ``universe.json`` üzerinde güncel kuralları yeniden uygular.
+
+    Ham tablolar, fiyat ve ``updated_at`` DEĞİŞMEZ. Yapılanlar: ad/sektör/financial/watch/market güncel evrenden; TTM, oranlar, dönem
+    alanları ve bayraklar dosyadaki dizilerden (``recompute_stock``); evren satırları hisse dosyasından; ``stale`` ve sektör
+    medyanları yeniden. Dizileri olmayan dosyaya ve evren satırının oranlarına dokunulmaz; ``untouched``'ta raporlanır.
+    Yalnızca içeriği değişen dosya yazılır (ikinci çalıştırma hiçbir şey değiştirmez); ``dry_run`` hiç yazmaz, yalnızca sayar."""
     d = data_dir or DATA_DIR
     now = now or datetime.now(timezone.utc)
     meta_by = {str(u["ticker"]): u for u in load_universe()}
     uni_path = d / "universe.json"
-    uni = json.loads(uni_path.read_text(encoding="utf-8"))
+    uni_before = uni_path.read_text(encoding="utf-8")
+    uni = json.loads(uni_before)
     rows = {r["ticker"]: r for r in uni["stocks"]}
     stocks: dict[str, dict[str, Any]] = {}
+    originals: dict[str, dict[str, Any]] = {}
+    untouched: list[str] = []
     newly_suspect = 0
     for t, row in rows.items():
         p = d / "stocks" / f"{t}.json"
         m = meta_by.get(t)
         if not p.exists() or not m:
+            untouched.append(t)
             continue
-        s = json.loads(p.read_text(encoding="utf-8"))
-        s.update({"name": m["name"], "sector": m["sector"], "financial": m["financial"],
-                  "watch": bool(m.get("watch")), "market": m.get("market")})
-        quality = list(s.get("quality") or [])
-        for f in R.outlier_flags(s.get("ratios") or {}, None, s.get("currency") or "TRY", bool(s["financial"])):
-            if f not in quality:
-                quality.append(f)
-        was = bool(s.get("suspect"))
-        s["quality"] = quality
-        s["suspect"] = any(f in R.SUSPECT_FLAGS for f in quality)
-        newly_suspect += int(s["suspect"] and not was)
+        old = json.loads(p.read_text(encoding="utf-8"))
+        s = recompute_stock({**old, "name": m["name"], "sector": m["sector"], "financial": m["financial"],
+                             "watch": bool(m.get("watch")), "market": m.get("market")}, now.date())
+        if s is None:
+            untouched.append(t)
+            continue
+        newly_suspect += int(s["suspect"] and not old.get("suspect"))
         row.update({"name": s["name"], "sector": s["sector"], "financial": s["financial"], "watch": s["watch"],
-                    "market": s["market"], "suspect": s["suspect"],
-                    **{k: (s.get("ratios") or {}).get(k) for k in SCREENER_KEYS}})
-        stocks[t] = s
+                    "market": s["market"], "suspect": s["suspect"], **row_period_fields(s), **row_unusual_fields(s),
+                    **{k: s["ratios"].get(k) for k in SCREENER_KEYS}})
+        originals[t], stocks[t] = old, s
     for row in rows.values():
         row.pop("stale", None)
         ts = _parse_ts(row.get("updated_at"))
         if ts is None or now - ts > timedelta(hours=STALE_ROW_HOURS):
             row["stale"] = True
     medians = sector_medians(list(rows.values()))
+    changed = 0
     for t, s in stocks.items():
         s["sector_median"] = medians.get(s["sector"], {})
-        _write(d / "stocks" / f"{t}.json", s)
+        if s != originals[t]:
+            changed += 1
+            if not dry_run:
+                _write(d / "stocks" / f"{t}.json", s)
     uni["sector_median"] = medians
     uni["count"] = len(rows)
     uni["stocks"] = sorted(rows.values(), key=lambda r: -(r.get("market_cap") or 0))
-    _write(uni_path, uni)
-    return {"rows": len(rows), "suspect": sum(1 for r in rows.values() if r.get("suspect")), "newly_suspect": newly_suspect,
+    universe_changed = uni != json.loads(uni_before)
+    if universe_changed and not dry_run:
+        _write(uni_path, uni)
+    return {"rows": len(rows), "changed": changed, "universe_changed": universe_changed, "untouched": sorted(untouched),
+            "suspect": sum(1 for r in rows.values() if r.get("suspect")), "newly_suspect": newly_suspect,
             "stale": sum(1 for r in rows.values() if r.get("stale")), "sectors_with_median": len(medians)}

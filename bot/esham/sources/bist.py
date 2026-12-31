@@ -207,6 +207,7 @@ class BistSource:
             change_pct=chg,
             open_value=float(open_val) if open_val is not None else None,
             open_change_pct=open_pct,
+            source="TradingView",
         )
 
     def _parse_yahoo(self, payload: dict) -> MarketSummary | None:
@@ -254,6 +255,7 @@ class BistSource:
             change_pct=pct,
             open_value=float(open_val) if open_val is not None else None,
             open_change_pct=open_pct,
+            source="Yahoo Finance",
         )
 
     def fetch_closes(self, range_str: str = "1d", interval: str = "15m") -> list[float] | None:

@@ -37,8 +37,9 @@ class ViopBasisResult:
     futures_f_xu030_near: float
     basis_points: float
     basis_pct: float
-    as_of: str
+    as_of: str | None  # kotasyonun işlem zamanı; TradingView scanner vermez -> None
     evaluation: str
+    fetched_at: str | None = None  # verinin ÇEKİLDİĞİ an (veri tarihi değildir)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -47,6 +48,8 @@ class ViopBasisResult:
             "basis_puan": self.basis_points,
             "basis_yuzde": self.basis_pct,
             "veri_tarihi": self.as_of,
+            "veri_tarihi_notu": None if self.as_of else "veri tarihi bilinmiyor",
+            "alinma_zamani": self.fetched_at,
             "degerlendirme": self.evaluation,
         }
 
@@ -77,14 +80,18 @@ class MacroRadarAnalyzer:
         evaluation = (
             f"VİOP XU030 vadeli kontratı spot endekse göre {basis:+.2f} puan ({basis_pct:+.2f}%) {side} işlem görüyor."
         )
-        as_of = datetime.now(timezone(timedelta(hours=3))).isoformat(timespec="seconds")
+        fetched_at = (
+            quote.fetched_at.astimezone(timezone(timedelta(hours=3))).isoformat(timespec="seconds")
+            if quote.fetched_at else None
+        )
         return ViopBasisResult(
             spot_xu030=spot,
             futures_f_xu030_near=fut,
             basis_points=round(basis, 2),
             basis_pct=basis_pct,
-            as_of=as_of,
+            as_of=None,
             evaluation=evaluation,
+            fetched_at=fetched_at,
         )
 
     def export_data(self, web_data_dir: str | Path) -> None:
@@ -97,5 +104,5 @@ class MacroRadarAnalyzer:
             log.warning("VİOP basis JSON yazılmadı (gerçek veri yok).")
             return
         with open(p / "viop-basis.json", "w", encoding="utf-8") as f:
-            json.dump({"updated_at": vb.as_of, **vb.to_dict()}, f, ensure_ascii=False, indent=2)
+            json.dump({"updated_at": vb.fetched_at, **vb.to_dict()}, f, ensure_ascii=False, indent=2)
         log.info("VİOP Basis verisi kaydedildi: %s", p)

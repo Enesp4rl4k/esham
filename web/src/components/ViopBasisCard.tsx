@@ -6,8 +6,10 @@ export interface ViopBasisData {
   vadeli_f_xu030: number;
   basis_puan: number;
   basis_yuzde: number;
-  /** Kotasyonun alındığı an (ISO). Yoksa veri gösterilmez. */
-  veri_tarihi?: string;
+  /** Kotasyonun işlem zamanı (ISO). Kaynak vermiyorsa null: "veri tarihi bilinmiyor" yazılır. */
+  veri_tarihi?: string | null;
+  /** Verinin çekildiği an (ISO). Veri tarihi DEĞİLDİR. İkisi de yoksa veri gösterilmez. */
+  alinma_zamani?: string | null;
   degerlendirme?: string;
 }
 
@@ -30,11 +32,14 @@ export function ViopBasisCard({ data }: ViopBasisCardProps) {
     isNum(data.vadeli_f_xu030) &&
     isNum(data.basis_puan) &&
     isNum(data.basis_yuzde) &&
-    !!data.veri_tarihi;
+    !!(data.veri_tarihi || data.alinma_zamani);
   const isContango = hasData && data.basis_puan >= 0;
-  const asOf = hasData
-    ? new Date(data.veri_tarihi as string).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })
-    : null;
+  const tr = (iso: string) => new Date(iso).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
+  const dateLine = !hasData
+    ? null
+    : data.veri_tarihi
+      ? `Veri tarihi: ${tr(data.veri_tarihi)}`
+      : `Veri tarihi bilinmiyor · alınma zamanı: ${tr(data.alinma_zamani as string)}`;
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950/85 p-6 backdrop-blur-md shadow-xl">
@@ -89,7 +94,7 @@ export function ViopBasisCard({ data }: ViopBasisCardProps) {
 
           <div className="pt-3 border-t border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
             {data.degerlendirme && <p className="mb-1.5">{data.degerlendirme}</p>}
-            <p className="font-mono">Veri tarihi: {asOf}</p>
+            <p className="font-mono">{dateLine}</p>
           </div>
         </>
       )}

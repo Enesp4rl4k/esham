@@ -45,12 +45,34 @@ class GateResult:
     checked: int = 0
 
 
-def npm_test(root: Path = PROJECT_ROOT) -> bool:
+def ensure_web_deps(root: Path = PROJECT_ROOT) -> None:
+    """Web bağımlılıkları kurulu değilse ``npm ci`` koşar (PR'daki Web CI ile aynı ortam).
+
+    24.12: kapı bağımlılıksız koşuyordu; paket kullanan ilk test (``typescript``, ``react``) PR'da yeşil, burada
+    kırmızı oldu ve hiçbir rapor yayınlanmadı. Kurulum hatası kod ya da rapor suçu DEĞİLDİR: istisna fırlatılır,
+    adım kırmızı biter, hiçbir sayaç/işaret yazılmaz, sonraki koşu yeniden dener.
+    """
+    web = root / "web"
+    # npm bu dosyayı kurulumun SONUNDA yazar; yarım kalmış node_modules kurulu sayılmaz.
+    if (web / "node_modules" / ".package-lock.json").exists():
+        return
     npm = shutil.which("npm") or "npm"
-    proc = subprocess.run([npm, "test"], cwd=root / "web", capture_output=True, text=True)
+    proc = subprocess.run([npm, "ci"], cwd=web, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-25:])
-        log.warning("web testleri kırıldı:\n%s", tail)
+        raise RuntimeError(f"web bağımlılıkları kurulamadı (npm ci); testler koşulmadı:\n{tail}")
+
+
+def npm_test(root: Path = PROJECT_ROOT) -> bool:
+    ensure_web_deps(root)
+    npm = shutil.which("npm") or "npm"
+    proc = subprocess.run([npm, "test"], cwd=root / "web", capture_output=True, text=True, encoding="utf-8",
+                          errors="replace")
+    if proc.returncode != 0:
+        lines = (proc.stdout + proc.stderr).splitlines()
+        # Düşen testin adı çıktının ortasında kalır; yalnız son satırlar basılırsa hangi test olduğu görünmez.
+        failed = [ln.strip() for ln in lines if ln.lstrip().startswith(("not ok", "✖", "# Error:", "Error:"))][:20]
+        log.warning("web testleri kırıldı:\n%s\n...\n%s", "\n".join(failed), "\n".join(lines[-25:]))
     return proc.returncode == 0
 
 

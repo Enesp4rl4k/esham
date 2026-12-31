@@ -30,6 +30,7 @@ test("biçimleyiciler", () => {
   assert.equal(fmtMoney(5_500_000), "5,50 Mn ₺");
   assert.equal(fmtSigned(-2.5), "▼ %2,50");
   assert.equal(fmtSigned(null), "—");
+  assert.equal(fmtSigned(0), "%0,00"); // sıfır artış değildir: ▲ çizilmez
   assert.equal(riskLabel(6), "6/7 · yüksek");
 });
 

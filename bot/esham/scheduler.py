@@ -40,7 +40,7 @@ from .newsletter import run_newsletter
 from .publishing.turib_data import update_turib_market_data
 from .publishing.social import SocialPublisher
 from .sources.peer import sector_for_today
-from .sources.viop import ViopSource, assess_margin_stress
+from .sources.viop import ViopSource, assess_margin_stress, comparable_prior, margin_block_reason, parse_data_day
 from .state import get_state
 
 log = get_logger(__name__)
@@ -89,10 +89,9 @@ class IntervalJob:
 class MarginWatcher:
     """Teminat stresi önceki değere göre sıçrarsa VİOP margin-call raporu yayınlar.
 
-    `_prev_pct` diske kalıcıdır (StateStore) — süreç yeniden başlasa da (Render
-    restart/deploy) karşılaştırma sıfırlanmaz. Kalıcı olmasaydı her restart'ta
-    "önceki gün verisi yok" durumuna dönerdi ve gerçek bir stres sıçraması
-    kaçırılabilirdi.
+    Başlangıç değeri diskten gelir (StateStore: son yayınlanan ölçüm + veri tarihi), böylece süreç yeniden
+    başlasa da (Render restart/deploy) gerçek bir stres sıçraması kaçırılmaz. Yayına yol açmayan kontrol
+    diske YAZMAZ: yazsaydı günlük VİOP raporu aynı günün verisini "önceki kayıt" olarak bulurdu.
     """
 
     def __init__(self, jump_threshold: float = 0.05) -> None:
@@ -100,24 +99,32 @@ class MarginWatcher:
         self.social = SocialPublisher()
         self._state = get_state()
         self._prev_pct: float | None = self._state.get_margin_prev_pct()
+        self._prev_date: str | None = self._state.get_margin_prev_date()
 
     def check(self) -> None:
         snap = ViopSource().margin_snapshot()
-        if snap is None or getattr(snap, "is_sample", False):
-            # Takasbank verisi yok: önceki değer korunur, hiçbir şey uydurulmaz/yayınlanmaz.
-            log.warning("Margin izleme: Takasbank teminat verisi okunamadı; bu tur atlandı.")
+        if snap is None:
+            # Resmi veri yok: yayın yok, kayıtlı önceki oran korunur (uydurma/üzerine yazma yok).
+            log.warning("Takasbank teminat verisi alınamadı; margin kontrolü atlandı.")
+            return
+        reason = margin_block_reason(snap, tr_now())
+        if reason is not None:
+            log.warning("Takasbank teminat verisi güncel sayılamıyor (%s); margin kontrolü atlandı.", reason)
             return
         pct = snap.margin_call_to_required_pct
-        stress = assess_margin_stress(pct, self._prev_pct, jump_threshold=self.jump_threshold)
-        if self._prev_pct is not None and stress.level == "Yükseliyor":
+        data_date = parse_data_day(snap.data_date).isoformat()
+        prior = comparable_prior(snap, self._prev_pct, self._prev_date)
+        stress = assess_margin_stress(pct, prior, jump_threshold=self.jump_threshold)
+        if stress.level == "Yükseliyor":
             log.warning("MARGIN-CALL STRESİ: %s", stress.note)
-            slug = run_viop_report(prior_pct=self._prev_pct, publish=True)
+            run_viop_report(prior_pct=prior, publish=True)
             self.social.broadcast(
                 f"⚠️ VİOP teminat stresi yükseliyor: margin-call/gereken "
-                f"{tr_pct(pct, 3, signed=False)} ({tr_date_text(snap.as_of)}). Detay raporda. #VİOP #MarginCall"
+                f"{tr_pct(pct, 3, signed=False)} (veri tarihi: {tr_date_text(data_date)}). Detay raporda. #VİOP #MarginCall"
             )
-        self._prev_pct = pct
-        self._state.set_margin_prev_pct(pct)
+            # Uyarı gitti: yeniden başlatmada aynı veri için tekrar uyarı çıkmasın.
+            self._state.set_margin_prev_pct(pct, data_date)
+        self._prev_pct, self._prev_date = pct, data_date
 
 
 class Scheduler:

@@ -8,10 +8,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Zap,
-  Layers,
-  ChevronRight,
   Info,
-  DollarSign,
   BarChart3,
   Scale,
 } from "lucide-react";

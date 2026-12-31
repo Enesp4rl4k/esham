@@ -1054,9 +1054,9 @@ class CardGenerator:
             if y + row_h > y1:
                 break
             is_up = arrow in ("↑", "▲", "+")
-            arrow_color = COLORS["positive"] if is_up else COLORS["negative"]
+            arrow_color = COLORS["positive"] if is_up else COLORS["negative"] if arrow else COLORS["zinc-400"]
             draw.text((x0, y + 10), label, font=label_font, fill=_hex(COLORS["zinc-400"]))
-            arrow_sym = "↑" if is_up else "↓"
+            arrow_sym = "↑" if is_up else "↓" if arrow else ""  # boş: değişim bilinmiyor
             aw = draw.textbbox((0, 0), arrow_sym, font=value_font)[2]
             vw = draw.textbbox((0, 0), value, font=value_font)[2]
             # Sağa hizalı

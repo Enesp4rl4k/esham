@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { Scale, ArrowUpRight, TrendingUp, TrendingDown, Layers, CheckCircle2 } from "lucide-react";
+import type { QuantData } from "@/lib/data-types";
+import { Scale, ArrowUpRight } from "lucide-react";
 
 interface PeerMetricItem {
   ticker: string;
@@ -23,7 +24,7 @@ interface PeerMetricItem {
 interface StockPeerComparisonCardProps {
   currentTicker: string;
   currentSector: string;
-  quantData: Record<string, any>;
+  quantData: QuantData;
 }
 
 export function StockPeerComparisonCard({
@@ -275,7 +276,7 @@ export function StockPeerComparisonCard({
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-zinc-400 font-mono gap-2 pt-2 border-t border-zinc-800/80">
         <span>* Yeşil renkli F/K ve PD/DD değerleri sektör medyanının altındadır.</span>
-        <span>Kaynak: Borsa İstanbul, KAP ve Esham Quant Modeli</span>
+        <span>Kaynak: kaynak bilinmiyor · hesap: Esham Quant Modeli</span>
       </div>
     </div>
   );

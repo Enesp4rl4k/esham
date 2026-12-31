@@ -113,6 +113,9 @@ class KapSource:
             "Content-Type": "application/json",
             "Referer": f"{BASE_URL}/tr/bildirim-sorgu",
         }
+        #: Son ``latest_disclosures`` çağrısının sonucu: {"ok": bool, "rows": int, "error": str | None}. Boş liste "bildirim yok" ile
+        #: "KAP alınamadı"yı ayırt edemez; çağıran bunu okur (halka arz takvimi tarama kaydı).
+        self.last_fetch: dict | None = None
 
     def latest_disclosures(self, days: int = 1) -> list[Disclosure]:
         try:
@@ -128,10 +131,15 @@ class KapSource:
             disclosures = [d for d in disclosures if d.title]
             if disclosures:
                 log.info("KAP: %d bildirim alındı.", len(disclosures))
+                self.last_fetch = {"ok": True, "rows": len(disclosures), "error": None}
                 return disclosures
             log.warning("KAP yanıtı boş/ayrıştırılamadı; bildirim yok (örnek veri üretilmiyor).")
+            # Yanıt geçerli ama satırsız (sakin gün/hafta sonu) başarıdır; satır var ama hiçbiri ayrıştırılamadıysa biçim değişmiş olabilir.
+            self.last_fetch = ({"ok": True, "rows": 0, "error": None} if not rows
+                               else {"ok": False, "rows": 0, "error": "KAP yanıtı ayrıştırılamadı (satır var, başlık yok)"})
         except (requests.RequestException, ValueError) as exc:
             log.warning("KAP verisi alınamadı (%s); bildirim yok (örnek veri üretilmiyor).", exc)
+            self.last_fetch = {"ok": False, "rows": 0, "error": type(exc).__name__}
         return self._sample()
 
     def resolve_attachment_url(self, disclosure_index: str) -> str | None:
@@ -250,13 +258,13 @@ class KapSource:
 
     @staticmethod
     def _parse_date(value: object) -> str:
-        """KAP tarihi 'DD.MM.YYYY HH:MM:SS' -> 'YYYY-MM-DD'."""
+        """KAP tarihi 'DD.MM.YYYY HH:MM:SS' -> 'YYYY-MM-DD'; okunamazsa "" (bilinmiyor, bugün YAZILMAZ)."""
         if isinstance(value, str) and value.strip():
             try:
                 return datetime.strptime(value.strip(), _PUBLISH_DATE_FMT).date().isoformat()
             except ValueError:
                 pass
-        return date.today().isoformat()
+        return ""
 
     # ---- fallback --------------------------------------------------------------
 

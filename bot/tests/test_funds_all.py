@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from esham.freshness import FUND_DETAIL_STALE_HOURS, oldest_fund_detail
+from esham.freshness import FUND_DETAIL_KEEP_HOURS, FUND_DETAIL_STALE_HOURS, FUND_ROW_STALE_HOURS, oldest_fund_detail
 from esham.jobs import publish_funds as P
 from esham.jobs.health import evaluate
 from esham.sources import tefas as T
@@ -199,7 +199,7 @@ def test_demoted_fund_keeps_detail_until_stale_then_loses_it(tmp_path):
     run(tmp_path, FakeTefas(), top_n=2, limit=0, now=day)
     r = rows_by_code(tmp_path)
     assert r["F003"]["detail"] and r["F003"]["price"] is not None and (tmp_path / "funds" / "F003.json").exists()
-    late = NOW + timedelta(hours=FUND_DETAIL_STALE_HOURS + 1)
+    late = NOW + timedelta(hours=FUND_DETAIL_KEEP_HOURS + 1)
     run(tmp_path, FakeTefas(), top_n=2, limit=0, now=late)
     r = rows_by_code(tmp_path)
     assert not r["F003"]["detail"] and r["F003"]["price"] is None and r["F003"]["vol"] is None
@@ -249,6 +249,24 @@ def test_rotation_simulation_list_always_fresh_detail_within_limit(tmp_path, top
     assert all(r["updated_at"] == universe(tmp_path)["updated_at"] for r in universe(tmp_path)["funds"])  # liste satırları her koşuda taze
 
 
+def test_fund_dropped_from_top_n_never_trips_the_gate_between_two_runs(tmp_path):
+    """25 Aralık 2026 olayı: ilk N'den düşen fonun ayrıntısı yenilenmez; koşuda 229,6 saatlikken saklanırsa sonraki koşuya
+    (hafta sonu) dek 240 saati aşar. Koşu, sonraki koşuya kadar sınırı aşabilecek ayrıntıyı bırakmamalı."""
+    run(tmp_path, FakeTefas(), top_n=3, limit=3)
+    friday = NOW + timedelta(hours=229.6)
+    run(tmp_path, FakeTefas(), top_n=2, limit=2, now=friday)  # F003 ilk N'den düştü, F001/F002 yenilendi
+    assert _gate_ok(tmp_path, friday + timedelta(hours=70))  # Pazartesi makro koşusu, fon koşusundan önce
+    # Genel güvence: koşular arası boşluk liste sınırını aşmadıkça saklanan ayrıntı sağlık sınırını aşamaz
+    assert FUND_DETAIL_KEEP_HOURS + FUND_ROW_STALE_HOURS <= FUND_DETAIL_STALE_HOURS == 240
+
+
+def _gate_ok(tmp_path, at):
+    u = universe(tmp_path)
+    checks = {c.name: c for c in evaluate(at, at, at, at, 200, True, offline=True, funds_updated=datetime.fromisoformat(u["updated_at"]),
+                                          check_funds=True, fund_detail_oldest=oldest_fund_detail(u["funds"]))}
+    return checks["Fon ayrıntı dosyaları (dönen) tazeliği"].ok
+
+
 def test_health_flags_a_stuck_rotation_even_when_list_is_fresh():
     t = datetime(2026, 12, 9, 12, tzinfo=timezone.utc)
     old = t - timedelta(hours=FUND_DETAIL_STALE_HOURS + 5)
@@ -256,3 +274,46 @@ def test_health_flags_a_stuck_rotation_even_when_list_is_fresh():
     assert by["Fon verisi (universe-funds.json) tazeliği"].ok and not by["Fon ayrıntı dosyaları (dönen) tazeliği"].ok
     assert oldest_fund_detail([{"detail": False, "detail_at": None}, {"code": "x"}]) is None
     assert oldest_fund_detail([{"detail": True, "detail_at": "2026-12-01T00:00:00+00:00"}, {"detail": True, "detail_at": "2026-12-03T00:00:00+00:00"}]) == datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+
+def _detail_ats(tmp_path):
+    return sorted(r["detail_at"] for r in universe(tmp_path)["funds"] if r.get("detail"))
+
+
+def test_catchup_doubles_per_run_limit_only_when_oldest_detail_is_over_a_week_old(tmp_path, capsys):
+    run(tmp_path, FakeTefas(), top_n=6, limit=6)  # 6 fonun ayrıntısı NOW'da
+    t0 = _detail_ats(tmp_path)[0]
+    run(tmp_path, FakeTefas(), now=NOW + timedelta(days=5), top_n=6, limit=2)  # 120 sa: normal sınır
+    assert sum(1 for a in _detail_ats(tmp_path) if a != t0) == 2
+    assert "yakalama" not in capsys.readouterr().out
+    run(tmp_path, FakeTefas(), now=NOW + timedelta(days=8), top_n=6, limit=2)  # en yaşlı 192 sa > 168: sınır 2 → 4
+    assert "yakalama" in capsys.readouterr().out
+    assert P.last_report.catchup and len(P.last_report.refreshed) == 4
+
+
+def test_budget_shortfall_is_a_visible_workflow_warning(tmp_path, capsys):
+    run(tmp_path, FakeTefas(), top_n=6, limit=6, budget_seconds=1e-9)  # bütçe baştan bitti → hiçbir ayrıntı yenilenmez
+    out = capsys.readouterr().out
+    assert "::warning title=Fon ayrıntı yenilemesi eksik kaldı::" in out
+    assert len(P.last_report.refreshed) == 0
+
+
+def test_no_data_zeros_reach_neither_rows_nor_ranks_nor_medians(tmp_path):
+    """TEFAS veri yokken 0 döndürür (büyüklük de 0): satırda None, sırada ve medyanda yok; gerçek 0 kalır."""
+    zero = {k: 0 for k in ("getiri6a", "getiriyb", "getiri1y")}
+
+    class Zeros(FakeTefas):
+        def post(self, method, body, retries=3):
+            rows = super().post(method, body, retries)
+            if method == "fonGetiriBazliBilgiGetir" and body["fonTipi"] == "YAT":
+                rows[0] = {**rows[0], "getiri1a": None, "getiri3a": None, **zero}  # F000: büyüklüğü 0 → veri yok
+                rows[5] = {**rows[5], "getiri1a": 0, "getiri3a": 0, **zero}  # F005: büyüklüğü var → gerçek 0
+            return rows
+
+    run(tmp_path, Zeros())
+    rows = rows_by_code(tmp_path)
+    f0, f5 = rows["F000"], rows["F005"]
+    assert all(f0[k] is None for k in ("r1m", "r3m", "r6m", "ytd", "r1y", "rank", "rank_of"))
+    assert f5["r1y"] == 0 and f5["r1m"] == 0 and f5["rank"] == 12 and f5["rank_of"] == 12
+    # F001..F011, F005 = 0 (DEAD kapalı: medyana girmez); F000'ın sıfırı sayılsaydı 5.0 çıkardı
+    assert universe(tmp_path)["category_median_1y"]["Hisse Senedi"] == 6.0

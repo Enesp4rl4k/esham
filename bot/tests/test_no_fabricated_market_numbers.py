@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 import inspect
 import json
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 import requests
@@ -68,7 +68,8 @@ def test_viop_basis_values_come_only_from_the_quote():
     assert res is not None
     assert (res.spot_xu030, res.futures_f_xu030_near, res.basis_points, res.basis_pct) == (15000.0, 15300.0, 300.0, 2.0)
     assert not set(FABRICATED) & set(_all_numbers(res.to_dict()))
-    assert res.to_dict()["veri_tarihi"]
+    assert res.to_dict()["veri_tarihi"] is None  # scanner işlem zamanı vermez
+    assert res.to_dict()["alinma_zamani"]
 
 
 def test_viop_basis_export_writes_nothing_without_data(tmp_path):
@@ -151,7 +152,8 @@ def test_tanker_snapshot_none_without_live_brent(monkeypatch):
 def test_tanker_snapshot_only_real_brent(monkeypatch):
     from esham.sources import global_macro
 
-    snap = global_macro.GlobalMacroSnapshot(tickers=[global_macro.MacroTicker("BRENT", 91.25, -1.5, "$")])
+    snap = global_macro.GlobalMacroSnapshot(tickers=[global_macro.MacroTicker("BRENT", 91.25, -1.5, "$",
+                                                                   as_of=datetime(2026, 11, 19, 22, 0))])
     monkeypatch.setattr(global_macro.GlobalMacroSource, "snapshot", lambda self: snap)
     d = tanker_freight.TankerFreightSource().fetch_snapshot().to_dict()
     assert d["oilBenchmarks"]["brent"]["price"] == 91.25
@@ -193,13 +195,14 @@ def test_turib_section_failure_keeps_last_good_with_original_date(offline, monke
     prev = {
         "date": "2026-11-18",
         "indices": [{"code": "TRBHUB", "value": 7000.0, "asOf": "2026-11-17"}, {"code": "TRBBGD", "value": 8000.0}],
-        "agriBist": {"date": "2026-11-16", "xgidaPrice": "1,0", "companies": []},
+        "agriBist": {"date": "2026-11-16", "xgidaPrice": "1,0", "companies": [{"ticker": "ULUUN"}]},
     }
     data = turib_data.generate_turib_market_data(previous=prev)
     by = {e["code"]: e for e in data["indices"]}
     assert by["TRBHUB"]["asOf"] == "2026-11-17"
     assert by["TRBHUB"]["stale"] is True
-    assert by["TRBBGD"]["asOf"] == "2026-11-18"
+    assert "asOf" not in by["TRBBGD"] and by["TRBBGD"]["carriedSince"] == "2026-11-20"
+    assert data["sections"]["indices"]["undatedCount"] == 1 and data["sections"]["indices"]["status"] == "stale"
     assert by["TRBBGD"]["stale"] is True
     assert data["agriBist"]["asOf"] == "2026-11-16"
     assert data["agriBist"]["stale"] is True
@@ -252,7 +255,7 @@ def test_portwatch_module_has_no_hardcoded_counts():
 # ---- repodaki yayınlanmış veri dosyaları: uydurma sayı yok, her dosya tarihli ----------------
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "web" / "public" / "data"
-TIMESTAMP_KEYS = ("updated_at", "updatedAt", "generated_at")
+TIMESTAMP_KEYS = ("updated_at", "updatedAt", "generated_at", "lastAttemptAt")  # lastAttemptAt: ipo-scan.json tarama damgası
 
 
 def _top_level_data_files():
@@ -265,8 +268,10 @@ def _top_level_data_files():
 #: dosya düzeyindeki alanlar yine taranır.
 #: KAP bildirim kayıtları (``items``) da aynı türdendir: gerçek geri alım/temettü tutarları uydurma sayıyla tesadüfen eşit olabilir.
 ROW_TABLE_KEYS = {
-    "universe-funds.json": ("funds",), "universe.json": ("stocks",), "funds-series.json": ("funds",),
+    "universe-funds.json": ("funds",), "universe.json": ("stocks",),
     "kap-buybacks.json": ("items",), "kap-dividends.json": ("items",),
+    # Fon başına günlük seriler (fiyat, yatırımcı sayısı…): gerçek bir değer (ör. 254 yatırımcı) tesadüfen eşit olabilir.
+    "funds-series.json": ("funds",),
 }
 
 

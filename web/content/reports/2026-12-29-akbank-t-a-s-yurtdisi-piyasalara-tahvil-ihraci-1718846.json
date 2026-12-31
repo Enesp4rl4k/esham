@@ -1,0 +1,26 @@
+{
+  "slug": "akbank-t-a-s-yurtdisi-piyasalara-tahvil-ihraci-1718846-2026-12-29",
+  "title": "AKBANK T.A.Ş.: Yurtdışı Piyasalara Tahvil İhracı",
+  "category": "bist",
+  "summary": "AKBANK T.A.Ş.: Yurtdışı Piyasalara Tahvil İhracı",
+  "publishedAt": "2026-12-29T14:46:36.768509Z",
+  "author": "Esham AI",
+  "aiGenerated": true,
+  "sources": [
+    "KAP"
+  ],
+  "tags": [
+    "AKBNK",
+    "KAP",
+    "BIST"
+  ],
+  "body": "### Bildirim Bilgileri\n- **Başlık (KAP):** AKBANK T.A.Ş.: Yurtdışı Piyasalara Tahvil İhracı\n- **Şirket:** AKBANK T.A.Ş. (AKBNK)\n- **Tarih:** 2026-12-29\n- **Bildirim türü (KAP):** Pay Dışında Sermaye Piyasası Aracı İşlemlerine İlişkin Bildirim (Faiz İçeren)\n- **Tutar:** Tutar bilgisi için bildirime bakın.\n- **Kaynak:** [KAP bildirimi #1718846](https://www.kap.org.tr/tr/Bildirim/1718846)",
+  "image": "/cards/akbank-t-a-s-yurtdisi-piyasalara-tahvil-ihraci-1718846-2026-12-29.png",
+  "schemaVersion": 2,
+  "kap": {
+    "company": "AKBANK T.A.Ş.",
+    "type": "Pay Dışında Sermaye Piyasası Aracı İşlemlerine İlişkin Bildirim (Faiz İçeren)",
+    "index": "1718846",
+    "url": "https://www.kap.org.tr/tr/Bildirim/1718846"
+  }
+}

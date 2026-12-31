@@ -20,9 +20,11 @@ import {
 import { Markdown } from "@/components/Markdown";
 import { Disclaimer, SummaryNotice } from "@/components/Disclaimer";
 import { noticeKind } from "@/lib/home-feed";
+import { reportSourcesText } from "@/lib/source-labels";
 import { RelatedReports } from "@/components/RelatedReports";
 import { ShareButtons } from "@/components/ShareButtons";
 import { ReadingProgress } from "@/components/ReadingProgress";
+import { jsonLdScript } from "@/lib/json-ld";
 
 
 type Params = { slug: string };
@@ -170,11 +172,11 @@ export default async function ReportPage({
     <>
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(articleJsonLd) }}
     />
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd) }}
     />
     <ReadingProgress />
     <article className="container mx-auto px-6 py-16 max-w-3xl">
@@ -225,12 +227,10 @@ export default async function ReportPage({
               <Sparkles className="w-3.5 h-3.5" /> Yapay zeka ile üretildi
             </span>
           )}
-          {report.sources.length > 0 && (
-            <span>
-              Kaynaklar:{" "}
-              <span className="text-zinc-400">{report.sources.join(", ")}</span>
-            </span>
-          )}
+          <span>
+            Kaynaklar:{" "}
+            <span className="text-zinc-400">{reportSourcesText(report.sources)}</span>
+          </span>
         </div>
         <ShareButtons
           title={report.title}

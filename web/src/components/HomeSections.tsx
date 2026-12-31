@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { useClientValue, useIsClient } from "@/lib/use-client-value";
 import { PRE_PAINT_SCRIPT, clear, move, normalize, read, toggle, visibleOrder, write, type HomeLayout } from "@/lib/home-layout";
 
 export interface HomeSection {
@@ -25,29 +26,28 @@ export interface HomePreset {
  */
 export function HomeSections({ sections, defaults, presets }: { sections: HomeSection[]; defaults: HomeLayout; presets: HomePreset[] }) {
   const ids = sections.map((s) => s.id);
-  const [layout, setLayout] = useState<HomeLayout>(defaults);
-  const [custom, setCustom] = useState(false); // kullanıcı varsayılandan farklı bir düzen mi seçmiş
+  const isClient = useIsClient();
+  // Tarayıcıda saklı düzen (sunucuda ve hidrasyonda yok) ve bu oturumda yapılan seçim.
+  const stored = useClientValue<HomeLayout | null>(() => read(ids, defaults), null);
+  const [picked, setPicked] = useState<{ layout: HomeLayout; custom: boolean } | null>(null);
+  const layout = picked?.layout ?? stored ?? defaults;
+  // kullanıcı varsayılandan farklı bir düzen mi seçmiş
+  const custom = picked?.custom ?? (stored !== null && JSON.stringify(stored) !== JSON.stringify(normalize(null, ids, defaults)));
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     // ön-boyama stili görevini yaptı: şimdi düzen React/DOM sırasıyla uygulanır
-    const stored = read(ids, defaults);
-    setLayout(stored);
-    setCustom(JSON.stringify(stored) !== JSON.stringify(normalize(null, ids, defaults)));
-    document.getElementById("home-pre")?.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (isClient) document.getElementById("home-pre")?.remove();
+  }, [isClient]);
 
   const apply = (l: HomeLayout) => {
-    setLayout(l);
+    setPicked({ layout: l, custom: JSON.stringify(l) !== JSON.stringify(defaults) });
     write(l);
-    setCustom(JSON.stringify(l) !== JSON.stringify(defaults));
   };
   const reset = () => {
     clear();
-    setLayout(defaults);
-    setCustom(false);
+    setPicked({ layout: defaults, custom: false });
   };
 
   const byId = new Map(sections.map((s) => [s.id, s]));

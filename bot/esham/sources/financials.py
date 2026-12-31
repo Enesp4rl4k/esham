@@ -106,6 +106,7 @@ def fetch_financials(ticker: str) -> dict[str, Any] | None:
             "quarterly": quarterly,
             "annual": annual,
             "price": info.get("currentPrice") or info.get("regularMarketPrice"),
+            "price_time": info.get("regularMarketTime"),  # son işlem anı (epoch sn)
             "market_cap": info.get("marketCap"),
             "name": info.get("longName") or info.get("shortName"),
             # Yahoo'nun kendi çarpanı: yalnızca çapraz kontrol için (bkz. ratios.outlier_flags)

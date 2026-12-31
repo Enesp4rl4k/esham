@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadUniverse } from "@/lib/stocks";
-import { MIN_INDEXABLE, SCANS, comparePairs, sectorGroups, sectorStats } from "@/lib/programmatic";
+import { MIN_INDEXABLE, SCANS, comparePairs, sectorGroups, sectorStats, ttmOnly } from "@/lib/programmatic";
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
 import { StockTable } from "@/components/StockTable";
 import { emptyStateText, isStale, staleSummary } from "@/lib/stocks";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { slug: string };
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -54,7 +55,7 @@ export default async function SectorPage({ params }: { params: Promise<Params> }
   if (!f) notFound();
   const { u, g, groups } = f;
   const st = sectorStats(g.stocks);
-  const ok = g.stocks.filter((s) => !s.suspect && !isStale(s));
+  const ok = g.stocks.filter((s) => !s.suspect && !isStale(s)).map(ttmOnly);
   const cheapest = [...ok].filter((s) => s.pe !== null && s.pe > 0).sort((a, b) => a.pe! - b.pe!)[0];
   const bestRoe = [...ok].filter((s) => s.roe !== null && Math.abs(s.roe) < 200).sort((a, b) => b.roe! - a.roe!)[0];
   const topYield = [...ok].filter((s) => (s.dividend_yield ?? 0) > 0).sort((a, b) => b.dividend_yield! - a.dividend_yield!)[0];
@@ -84,7 +85,7 @@ export default async function SectorPage({ params }: { params: Promise<Params> }
 
   return (
     <div className="container mx-auto px-6 py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="text-sm text-zinc-400 mb-4">
         <Link href="/hisseler" className="hover:text-white">Hisseler</Link> <span aria-hidden>/</span> {g.name}
       </nav>

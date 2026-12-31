@@ -68,3 +68,18 @@ def test_fund_freshness_checked_only_when_requested():
     assert not stale["Fon verisi (universe-funds.json) tazeliği"].ok
     missing = by_name(evaluate(*base, funds_updated=None, check_funds=True))
     assert not missing["Fon verisi (universe-funds.json) tazeliği"].ok
+
+
+def test_stale_macro_file_fails_health_on_weekday_but_weekend_gap_is_tolerated():
+    ok = by_name(evaluate(WED, WED, WED, WED, 200, True, check_macro=True, macro_fetched=WED - timedelta(hours=30)))
+    assert ok["Makro göstergeler (macro-indicators.json) tazeliği"].ok
+    stale = by_name(evaluate(WED, WED, WED, WED, 200, True, check_macro=True, macro_fetched=WED - timedelta(hours=58)))
+    assert not stale["Makro göstergeler (macro-indicators.json) tazeliği"].ok  # 12-16 21:25 → 12-18 14:16 sınıfı: 2 gün hiç yazılmadı
+    mon = by_name(evaluate(MON, MON, MON, MON, 200, True, check_macro=True, macro_fetched=MON - timedelta(hours=66)))
+    assert mon["Makro göstergeler (macro-indicators.json) tazeliği"].ok  # cuma 12:50 → pazartesi 07:00
+    assert "Makro göstergeler (macro-indicators.json) tazeliği" not in by_name(evaluate(WED, WED, WED, WED, 200, True))  # dosya yoksa denetlenmez
+
+
+def test_failed_last_macro_attempt_fails_health_even_if_file_is_young():
+    c = by_name(evaluate(WED, WED, WED, WED, 200, True, check_macro=True, macro_fetched=WED - timedelta(hours=2), macro_attempt_failed=True))
+    assert not c["Makro göstergeler son deneme"].ok

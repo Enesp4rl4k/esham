@@ -136,7 +136,10 @@ class _State:
     def get_margin_prev_pct(self):
         return 0.05
 
-    def set_margin_prev_pct(self, pct):
+    def get_margin_prev_date(self):
+        return "2026-11-26"
+
+    def set_margin_prev_pct(self, pct, data_date=None):
         pass
 
 
@@ -195,10 +198,22 @@ def _with_llm_json(data, fn):
         mp.undo()
 
 
+def _opening():
+    """Açılış gönderisi yalnız seans bitmemişken üretilir: ortak özet "seans kapalı" olduğundan burada açık yapılır."""
+    import pytest as _pt
+
+    mp = _pt.MonkeyPatch()
+    mp.setattr(_Bist, "market_summary", lambda self: MarketSummary(**{**SUMMARY.__dict__, "market_open": True}))
+    try:
+        return pipeline.run_opening_report(publish_social=True)
+    finally:
+        mp.undo()
+
+
 PRODUCERS = {
     "sabah bülteni": lambda: pipeline.run_morning_report(publish_social=True),
     "VİOP": lambda: pipeline.run_viop_report(publish=True),
-    "açılış bülteni": lambda: pipeline.run_opening_report(publish_social=True),
+    "açılış bülteni": _opening,
     "kapanış bülteni": lambda: pipeline.run_closing_report(publish_social=True),
     "gündem": lambda: pipeline.run_gundem_report("TCMB faiz kararını açıkladı", "### Gelişme\nTCMB politika faizini sabit tuttu.",
                                                  "TCMB politika faizini sabit tuttu."),

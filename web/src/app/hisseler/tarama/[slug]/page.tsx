@@ -7,6 +7,7 @@ import { MIN_INDEXABLE, SCANS, runScan, sectorGroups } from "@/lib/programmatic"
 import { DEFAULT_OG_IMAGE, seoDescription } from "@/lib/seo";
 import { emptyStateText, staleSummary } from "@/lib/stocks";
 import { StockTable } from "@/components/StockTable";
+import { jsonLdScript } from "@/lib/json-ld";
 
 type Params = { slug: string };
 
@@ -63,7 +64,7 @@ export default async function ScanPage({ params }: { params: Promise<Params> }) 
 
   return (
     <div className="container mx-auto px-6 py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <nav aria-label="Konum" className="text-sm text-zinc-400 mb-4">
         <Link href="/hisseler" className="hover:text-white">Hisseler</Link> <span aria-hidden>/</span> {sc.title}
       </nav>

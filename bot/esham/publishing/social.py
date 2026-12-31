@@ -81,8 +81,6 @@ class SocialPublisher:
         if settings.paused:
             log.info("[PAUSED] Paylaşım atlandı: %s", message[:60])
             return
-        from .. import timing
-        message = timing.late_prefix() + (message or "")
         verbatim = [v for v in verbatim if v]
         lines = []
         for line in (message or "").splitlines():
@@ -122,16 +120,16 @@ class SocialPublisher:
             state.increment_daily_post_count()
 
     def broadcast_thread(self, tweets: list[str],
-                         image_path: Path | None = None, disclaimer: str | None = None) -> None:
+                         image_path: Path | None = None, disclaimer: str | None = None,
+                         header: str = "") -> None:
         """Uzun içerikleri (sabah bülteni, haftalık özet) tek Telegram gönderisi olarak giden kutusuna yazar.
 
         Tüm parçaları birleşik tek mesaj olarak iletir.
         Twitter thread'i manuel olarak paylaşılır.
+        ``header``: en üste eklenen etiket satırı (ör. veri tarihi); ilk parçanın denetimi değişmez.
         """
         if settings.paused or not tweets:
             return
-        from .. import timing
-        tweets = [timing.late_prefix() + tweets[0], *tweets[1:]]
         parts = [p for p in (strip_banned(t) for t in tweets) if p]
         if not parts:
             return
@@ -143,6 +141,6 @@ class SocialPublisher:
             log.warning("Günlük tavan; thread atlandı.")
             return
 
-        tg_text = prepare_post("\n\n".join(parts), disclaimer, filtered=True)
+        tg_text = prepare_post("\n\n".join([header, *parts] if header else parts), disclaimer, filtered=True)
         if self.enqueue(tg_text, image_path, disclaimer=disclaimer or DISCLAIMER_GENERIC):
             state.increment_daily_post_count()

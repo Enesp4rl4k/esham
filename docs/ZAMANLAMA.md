@@ -1,6 +1,6 @@
 # Zamanlama: GitHub Actions cron gecikmeleri
 
-Durum: 2026-12-17. Ölçüm kaynağı: `Enesp4rl4k/esham` deposundaki "Esham Yayın Döngüsü" koşuları (GitHub Actions API koşu listesi ve koşu günlükleri, 15-16 Aralık 2026, 32 zamanlanmış koşu).
+Durum: ölçüm 2026-12-17, kod durumu 2026-12-31. Ölçüm kaynağı: `Enesp4rl4k/esham` deposundaki "Esham Yayın Döngüsü" koşuları (GitHub Actions API koşu listesi ve koşu günlükleri, 15-16 Aralık 2026, 32 zamanlanmış koşu).
 
 ## Ölçülen gecikmeler
 
@@ -27,11 +27,17 @@ Desen: gecikme sabit değil, **toplu**. Bir günün işleri GitHub tarafından �
 
 Not: bu, GitHub'ın zamanlanmış iş akışları için verdiği "yoğun zamanlarda gecikebilir" davranışıyla uyumludur; kesin nedeni (yük, depo etkinliği, hesap sınırları) dışarıdan ölçemeyiz.
 
-## Bu PR ne yapıyor, ne yapmıyor
+## Bugünkü koruma (kodda ne var)
 
-Yapıyor: gecikmeyi **düzeltmeden**, gecikmiş bir koşunun yanlış şey söylemesini engelliyor. Zaman damgalı her rapor için gerçek koşu anına (Europe/Istanbul, UTC+3) bakılır: zamanında ise olduğu gibi, geç ama içerik hâlâ doğruysa başlıkta/metinde gerçek saatle, anlamını yitirmişse hiç yayınlanmaz (günlükte `ZAMANLAMA ATLANDI` satırı). Ayrıntı: `bot/esham/timing.py`.
+Gecikme **düzeltilmiyor**; gecikmiş bir koşunun yanlış şey söylemesi engelleniyor. Karar koşu saatinden değil **verinin zamanından** verilir (master, 22-29 Aralık 2026):
 
-Yapmıyor: işleri doğru saatte çalıştırmak. Aşağıdakilerin hiçbiri uygulanmadı; hepsi sahibin kararı ve çoğu `.github/**` ya da gizli anahtar/hesap gerektirir.
+- Kapanış, açılış, VİOP, ısı haritası, haftalık özet ve günlük rapor verinin işlem gününü/saatini esas alır; içerik artık doğru değilse üretilmez, doğruysa veri zamanı yazılır (`bot/esham/market_text.py`, testler: `bot/tests/test_late_runs.py`, `test_late_runs_other.py`).
+- Planlı saati geçmiş kapanış/makro/fon işleri, başlayan ilk zamanlanmış koşuda yakalanır (`bot/esham/catchup.py`).
+- Fon ayrıntısı: en yaşlı ayrıntı 168 saati aşınca koşu sınırı iki katına çıkar; TEFAS üst üste 3 fonda yanıt vermezse döngü durur ve süre bütçesi zaman aşımlarına harcanmaz (`bot/esham/jobs/publish_funds.py`).
+
+Bu belgenin ilk sürümündeki saat pencereli koruma (`timing.py`: planlı saatten belli süre sonra raporu atlama, başlığa "gecikmeli" etiketi) master'daki veri zamanına dayalı çözümle çeliştiği için **alınmadı**.
+
+Yapılmayan: işleri doğru saatte çalıştırmak. Aşağıdakilerin hiçbiri uygulanmadı; hepsi sahibin kararı ve çoğu `.github/**` ya da gizli anahtar/hesap gerektirir.
 
 ## Tam saatli çalışma seçenekleri (sahibin kararı)
 
@@ -41,13 +47,12 @@ Yapmıyor: işleri doğru saatte çalıştırmak. Aşağıdakilerin hiçbiri uyg
 | 2 | **Botu GitHub dışında çalıştırmak** (VPS/Render; depoda `RENDER_KURULUM.md` ve `run` komutu var) | Küçük bir sunucu için aylık birkaç ABD doları (tutar doğrulanmadı) | 1-2 gün: git push yetkisi, Cloudflare dağıtımı, Telegram gönderimi akışı bugünkü iş akışının adımlarını taşımalı | Zamanlama tam olur; ama bugün Actions'ın yaptığı yayın kapısı/derleme/dağıtım zincirini yeniden kurmak gerekir; işletme yükü sahibe geçer |
 | 3 | **Cron dakikalarını yoğun olmayan dakikalara kaydırmak** (`:30`, `:00`, `:15` yerine `:07`, `:23`, `:41` gibi) | Ücretsiz | ~1 saat (`.github/workflows/esham-schedule.yml`, `case` satırları aynı anda değişmeli) | GitHub'ın kendi önerisi budur; kazancı ölçülmeden söz verilemez (bu depoda 6-20 sa gecikme var, dakika seçimi tek başına yetmeyebilir). Düşük riskli, önce denenebilir |
 | 4 | **Seans içi işleri azaltmak/birleştirmek** (sabah bülteni + e-posta + global rapor tek koşu, 15 dk'lık haber taraması seyreltmek) | Ücretsiz | ~yarım gün + ürün kararı | Koşu sayısı azalınca kuyruk kısalır, ama gecikme nedeni kuyruk uzunluğu değilse etkisi sınırlı |
-| 5 | **Hiçbir şey yapmamak**: bu PR'daki koruma yeter | Ücretsiz | 0 | Sabah bülteni/açılış gibi saate bağlı raporlar çoğu gün hiç yayınlanmaz (içerik doğru kalır ama eksik). Haftalık/akşam raporları büyük kısmı etkilenmez |
+| 5 | **Hiçbir şey yapmamak**: bugünkü koruma yeter | Ücretsiz | 0 | İçerik doğru kalır ama saate bağlı raporlar (açılış gibi) geç koşuda hiç çıkmayabilir, çıkanlar geç çıkar |
 
-Öneri değil, karar gerektiren fark: seçenek 5 kullanıcıya "sabah bülteni yok" olarak görünür; 1 ve 2 bunu gidermek için tek yoldur, 3 ucuz bir ilk deneme olabilir.
+Öneri değil, karar gerektiren fark: seçenek 5 kullanıcıya "rapor geç geldi ya da o gün hiç gelmedi" olarak görünür; 1 ve 2 bunu gidermek için tek yoldur, 3 ucuz bir ilk deneme olabilir.
 
 ## Sahibin karar vermesi gerekenler
 
 1. Sabah/açılış gibi raporlar için tam saat gerekli mi, yoksa "geç ama dürüst" yeterli mi?
 2. Gerekliyse seçenek 1 mi 2 mi (hesap/anahtar ve işletme sorumluluğu sahibe ait).
 3. Seçenek 3 denenecekse `.github/**` değişikliğine onay.
-4. Borsa İstanbul 2027 resmî tatil takvimi yayımlanınca `bot/esham/timing.py` içindeki `BIST_HOLIDAYS` listesine eklenmeli (yalnız 2026 ve 1 Ocak 2027 yazılı; bu PR'da kaynaktan doğrulanamadı: Borsa İstanbul sayfasına erişilemedi).

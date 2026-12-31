@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Callable
 
 import requests
@@ -43,11 +43,24 @@ class EvdsIndicator:
     unit: str
     kind: str  # "level" | "yoy" (aynı dönemin 12 ay öncesine göre % değişim)
     note: str
+    #: ``series`` alınamazsa/eskimişse sırayla denenen yedek seri kodları (arşivlenen serinin yerine geçen seri vb.).
+    alt_series: tuple[str, ...] = ()
+    #: Son gözlem bugünden bu kadar günden eskiyse seri "güncel değil" sayılır ve değer ÜRETİLMEZ (aylık seri + yayın gecikmesi payı).
+    max_age_days: int = 130
+
+    @property
+    def candidates(self) -> tuple[str, ...]:
+        return (self.series, *self.alt_series)
 
 
 INDICATORS: tuple[EvdsIndicator, ...] = (
-    EvdsIndicator("cpi_yoy", "TÜFE yıllık değişim", "TP.FG.J0", "%", "yoy",
-                  "TÜFE genel endeksinin (TP.FG.J0) 12 ay öncesine göre değişimi; iki değer de EVDS'den, oran bot tarafından hesaplanır."),
+    # TÜİK, TÜFE temel yılını 2025=100'e taşıdı (Ocak 2026). Eski 2003=100 serisi TP.FG.J0 EVDS'de "arşiv" olup Ocak 2026'da
+    # bitiyor (üçüncü taraf kaynakta görüldü, anahtarla doğrulanmadı): eskiden yalnız o seri vardı ve "12 ay önceki gözlem yok"
+    # hatasıyla düşüyordu. Önce yeni seri (TP.TUKFIY2025.GENEL; kod EVDS'de ilk anahtarlı koşuda doğrulanmalı), olmazsa eski
+    # seri denenir; eski seri bayat kalacağı için ``max_age_days`` korumasıyla yine de eski değer GÖSTERİLMEZ.
+    EvdsIndicator("cpi_yoy", "TÜFE yıllık değişim", "TP.TUKFIY2025.GENEL", "%", "yoy",
+                  "TÜFE genel endeksinin (2025=100) 12 ay öncesine göre değişimi; iki değer de EVDS'den, oran bot tarafından hesaplanır.",
+                  alt_series=("TP.FG.J0",)),
     EvdsIndicator("reer", "Reel efektif döviz kuru (TÜFE bazlı)", "TP.RK.T1.Y", "endeks", "level",
                   "Endeksin yükselmesi TL'nin reel olarak değerlendiği, düşmesi değer kaybettiği anlamına gelir (TCMB tanımı)."),
 )
@@ -126,14 +139,19 @@ def fetch_series(series: str, start: date, end: date, key: str,
     return parse_series(doc, series)
 
 
-def compute(ind: EvdsIndicator, points: list[tuple[date, float]]) -> dict[str, Any]:
-    """Seriden gösterge değeri. ``yoy`` için TAM 12 ay önceki gözlem gerekir; yoksa EvdsError (tahmin/enterpolasyon yok)."""
+def compute(ind: EvdsIndicator, points: list[tuple[date, float]], today: date | None = None, series: str | None = None) -> dict[str, Any]:
+    """Seriden gösterge değeri. ``yoy`` için TAM 12 ay önceki gözlem gerekir; yoksa EvdsError (tahmin/enterpolasyon yok).
+
+    ``today`` verilirse son gözlem ``ind.max_age_days``'tan eskiyse EvdsError: arşivlenmiş/durmuş bir seri "güncel" gibi görünmez."""
+    code = series or ind.series
     if not points:
-        raise EvdsError(f"EVDS serisi boş: {ind.series}")
+        raise EvdsError(f"EVDS serisi boş: {code}")
     last_d, last_v = points[-1]
+    if today is not None and (today - last_d).days > ind.max_age_days:
+        raise EvdsError(f"EVDS serisi güncel değil (son gözlem {last_d.isoformat()}): {code}")
     if ind.kind == "level":
         return {"value": round(last_v, 4), "asOf": last_d.isoformat()}
     prior = {(d.year, d.month): v for d, v in points}.get((last_d.year - 1, last_d.month))
     if prior is None or prior <= 0:
-        raise EvdsError(f"12 ay önceki gözlem yok: {ind.series}")
+        raise EvdsError(f"12 ay önceki gözlem yok: {code}")
     return {"value": round((last_v / prior - 1) * 100, 2), "asOf": last_d.isoformat()}

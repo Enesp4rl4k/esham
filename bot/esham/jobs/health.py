@@ -54,6 +54,9 @@ def evaluate(
     funds_updated: datetime | None = None,
     check_funds: bool = False,
     fund_detail_oldest: datetime | None = None,
+    macro_fetched: datetime | None = None,
+    check_macro: bool = False,
+    macro_attempt_failed: bool = False,
 ) -> list[Check]:
     checks: list[Check] = []
 
@@ -72,6 +75,11 @@ def evaluate(
         fresh("Fon verisi (universe-funds.json) tazeliği", funds_updated, FUND_ROW_STALE_HOURS)
         if fund_detail_oldest is not None:  # ayrıntı dosyaları döner: liste taze olsa da en yaşlı ayrıntı ayrıca ölçülür
             fresh("Fon ayrıntı dosyaları (dönen) tazeliği", fund_detail_oldest, FUND_DETAIL_STALE_HOURS)
+
+    if check_macro:  # macro-indicators.json hafta içi günlük yazılır (15:50 TR); hafta sonu boşluğu normal
+        fresh("Makro göstergeler (macro-indicators.json) tazeliği", macro_fetched, _limit_hours(now, 52, 100))
+        if macro_attempt_failed:
+            checks.append(Check("Makro göstergeler son deneme", False, "son çekiliş denemesi başarısız; gösterilen değerler eski"))
 
     if offline:
         checks.append(Check("Canlı site erişimi", True, "atlandı (--offline)"))
@@ -128,6 +136,15 @@ def run_health(site: str, offline: bool = False, now: datetime | None = None) ->
         detail_oldest = oldest_fund_detail(fdoc.get("funds", [])) if fdoc else None
     except (OSError, ValueError):
         funds = None
+    macro_path = DATA / "macro-indicators.json"
+    macro_fetched: datetime | None = None
+    macro_failed = False
+    try:
+        mdoc = _read_json(macro_path) if macro_path.exists() else None
+        macro_fetched = _parse((mdoc or {}).get("fetchedAt")) if mdoc else None
+        macro_failed = bool(mdoc) and mdoc.get("lastAttemptOk") is False
+    except (OSError, ValueError):
+        pass
     try:
         ticker = _parse(_read_json(DATA / "market-ticker.json").get("updatedAt"))
     except (OSError, ValueError):
@@ -149,7 +166,8 @@ def run_health(site: str, offline: bool = False, now: datetime | None = None) ->
             except requests.RequestException:
                 prod_has = None
     return evaluate(now, newest, universe, ticker, status, prod_has, offline=offline, funds_updated=funds, check_funds=funds_path.exists(),
-                    fund_detail_oldest=detail_oldest)
+                    fund_detail_oldest=detail_oldest, macro_fetched=macro_fetched, check_macro=macro_path.exists(),
+                    macro_attempt_failed=macro_failed)
 
 
 def report(checks: list[Check]) -> int:

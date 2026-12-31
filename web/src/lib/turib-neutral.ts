@@ -10,7 +10,7 @@
  * Sayılar olduğu gibi kalır; yeni metin üretilmez.
  */
 type Opp = { opportunityLevel?: string; notes?: string; commodityChange?: string };
-type Company = { marginPressure?: string; commentary?: string; commodityChange?: string };
+type Company = { marginPressure?: string; commentary?: string; commodityChange?: number | string | null };
 
 export function arbitrageLevelLabel(level: string | undefined): string {
   if (level === "NET_FARK_0_50_USTU" || level === "YUKSEK_FIRSAT") return "Net fark > 0,50 ₺/kg";
@@ -18,7 +18,7 @@ export function arbitrageLevelLabel(level: string | undefined): string {
   return "Net fark yok";
 }
 
-export function inputPriceLabel(change: string | undefined): string {
+export function inputPriceLabel(change: number | string | null | undefined): string {
   const n = parseFloat(String(change ?? "").replace("%", "").replace(",", "."));
   if (Number.isNaN(n)) return "Veri yok";
   return n > 0 ? "Girdi fiyatı yükseldi" : n < 0 ? "Girdi fiyatı düştü" : "Girdi fiyatı yatay";

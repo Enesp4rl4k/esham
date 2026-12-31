@@ -11,7 +11,7 @@
   * AYRINTI: portföy büyüklüğüne göre ilk ``DETAIL_TOP_N`` fon için fon başına 2 istek (fiyat serisi + bilgi).
     En eskiden başlayarak, koşu başına istek/süre bütçesiyle döner; kademeli (atomik) yazılır; engelde durur ve
     o ana kadarki ilerleme korunur; üst üste başarısız fon ``FAIL_BACKOFF_DAYS`` boyunca sıraya girmez.
-    İlk N'den düşen fonun ayrıntısı ``FUND_DETAIL_STALE_HOURS`` dolana dek kalır, sonra ``detail`` kalkar.
+    İlk N'den düşen fonun ayrıntısı yenilenmez; ``FUND_DETAIL_KEEP_HOURS`` dolana dek kalır, sonra ``detail`` kalkar.
 
 Emeklilik fonları (EMK) kapsam dışıdır. BYF'ler (borsa yatırım fonları) için TEFAS büyüklük çağrısı satır
 döndürmez → BYF satırlarında ``aum`` boştur ve ayrıntı sayfası yoktur. Portföy dağılımı yoktur (bkz. sources/tefas.py).
@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import get_logger
-from ..freshness import FUND_DETAIL_STALE_HOURS
+from ..freshness import FUND_DETAIL_KEEP_HOURS
 from ..sources import tefas as T
 from . import fund_series
 
@@ -41,19 +41,13 @@ DETAIL_TOP_N = 1000
 #: Koşu başına en çok kaç fonun ayrıntısı yenilenir (fon başına 2 istek) ve süre bütçesi (CI adımı 22 dk).
 DEFAULT_MAX_DETAIL = 200
 DEFAULT_BUDGET_SECONDS = 840.0
+#: Yakalama: en yaşlı (ayrıntısı olan) fonun ayrıntısı bu kadar saati aşmışsa koşu başı sınır ``CATCHUP_FACTOR`` katına çıkar
+#: (süre bütçesi yine geçerli). Neden: 1000 fon / 200 = hafta içi günde bir koşuyla tur ~8 gün (192 sa) sürer; sınır
+#: ``FUND_DETAIL_STALE_HOURS`` (240 sa). Geciken/kaçan/kısmi bir koşu (TEFAS zaman aşımı, 12-10/11/12 Aralık) turu sınırın
+#: üstüne taşıyordu ve kaçan işi hiçbir şey telafi etmiyordu.
+CATCHUP_AFTER_HOURS = 168
+CATCHUP_FACTOR = 2
 CHECKPOINT_EVERY = 25
-#: Kendi kendine yetişme (catch-up). Normal koşu ``limit`` (200) fonun ayrıntısını yeniler; ``FUND_DETAIL_STALE_HOURS``
-#: sınırına yaklaşan (>= ``CATCHUP_AGE_HOURS``) ayrıntı varsa o koşuda, EN ESKİDEN başlayarak, bu sayının tamamı (en çok
-#: ``MAX_CATCHUP_LIMIT``) yenilenir. Hız sınırı aynı kalır (istek başına ``min_interval`` = 0,4 sn): kamuya açık koşu
-#: günlüklerinde ölçülen ~0,8 sn/fon (25 fon/20 sn; 200 fon = 164 sn, koşu 2026-12-16 23:11 UTC) ile 780 fon ~10 dk
-#: sürer; bütçe (``DEFAULT_BUDGET_SECONDS`` = 840 sn) ve CI adımı (22 dk) içinde kalır, ek yük yalnız süre uzar.
-#: Eşik 72 sa: en uzun koşu aralığı (hafta sonu + 20 sa gecikme + 1 kaçırılan koşu ≈ 116 sa) birbirini izleyen iki aralık
-#: için yetmez; 72 sa'ten eski her ayrıntı bu koşuda yenilenir (simülasyon: tests/test_funds_catchup.py). Yük: ortalama
-#: ~285 fon/gün (taban 200) ve hafta sonu sonrası 780'e kadar tek koşu; istek hızı (0,4 sn/istek) DEĞİŞMEZ.
-CATCHUP_AGE_HOURS = 72.0
-MAX_CATCHUP_LIMIT = 780
-#: Planlama için fon başına saniye (ölçülen 0,8 sn + pay). Süre bütçesine sığmayan sayı hiç planlanmaz.
-PLAN_SECONDS_PER_FUND = 1.0
 #: Üst üste bu kadar fon yanıt vermezse TEFAS takılmış sayılır, döngü durur (2026-12-15: 5 fon x ~193 sn = tüm bütçe).
 MAX_CONSECUTIVE_FAILS = 3
 FAIL_BACKOFF_DAYS = 2
@@ -205,14 +199,9 @@ def top_detail_codes(rows: list[dict[str, Any]], n: int) -> list[str]:
     return [r["code"] for r in cand[:n]]
 
 
-def in_fail_backoff(prev_row: dict[str, Any] | None, now: datetime, detail_at: str | None = None) -> bool:
-    """Başarısız fon ``FAIL_BACKOFF_DAYS`` sıraya girmez; AMA ayrıntısı zaten ``CATCHUP_AGE_HOURS``'u aştıysa geri çekilme
-    uygulanmaz (2 günlük bekleme, sınıra yakın bir fonu 240 saatin üstüne taşırdı; simülasyon: test_funds_catchup)."""
+def in_fail_backoff(prev_row: dict[str, Any] | None, now: datetime) -> bool:
     d = _parse_ts((prev_row or {}).get("last_fail"))
-    if d is None or now - d >= timedelta(days=FAIL_BACKOFF_DAYS):
-        return False
-    at = _parse_ts(detail_at) if detail_at else None
-    return not (at is not None and (now - at).total_seconds() / 3600 >= CATCHUP_AGE_HOURS)
+    return d is not None and now - d < timedelta(days=FAIL_BACKOFF_DAYS)
 
 
 def order_for_detail(
@@ -223,7 +212,7 @@ def order_for_detail(
     order = {c: i for i, c in enumerate(top)}
     cooling, keyed = [], []
     for c in top:
-        if in_fail_backoff(prev_rows.get(c), now, detail_at.get(c)):
+        if in_fail_backoff(prev_rows.get(c), now):
             cooling.append(c)
             continue
         keyed.append((detail_at.get(c) or "", order[c], c))
@@ -231,28 +220,14 @@ def order_for_detail(
     return [c for _s, _o, c in keyed], cooling
 
 
-def effective_limit(limit: int, ages_hours: list[float], budget_seconds: float | None) -> int:
-    """Koşu başına yenilenecek ayrıntı sayısı. ``ages_hours``: sıradaki adayların ayrıntı yaşları (hiç ayrıntısı yoksa ``inf``; bunlar tabanda kalır, ``due`` saymaz).
-
-    ``limit`` taban; ``CATCHUP_AGE_HOURS``'u aşan her fon "vadesi gelmiş" sayılır ve sayıları (üst sınır ve süre
-    bütçesiyle kısıtlı) tabanı aşıyorsa o kadar fon yenilenir. Bu sayı sıralı listenin başından (en eski) alınır."""
-    if limit <= 0:
-        return limit
-    due = sum(1 for a in ages_hours if CATCHUP_AGE_HOURS <= a < float("inf"))  # hiç ayrıntısı olmayan sınıra yaklaşmış değildir
-    cap = MAX_CATCHUP_LIMIT
-    if budget_seconds:
-        cap = min(cap, int(max(0.0, budget_seconds - 60.0) / PLAN_SECONDS_PER_FUND))
-    return max(limit, min(due, cap))
-
-
 def apply_detail(row: dict[str, Any], detail: dict[str, Any] | None, now: datetime, top: set[str]) -> dict[str, Any]:
     """Liste satırına en son ayrıntı dosyasının alanlarını işler (dönen alanlar kendi ``detail_at``'larıyla).
 
-    Ayrıntı geçerli: ilk N'de VEYA ``FUND_DETAIL_STALE_HOURS`` içinde. ``real_1y`` güncel 1Y getiri ve ayrıntıdaki
+    Ayrıntı geçerli: ilk N'de VEYA ``FUND_DETAIL_KEEP_HOURS`` içinde. ``real_1y`` güncel 1Y getiri ve ayrıntıdaki
     TÜFE ile yeniden hesaplanır (liste getirisi taze, TÜFE ayrıntıdan)."""
     out = dict(row)
     at = _parse_ts((detail or {}).get("updated_at")) if detail else None
-    valid = detail is not None and at is not None and (row["code"] in top or now - at <= timedelta(hours=FUND_DETAIL_STALE_HOURS))
+    valid = detail is not None and at is not None and (row["code"] in top or now - at <= timedelta(hours=FUND_DETAIL_KEEP_HOURS))
     if not valid or detail is None:
         out.update({k: None for k in DETAIL_FIELDS}, detail=False, detail_at=None)
         return out
@@ -308,7 +283,8 @@ class RunReport:
         self.cooling: list[str] = []
         self.dropped: list[str] = []
         self.blocked: str | None = None
-        self.boosted_limit: int | None = None  # catch-up ile tabandan yükseltilen koşu sınırı
+        self.catchup = False
+        self.planned = 0
         self.requests = 0
         self.seconds = 0.0
 
@@ -352,6 +328,9 @@ def run_funds(
             log.error("TEFAS getiri tablosu boş")
             return 0
         sizes = T.fetch_sizes(client, "YAT")
+        # "Veri yok" anlamındaki sıfırlar sıraya, medyana ve satırlara girmeden silinir. BYF'ye uygulanmaz: TEFAS
+        # BYF için büyüklük vermez, yani ikinci kanıt yoktur.
+        tables["YAT"] = T.drop_empty_returns(tables["YAT"], sizes)
         try:
             fees = T.fetch_fees(client, "YAT")
         except T.TefasBlocked:
@@ -412,19 +391,16 @@ def run_funds(
     else:
         todo, cooling = order_for_detail(top, detail_at, prev_rows, now)
     report.cooling = cooling
-    if not wanted:
-        ages = []
-        for c in todo:
-            at = _parse_ts(detail_at.get(c))
-            ages.append((now - at).total_seconds() / 3600 if at else float("inf"))
-        eff = effective_limit(limit, ages, budget_seconds)
-        if eff > limit:
-            report.boosted_limit = eff
-            log.warning("Ayrıntı yetişmesi: en eski ayrıntı %.0f sa (sınır %.0f sa); bu koşuda %d yerine %d fon yenilenecek (en eskiden).",
-                        max((a for a in ages if a != float("inf")), default=0.0), FUND_DETAIL_STALE_HOURS, limit, eff)
-        limit = eff
-    todo = todo[: max(0, limit)] if not wanted else todo
+    eff_limit = limit
+    if not wanted and limit > 0:
+        ages = [(now - at).total_seconds() / 3600 for c in top if (at := _parse_ts(detail_at.get(c))) is not None]
+        if ages and max(ages) > CATCHUP_AFTER_HOURS:
+            eff_limit = limit * CATCHUP_FACTOR
+            report.catchup = True
+            print(f"Fon ayrıntı yakalama: en yaşlı ayrıntı {max(ages):.0f} saat (eşik {CATCHUP_AFTER_HOURS}); bu koşuda sınır {limit} → {eff_limit}.")
+    todo = todo[: max(0, eff_limit)] if not wanted else todo
     report.skipped = [c for c in (top if not wanted else []) if c not in todo and c not in cooling]
+    report.planned = len(todo)
     if todo:
         bench: dict[str, float] = {}
         try:
@@ -505,7 +481,9 @@ def _print_summary(r: RunReport, top_n: int, with_detail: int) -> None:
     print(f"Fon özeti: {r.list_rows} satır (liste), {with_detail} ayrıntılı (ilk {top_n} hedef); bu koşuda {len(r.refreshed)} ayrıntı yenilendi, "
           f"{len(r.failed)} başarısız, {len(r.cooling)} geri çekilmede, {len(r.skipped)} bütçe/engel nedeniyle sonraya, "
           f"{len(r.dropped)} ayrıntı dosyası silindi; {r.requests} fon-başı istek, {r.seconds:.0f} sn.")
-    if r.boosted_limit:
-        print(f"Yetişme: ayrıntı yaşı sınıra yaklaştığı için koşu sınırı {r.boosted_limit} fona yükseltildi (en eskiden).")
+    short = r.planned - len(r.refreshed) - len(r.failed)
+    if short > 0:  # bütçe/engel yüzünden planlanan ayrıntı yapılamadı: Actions özetinde uyarı olarak görünsün (sessiz kalmasın)
+        print(f"::warning title=Fon ayrıntı yenilemesi eksik kaldı::{r.planned} fondan {len(r.refreshed)} yenilendi, {len(r.failed)} başarısız, "
+              f"{short} fon süre bütçesi/TEFAS engeli yüzünden yapılamadı; sonraki koşu en yaşlıdan devam eder.")
     if r.blocked:
         print(f"UYARI: TEFAS engeli/429 — ayrıntı yenilemesi durduruldu (ilerleme korundu): {r.blocked}")

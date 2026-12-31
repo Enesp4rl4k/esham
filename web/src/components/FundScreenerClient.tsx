@@ -55,11 +55,22 @@ export interface FundTotals {
 export function FundScreenerClient({ initial, total, totals, categories }: { initial: FundRow[]; total: number; totals: FundTotals; categories: string[] }) {
   const [visible, setVisible] = useState(PAGE);
   const [all, setAll] = useState<FundRow[] | null>(null);
-  const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
+  const params = useSearchParams();
+  // Paylaşılan bağlantıda filtre varsa tam liste hemen yüklenir: durum baştan "loading"
+  const [linkFiltered] = useState(() => {
+    const kimler = params.get("kimler");
+    const tefasParam = params.get("tefas");
+    const kategori = params.get("kategori");
+    return Boolean(
+      (params.get("q") ?? "").trim() ||
+        (kategori && categories.includes(kategori)) ||
+        kimler === "genel" || kimler === "nitelikli" ||
+        tefasParam === "acik" || tefasParam === "kapali",
+    );
+  });
+  const [loadState, setLoadState] = useState<"idle" | "loading" | "error">(linkFiltered ? "loading" : "idle");
   const funds = all ?? initial;
-  const ensureAll = () => {
-    if (all || loadState === "loading") return;
-    setLoadState("loading");
+  const fetchAll = () => {
     fetch(FULL_LIST_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { funds: FundRow[] }) => {
@@ -68,7 +79,11 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
       })
       .catch(() => setLoadState("error"));
   };
-  const params = useSearchParams();
+  const ensureAll = () => {
+    if (all || loadState === "loading") return;
+    setLoadState("loading");
+    fetchAll();
+  };
   const initialCat = params.get("kategori");
   const [q, setQ] = useState(params.get("q") ?? "");
   const [cat, setCat] = useState(initialCat && categories.includes(initialCat) ? initialCat : "");
@@ -78,9 +93,8 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
   const [tefas, setTefas] = useState<TefasFilter>(initialTefas === "acik" || initialTefas === "kapali" ? initialTefas : "");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "aum", dir: -1 });
 
-  // Paylaşılan bağlantıda filtre varsa tam liste hemen yüklenir
   useEffect(() => {
-    if (q.trim() || cat || access || tefas) ensureAll();
+    if (linkFiltered) fetchAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -181,7 +195,7 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
         ))}
       </div>
       <div role="group" aria-label="TEFAS'ta işlem durumu" className="flex flex-wrap items-center gap-2 mb-4">
-        <span className="text-xs text-zinc-400">TEFAS'ta:</span>
+        <span className="text-xs text-zinc-400">TEFAS&apos;ta:</span>
         {TEFAS_OPTIONS.map((o) => (
           <button
             key={o.value || "tumu"}
@@ -253,7 +267,7 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
                 {COLS.map((c) => {
                   const v = f[c.key] as number | null;
                   if (c.kind === "money") return <td key={c.key} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap text-zinc-200">{fmtMoney(v)}</td>;
-                  if (c.kind === "plain" || v === null)
+                  if (c.kind === "plain" || v === null || v === 0)
                     return <td key={c.key} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap text-zinc-200">{fmtPct(v)}</td>;
                   const up = v >= 0; // renk tek başına anlam taşımaz: ▲/▼ + metin
                   return (
