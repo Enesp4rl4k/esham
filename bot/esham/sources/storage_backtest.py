@@ -201,6 +201,9 @@ class StorageStrategyBacktester:
         # Son sezon seriden okunur (sabit liste 2025'te bitiyordu: 2026 hasadı ve sonrası hiç sınanmıyordu).
         # Hasat ayı ya da satış ayı fiyatı henüz olmayan sezon/vade aşağıda zaten atlanır.
         son_yil = max(int(k[:4]) for k in aylik_toplam)
+        # Serinin son ayı henüz dolmamış olabilir (4 Ocak'ta "Ocak ortalaması" tek günün fiyatıdır): satış ayı
+        # olarak kullanılmaz, o vade "verisi yok" sayılır; sonraki ayın ilk verisi gelince sayıma girer.
+        son_ay = max(aylik_toplam)
         yillar = list(range(ILK_SEZON_YILI, max(son_yil, ILK_SEZON_YILI) + 1))
         sezon_sonuclari: list[SeasonResult] = []
 
@@ -224,7 +227,7 @@ class StorageStrategyBacktester:
                     hedef_ay -= 12
                     hedef_yil += 1
 
-                satis_fiyati = ay_fiyati(hedef_yil, hedef_ay)
+                satis_fiyati = None if f"{hedef_yil:04d}-{hedef_ay:02d}" >= son_ay else ay_fiyati(hedef_yil, hedef_ay)
                 if satis_fiyati is None:
                     continue
 

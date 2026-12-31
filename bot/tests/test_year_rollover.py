@@ -149,17 +149,46 @@ def test_tmo_compare_default_year_follows_the_active_season(an, tr_day):
     assert TmoSource().match_product("ARPA").yil == 2026
 
 
-def test_tmo_active_season_moves_when_the_new_season_is_recorded(monkeypatch, tr_day):
-    yeni = TmoFiyatKaydi(2027, "Buğday", "Ekmeklik Buğday (2. Grup)", 20.0, None, None, "https://example.invalid/duyuru",
-                         "2027-06-01", True)
-    monkeypatch.setattr(tmo, "TMO_FIYAT_VERITABANI", [yeni, *TMO_FIYAT_VERITABANI])
+def _k27(urun: str, fiyat: float | None, kategori: str = "Buğday") -> TmoFiyatKaydi:
+    if fiyat is None:
+        return TmoFiyatKaydi(2027, kategori, urun, None)
+    return TmoFiyatKaydi(2027, kategori, urun, fiyat, None, None, "https://example.invalid/duyuru", "2027-06-01", True)
+
+
+_TAM_2027 = [_k27("Ekmeklik Buğday (2. Grup)", 20.0), _k27("Makarnalık Buğday (2. Grup)", 20.0),
+             _k27("Arpa (2. Grup)", 15.0, "Arpa"), _k27("Mısır", None, "Mısır")]
+
+
+@pytest.mark.parametrize("satirlar", [
+    [_k27("Ekmeklik Buğday (2. Grup)", 20.0)],  # kısmi: yalnız ekmeklik girilmiş
+    [_k27("Ekmeklik Buğday (2. Grup)", 20.0), _k27("Makarnalık Buğday (2. Grup)", 20.0), _k27("Arpa (2. Grup)", None, "Arpa")],
+    [_k27("Ekmeklik Buğday (2. Grup)", None), _k27("Makarnalık Buğday (2. Grup)", None),  # yer tutucu: fiyatsız
+     _k27("Arpa (2. Grup)", None, "Arpa"), _k27("Mısır", None, "Mısır")],
+], ids=["kismi", "arpa-yer-tutucu", "yer-tutucu"])
+def test_partial_or_placeholder_2027_rows_do_not_move_the_active_season(monkeypatch, tr_day, satirlar):
+    monkeypatch.setattr(tmo, "TMO_FIYAT_VERITABANI", [*satirlar, *TMO_FIYAT_VERITABANI])
+    assert aktif_sezon_yili(date(2027, 6, 2)) == 2026
+    tr_day(date(2027, 6, 2))
+    for urun in ("BUĞDAY EKMEKLİK", "BUĞDAY MAKARNALIK", "ARPA", "MISIR"):
+        assert TmoSource().compare(urun, manuel_fiyat=21.0).tmo_yil == 2026
+
+
+def test_complete_2027_season_becomes_active_from_2027_only(monkeypatch, tr_day):
+    monkeypatch.setattr(tmo, "TMO_FIYAT_VERITABANI", [*_TAM_2027, *TMO_FIYAT_VERITABANI])
     assert aktif_sezon_yili(date(2027, 6, 2)) == 2027
     # Takvim yılından sonraki bir sezon kaydı (erken girilmiş satır) bugünün sezonu sayılmaz.
     assert aktif_sezon_yili(date(2026, 12, 31)) == 2026
     tr_day(date(2027, 6, 2))
     assert TmoSource().compare("BUĞDAY EKMEKLİK", manuel_fiyat=21.0).tmo_yil == 2027
+    # Mısır fiyatı ayrı ve geç açıklanır: yer tutucu satır sezonu geri çekmez, kıyas "doğrulanamadı" döner.
+    assert TmoSource().compare("MISIR", manuel_fiyat=12.0).piyasa_durumu == "TMO_DOGRULANAMADI"
     # Açık yıl verilirse o yıl kullanılır.
     assert TmoSource().compare("BUĞDAY EKMEKLİK", manuel_fiyat=21.0, referans_yili=2026).tmo_yil == 2026
+
+
+def test_mais_placeholder_of_2026_does_not_pull_the_season_back():
+    """2026 mısır satırı yer tutucudur (fiyat açıklanmadı); sezon yine 2026'dır, 2025'e düşmez."""
+    assert tmo._sezon_tam(2026) and tmo._sezon_tam(2025) and aktif_sezon_yili(date(2026, 12, 31)) == 2026
 
 
 # ---- Depolama geriye dönük hesabı: sezon listesi seriden ----------------------------------------
@@ -181,14 +210,28 @@ def test_backtest_includes_the_2026_harvest_season(monkeypatch):
     assert rep.stratejik_tavsiye.startswith("7 hasat sezonunda")
 
 
-def test_backtest_picks_up_the_january_sale_month_after_new_year(monkeypatch):
+def test_backtest_does_not_count_a_sale_month_that_is_still_running(monkeypatch):
+    """Seri Ocak'ın ilk işlem günüyle bitiyor: "Ocak ortalaması" tek günün fiyatıdır, 6. ay vadesi sayılmaz."""
     rows = []
     for y in range(2020, 2027):
         rows += [(f"{y}-07-01", 10.0), (f"{y}-10-01", 12.0)]
-    rows.append(("2027-01-04", 13.0))  # 04.01.2027: 2026 hasadının 6. ay satışı (Ocak 2027)
+        if y < 2026:
+            rows.append((f"{y + 1}-01-15", 13.0))
+    rows.append(("2027-01-04", 99.0))  # 04.01.2027: 2026 hasadının 6. ay satış ayı (Ocak 2027) yeni başladı
     monkeypatch.setattr(TuribSource, "fetch_product_series", _seri(rows))
     rep = StorageStrategyBacktester().run_backtest(yillik_faiz_pct=0.0)
     son = rep.sezon_sonuclari[-1]
-    assert son.sezon_yili == 2026 and [(x.vade_ay, x.satis_ayi) for x in son.stratejiler] == [(3, 10), (6, 1)]
+    assert son.sezon_yili == 2026 and [x.vade_ay for x in son.stratejiler] == [3]
+    assert "yalnız verisi olan vadeler" in son.kazanan_strateji
+    assert (rep.vadeler[6].sezon_sayisi, rep.vadeler[6].veri_olmayan_sayisi) == (6, 1)
+    assert "6 ay: 6 sezonun 6'sında geçti (1 sezonda 6. ay verisi yok)" in rep.stratejik_tavsiye
+
+    # Ocak tamamlandı, Şubat başladı: 6. ay artık sayılır (Ocak ortalaması = (99 + 101) / 2).
+    rows += [("2027-01-29", 101.0), ("2027-02-01", 50.0)]
+    monkeypatch.setattr(TuribSource, "fetch_product_series", _seri(rows))
+    rep = StorageStrategyBacktester().run_backtest(yillik_faiz_pct=0.0)
+    son = rep.sezon_sonuclari[-1]
+    assert [(x.vade_ay, x.satis_ayi, x.satis_fiyati) for x in son.stratejiler] == [(3, 10, 12.0), (6, 1, 100.0)]
+    assert rep.vadeler[6].veri_olmayan_sayisi == 0
     # 2027 hasadı (Temmuz 2027) henüz yok: boş sezon satırı üretilmez.
     assert all(s.sezon_yili <= 2026 for s in rep.sezon_sonuclari)

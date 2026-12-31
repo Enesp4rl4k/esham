@@ -133,14 +133,26 @@ def fark_cumlesi(fiyat: float, alim: float, yil: int, tarih: str, etiket: str = 
     return f"{etiket} ({_tr_number(fiyat)} TL/kg), TMO {yil} {ana} ({_tr_number(alim)} TL/kg) {fark}; veri tarihi {tarih or 'bilinmiyor'}."
 
 
+#: Sezonu "açıklanmış" saydıran hububat duyurusu ürünleri (katlanmış ürün adında aranır). Mısır dışarıda: fiyatı
+#: ayrı ve geç (Ağustos) açıklanır, bazı sezonlarda hiç açıklanmaz (2021, 2024, 2026 satırları yer tutucudur).
+_SEZON_URUNLERI = ("ekmeklik", "makarnalik", "arpa")
+
+
+def _sezon_tam(yil: int) -> bool:
+    """Hububat duyurusunun her ürününde doğrulanmış ve fiyatı dolu kayıt var mı?"""
+    kayitlar = [k for k in TMO_FIYAT_VERITABANI if k.yil == yil and k.dogrulandi and k.alim_fiyati_tl_kg is not None]
+    return all(any(u in tr_fold(k.urun_adi) for k in kayitlar) for u in _SEZON_URUNLERI)
+
+
 def aktif_sezon_yili(bugun: date | None = None) -> int:
-    """Bugün geçerli TMO sezonu: kaydı bulunan, takvim yılını aşmayan en yeni sezon.
+    """Bugün geçerli TMO sezonu: hububat duyurusu TAM girilmiş (``_sezon_tam``), takvim yılını aşmayan en yeni sezon.
 
     Takvim yılı DEĞİL: alım fiyatı hasat öncesinde (Mayıs-Haziran) açıklanır, o güne dek geçerli çıpa bir önceki
-    sezonun fiyatıdır (1 Ocak 2027'de sezon 2026'dır; 2027 satırları tabloya girince kendiliğinden 2027 olur)."""
+    sezonun fiyatıdır (1 Ocak 2027'de sezon 2026'dır). Kısmi ya da yer tutucu (fiyatsız) 2027 satırları sezonu
+    değiştirmez; buğday ve arpa satırları doğrulanmış girilince kendiliğinden 2027 olur."""
     yil = (bugun or today_tr()).year
-    yillar = {k.yil for k in TMO_FIYAT_VERITABANI}
-    return max((y for y in yillar if y <= yil), default=max(yillar))
+    tam = [y for y in {k.yil for k in TMO_FIYAT_VERITABANI} if _sezon_tam(y)]
+    return max((y for y in tam if y <= yil), default=max(tam))
 
 
 class TmoSource:

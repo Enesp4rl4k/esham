@@ -131,19 +131,16 @@ def decode_page(raw: bytes) -> str:
     return "".join(json.loads(p) for p in parts) if parts else text
 
 
-def _align_cells(cells: list[float | None], n_cols: int) -> list[float | None] | None:
-    """Satırın değer hücrelerini başlıktaki dönem sütunlarıyla hizalar; hizalanamıyorsa None (satır atlanır).
+def _align_cells(cells: list[float | None], n_cols: int) -> tuple[list[float | None], bool]:
+    """Satırın değer hücrelerini başlıktaki dönem sütunlarıyla hizalar → (değerler, konumsal mı).
 
-    Boş hücre YERİNDE kalır (None): eskiden boşlar atılıyor, kalan değerler sola kayıyor ve önceki dönemin rakamı
-    cari dönem sütununa düşüyordu. Hücre sayısı sütun sayısından farklıysa yalnız dolu hücre sayısı sütun sayısına
-    eşitken (fazlalık boş hücre dönem sütunu değildir) değerler sırayla alınır; aksi hâlde hangi değerin hangi
-    döneme ait olduğu bilinemez. Başlık tanınmadıysa (``n_cols == 0``) hücreler olduğu gibi döner."""
-    if not n_cols or len(cells) == n_cols:
-        return cells
-    filled = [v for v in cells if v is not None]
-    if not filled:
-        return [None] * n_cols
-    return filled if len(filled) == n_cols else None
+    Hücre sayısı dönem sayısına eşitse okuma KONUMSALDIR: boş hücre yerinde kalır (None). Eskiden boşlar atılıyor,
+    kalan değerler sola kayıyor ve önceki dönemin rakamı cari dönem sütununa düşüyordu.
+    Hücre sayısı dönem sayısından farklıysa (ya da başlık tanınmadıysa) hangi hücrenin hangi döneme ait olduğu
+    bilinmez; satır atılmaz, eski sıralı okumaya düşülür (boşlar atılır) ve çağıran bunu sayıp uyarır."""
+    if n_cols and len(cells) == n_cols:
+        return cells, True
+    return [v for v in cells if v is not None], False
 
 
 def parse_report(html: str) -> dict[str, Any]:
@@ -169,6 +166,7 @@ def parse_report(html: str) -> dict[str, Any]:
         roles.setdefault(mm.group(1) if mm else "?", []).append(tr)
 
     statements: dict[str, dict[str, Any]] = {}
+    mismatched = 0
     for role, trs in roles.items():
         concepts = {c for c in (_concept(t) for t in trs) if c}
         kind = classify_statement(concepts)
@@ -189,15 +187,16 @@ def parse_report(html: str) -> dict[str, Any]:
             c = _concept(tr)
             if not c:
                 continue
-            vals = _align_cells(
+            vals, positional = _align_cells(
                 [parse_tr_number(td.get_text(" ", strip=True)) for td in tr.select("td.taxonomy-context-value")], len(cols))
-            if vals is None:
-                log.warning("KAP: %s satırı atlandı — hücre sayısı başlıktaki sütun sayısı (%d) ile uyuşmuyor", c, len(cols))
-                continue
             if all(v is None for v in vals):
                 continue
+            if not positional and cols:
+                mismatched += 1
             rows.setdefault(_bare(c), vals)
         statements[kind] = {"columns": cols, "rows": rows, "n_rows": len(trs)}
+    if mismatched:
+        log.warning("KAP: %d satırda hücre sayısı başlıkla uyuşmadı, eski sıralı okuma kullanıldı", mismatched)
     return {"scale": scale, "currency": currency, "consolidated": consolidated, "statements": statements}
 
 
