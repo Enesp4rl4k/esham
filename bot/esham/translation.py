@@ -67,16 +67,42 @@ def is_mostly_english(text: str) -> bool:
     return False
 
 
-def translate_to_turkish(text: str, timeout: int = 6) -> str:
+def _words(text: str) -> list[str]:
+    return re.sub(r"[^0-9a-zA-ZçğıöşüÇĞİÖŞÜ]+", " ", text).lower().split()
+
+
+def looks_untranslated(output: str, source: str) -> bool:
+    """Çeviri çıktısı kaynak metinle aynı mı (çeviri yapılmamış)?
+
+    Stop-word sayımı her İngilizce başlığı yakalamaz ("Coinbase confirms exploit on Christmas, says user
+    funds safe"); bu yüzden çıktı kaynağıyla KARŞILAŞTIRILIR: harf büyüklüğü/noktalama dışında aynıysa ya da
+    Türkçeye özgü tek harf taşımadan kelimelerinin çoğu kaynaktakiyle aynıysa çevrilmemiş sayılır.
+    """
+    out, src = _words(output), _words(source)
+    if not out or not src:
+        return False
+    if out == src:
+        return True
+    if any(c in TURKISH_SPECIFIC_CHARS for c in output):
+        return False
+    known = set(src)
+    return len(out) >= 4 and sum(1 for w in out if w in known) / len(out) >= 0.6
+
+
+def translate_to_turkish(text: str, timeout: int = 6, *, force: bool = False) -> str:
     """İngilizce metni kurumsal ve akıcı Türkçeye çevirir.
 
     Google Translate public API endpoint'ini kullanır (ücretsiz, anahtarsız, hızlı).
-    Başarısız olursa boş string döner.
+    Başarısız olursa ya da servis metni çevirmeden geri verirse boş string döner.
+
+    ``force=True``: "İngilizce mi?" ön kontrolü ATLANIR ve metin her zaman çevrilir. Dili kaynağından bilinen
+    (yabancı haber kaynağı) metinlerde kullanılır; ön kontrol kaçırdığı İngilizce metni aynen geri veriyordu.
+    Türkçe olduğu bilinen metin için KULLANILMAZ (çıktı girdiyle aynı kalır ve boş döner).
     """
     if not text or not text.strip():
         return ""
 
-    if not is_mostly_english(text):
+    if not force and not is_mostly_english(text):
         return text.strip()
 
     try:
@@ -97,6 +123,9 @@ def translate_to_turkish(text: str, timeout: int = 6) -> str:
         translated = "".join([item[0] for item in data[0] if item and item[0]])
         translated = translated.strip()
 
+        if translated and looks_untranslated(translated, text):
+            log.warning("Çeviri servisi metni çevirmeden geri verdi; kullanılmadı: '%s'", text[:60])
+            return ""
         if translated and not is_mostly_english(translated):
             log.info("İngilizce metin Türkçeye çevrildi: '%s' -> '%s'", text[:50], translated[:50])
             return translated

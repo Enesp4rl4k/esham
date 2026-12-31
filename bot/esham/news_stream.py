@@ -254,9 +254,9 @@ class NewsStream:
         - MarketEvent  → run_news_report(event=...) — makro/sektör özeti
         - Disclosure   → IPO ise tam analiz, değilse run_news_report(disclosure=...)
 
-        "Yayınlandı" logu yalnız gerçekten yayınlanınca yazılır. KAP bildirimi yalnız yayın veya kalıcı
-        karar (mükerrer) sonrası "görüldü" işaretlenir; hata/duraklatma/engel durumunda sonraki taramada
-        yeniden denenir.
+        "Yayınlandı" logu yalnız gerçekten yayınlanınca yazılır. KAP bildirimi de makro/haber olayı da yalnız
+        yayın veya kalıcı karar (mükerrer) sonrası "görüldü" işaretlenir; hata/duraklatma/engel durumunda
+        sonraki taramada yeniden denenir.
         """
         item = self.queue.dequeue()
         if item is None:
@@ -265,13 +265,20 @@ class NewsStream:
         # ---- makro/sektör olayı ------------------------------------------------
         if isinstance(item, MarketEvent):
             slug = None
+            status = "error"
             try:
                 with outbox_context(kind="event"):
                     slug = run_news_report(event=item, publish_social=True)
+                status = last_news_status()
             except Exception as exc:
                 log.error("Makro olay yayın hatası (%s): %s", item.label, exc)
+                # Rapor siteye yazıldıktan SONRA (ör. sosyal paylaşımda) hata olduysa olay yayınlanmıştır:
+                # yeniden denemek çift yayın üretir.
+                if last_news_status() == "published":
+                    status = "published"
             if slug:
                 log.info("Makro olay yayınlandı (kalan kuyruk: %d).", len(self.queue))
+            self._settle_event(item, status)
             return True
 
         # ---- KAP bildirimi (Disclosure) ----------------------------------------
@@ -285,6 +292,38 @@ class NewsStream:
 
         self._publish_disclosure(item)
         return True
+
+    def _settle_event(self, item: MarketEvent, status: str) -> None:
+        """Olayın "görüldü" işaretini yayın sonucuna göre koyar (KAP bildirimindeki desenle aynı).
+
+        published/duplicate → kalıcı işaret; paused → işaret yok, deneme sayılmaz; diğer (hata/engel) → işaret
+        yok, sonraki tarama yeniden bulur; ``MAX_PUBLISH_ATTEMPTS`` denemeden sonra bırakılır (işaretlenir).
+        """
+        confirm = getattr(self.detector, "confirm", None)
+        release = getattr(self.detector, "release", None)
+        if confirm is None or release is None or not item.key:
+            return
+        key = f"event:{item.key}"
+        if status in ("published", "duplicate"):
+            self._clear_attempts(key)
+            confirm(item)
+        elif status == "paused":
+            release(item)
+        else:
+            attempts = self._bump_attempts(key)
+            if attempts >= MAX_PUBLISH_ATTEMPTS:
+                log.error(
+                    "Olay %d denemede yayınlanamadı (son durum=%s); deneme sınırı aşıldı, bir daha "
+                    "denenmeyecek: %s", attempts, status, item.headline[:120],
+                )
+                self._clear_attempts(key)
+                confirm(item)
+            else:
+                release(item)
+                log.warning(
+                    "Olay yayınlanamadı (durum=%s, deneme %d/%d); görüldü işaretlenmedi, sonraki taramada "
+                    "yeniden denenecek: %s", status, attempts, MAX_PUBLISH_ATTEMPTS, item.headline[:80],
+                )
 
     def _publish_disclosure(self, item: Disclosure) -> str | None:
         """KAP bildirimini rapora dönüştürür; görüldü işaretini sonuca göre koyar."""

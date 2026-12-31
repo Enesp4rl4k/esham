@@ -26,7 +26,10 @@ from .config import get_logger, settings
 log = get_logger(__name__)
 
 _SEEN_RETENTION_SECONDS = 14 * 24 * 3600  # 14 gün — bu süreden eski kayıtlar silinir
-_SEEN_MARKET_RETENTION_SECONDS = 24 * 3600  # 1 gün — makro/sektör/bist olaylar
+# Piyasa olayları (makro/sektör/bist/hisse) VERİNİN gününe göre anahtarlanır (bkz. news_detector._dedup_key).
+# 1 günlük saklama, tatilde/hafta sonunda aynı son kapanışın ertesi gün "yeni olay" diye yeniden yayınlanmasına
+# yol açıyordu; işaret en uzun kapalı dönemi (hafta sonu + bayram) aşacak kadar tutulur.
+_SEEN_MARKET_RETENTION_SECONDS = 7 * 24 * 3600  # 7 gün
 
 
 class StateStore:
@@ -82,11 +85,11 @@ class StateStore:
         self._data["seen_disclosures"] = pruned
         self._save()
 
-    # ---- SON_DAKIKA global haber seen set (24 saatlik TTL) -----------------------
-    # KAP bildirimleri 14 gün saklanır ama global haber linkleri 24 saat yeterli —
-    # aynı haber ertesi gün tekrar geçerliyse zaten yeni bir event olarak gelir.
+    # ---- haber (RSS bağlantısı) seen set — KAP ile aynı süre (14 gün) -------------
+    # Eskiden 24 saatti: RSS akışında 24 saatten uzun kalan haber ertesi gün yeniden yayınlanıyordu.
+    # Dosya biçimi değişmedi (anahtar -> ilk görülme zamanı); eski kayıtlar yalnız daha uzun saklanır.
 
-    _NEWS_RETENTION_SECONDS = 24 * 3600  # 24 saat
+    _NEWS_RETENTION_SECONDS = _SEEN_RETENTION_SECONDS
 
     def load_seen_news(self) -> set[str]:
         seen: dict[str, float] = self._data.get("seen_news", {})
@@ -105,7 +108,7 @@ class StateStore:
         self._data["seen_news"] = pruned
         self._save()
 
-    # ---- makro/sektör/bist olay seen set (1 günlük TTL) -------------------------
+    # ---- makro/sektör/bist olay seen set (7 günlük TTL) -------------------------
     # Bellekte tutulduğunda GitHub Actions her çalıştırmasında sıfırlanıyor ve
     # aynı sektör/makro olayı günde onlarca kez paylaşılıyor. Diske yazılarak
     # restart/redeploy'dan sonra da tekrar tetikleme engellenir.
