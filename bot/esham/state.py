@@ -128,6 +128,33 @@ class StateStore:
         self._data["seen_market_events"] = pruned
         self._save()
 
+    # ---- yeniden deneme sayaçları (yayın/çeviri) -----------------------------------
+    # ``publish_attempts``: anahtar -> deneme sayısı (biçim değişmedi). ``publish_attempts_at``: anahtar -> ilk
+    # deneme zamanı; yalnız budama için. Akıştan düşen (bir daha hiç gelmeyen) olayın sayacı eskiden sonsuza
+    # dek kalıyordu; artık "görüldü" işaretleriyle aynı sürede (14 gün) budanır. Zaman damgası olmayan eski
+    # girdiler ilk yazımda "şimdi" damgasını alır.
+
+    def _store_attempts(self, counts: dict[str, int], stamps: dict[str, float]) -> None:
+        now = time.time()
+        cutoff = now - _SEEN_RETENTION_SECONDS
+        stamps = {k: float(stamps.get(k, now)) for k in counts}
+        self._data["publish_attempts"] = {k: v for k, v in counts.items() if stamps[k] >= cutoff}
+        self._data["publish_attempts_at"] = {k: ts for k, ts in stamps.items() if ts >= cutoff}
+        self._save()
+
+    def bump_attempt(self, key: str) -> int:
+        """Anahtarın deneme sayacını bir artırır; yeni değeri döner."""
+        counts = dict(self._data.get("publish_attempts", {}) or {})
+        counts[key] = int(counts.get(key, 0)) + 1
+        self._store_attempts(counts, dict(self._data.get("publish_attempts_at", {}) or {}))
+        return counts[key]
+
+    def clear_attempt(self, key: str) -> None:
+        counts = dict(self._data.get("publish_attempts", {}) or {})
+        if key in counts:
+            counts.pop(key)
+            self._store_attempts(counts, dict(self._data.get("publish_attempts_at", {}) or {}))
+
     # ---- margin-call önceki değer -----------------------------------------------
 
     def get_margin_prev_pct(self) -> float | None:

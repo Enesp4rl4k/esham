@@ -316,6 +316,8 @@ class NewsStream:
                     "Olay %d denemede yayınlanamadı (son durum=%s); deneme sınırı aşıldı, bir daha "
                     "denenmeyecek: %s", attempts, status, item.headline[:120],
                 )
+                print(f"::warning title=Olay yayınlanamadı::{attempts} denemede yayınlanamadı (son durum={status}); "
+                      f"bırakıldı: {item.headline[:120]}")
                 self._clear_attempts(key)
                 confirm(item)
             else:
@@ -365,29 +367,22 @@ class NewsStream:
 
     # ---- yeniden deneme sayacı (kalıcı) ------------------------------------------
 
-    def _attempts(self) -> dict:
-        try:
-            return dict(self._state.get("publish_attempts", {}) or {})
-        except Exception:  # noqa: BLE001 — test durum nesneleri get() taşımayabilir
-            return dict(getattr(self, "_mem_attempts", {}))
-
-    def _save_attempts(self, data: dict) -> None:
-        try:
-            self._state.set("publish_attempts", data)
-        except Exception:  # noqa: BLE001
-            self._mem_attempts = data
+    # Sayaç durum dosyasındadır (``StateStore.bump_attempt``: saklama süresiyle birlikte budanır). Sayaç
+    # taşımayan test durum nesnelerinde bellekte tutulur.
 
     def _bump_attempts(self, key: str) -> int:
-        data = self._attempts()
-        data[key] = int(data.get(key, 0)) + 1
-        self._save_attempts(data)
-        return data[key]
+        try:
+            return int(self._state.bump_attempt(key))
+        except Exception:  # noqa: BLE001 — test durum nesneleri sayaç taşımayabilir
+            mem = self.__dict__.setdefault("_mem_attempts", {})
+            mem[key] = int(mem.get(key, 0)) + 1
+            return mem[key]
 
     def _clear_attempts(self, key: str) -> None:
-        data = self._attempts()
-        if key in data:
-            data.pop(key)
-            self._save_attempts(data)
+        try:
+            self._state.clear_attempt(key)
+        except Exception:  # noqa: BLE001
+            self.__dict__.setdefault("_mem_attempts", {}).pop(key, None)
 
     def _record_publication(self, item: Disclosure, slug: str) -> None:
         """Bu koşuda rapora dönüşen bildirim: yayın kapısı kırılırsa `publish_gate` geri alır."""
@@ -466,6 +461,9 @@ class NewsStream:
         published = 0
         while published < max_publish and self.publish_next():
             published += 1
+        drops = getattr(self.detector, "translation_drops", 0)
+        if isinstance(drops, int) and drops:
+            print(f"Çeviri özeti: bu koşuda {drops} haber çevrilemediği için yayınlanmadı.")
         if len(self.queue) > 0:
             log.info(
                 "check_once: %d haber yayınlandı, %d haber kuyruкta kaldı (max_publish=%d).",

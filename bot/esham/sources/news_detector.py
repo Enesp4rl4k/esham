@@ -69,7 +69,14 @@ MACRO_EVENT_MAX_AGE_HOURS: float = _env_float("ESHAM_EVENT_MAX_AGE_HOURS", 18.0)
 # başlığı her zaman çevrilir (bkz. NewsDetector._turkish_headline).
 TURKISH_SOURCES = frozenset({"AA Ekonomi", "Sabah Ekonomi", "Hürriyet Ekonomi", "Investing.com TR"})
 
+# Çevrilemeyen haber (başlık ya da gövde) en çok bu kadar koşuda yeniden denenir, sonra bırakılır.
+MAX_TRANSLATION_ATTEMPTS = 3
+# Çeviriye gönderilen açıklamanın üst sınırı (karakter): RSS açıklaması makalenin tamamı olabilir; çok uzun
+# istek servis tarafından reddedilir ve haber hiç yayınlanamaz.
+MAX_DETAILS_CHARS = 1500
+
 _NEWS_KEY_PREFIXES = ("news:", "cryptonews:", "tech:")
+_DATA_TIME_RE = re.compile(r"veri zamanı:\s*(\d{2})\.(\d{2})\.(\d{4})")
 _SOURCE_LINK_RE = re.compile(r"\*\*Kaynak:\*\*\s*\[[^\]]*\]\((https?://[^)\s]+)\)")
 
 EventKind = Literal["MAKRO_HAREKET", "SEKTÖR_HAREKET", "BIST_HAREKET", "SON_DAKIKA", "KRIPTO_HAREKET", "TEKNOLOJI_HAREKET"]
@@ -162,12 +169,32 @@ def _data_day(as_of: object) -> str | None:
     return as_of.isoformat()  # type: ignore[attr-defined]
 
 
+def _weekday_age(as_of: datetime, now: datetime) -> timedelta:
+    """``as_of``'tan ``now``'a geçen süre; hafta sonu (Cumartesi 00:00 – Pazartesi 00:00 TSİ) SAYILMAZ.
+
+    Koşular yalnız hafta içidir: Cuma akşamı kapanan borsanın (DAX, ABD) kapanışı Pazartesi sabahı 57 saatlik
+    olur ve düz yaş kuralıyla hiç raporlanmazdı. Resmî tatiller sayılır (tatilde eskiyen veri eski kalır).
+    """
+    start, end = as_of.astimezone(TR_TZ), now.astimezone(TR_TZ)
+    if end <= start:
+        return end - start
+    skipped = timedelta(0)
+    day = start.replace(hour=0, minute=0, second=0, microsecond=0)
+    while day < end:
+        nxt = day + timedelta(days=1)
+        if day.weekday() >= 5:
+            skipped += min(nxt, end) - max(day, start)
+        day = nxt
+    return (end - start) - skipped
+
+
 def _is_recent(as_of: datetime | None, now: datetime) -> bool:
-    """Makro veri hâlâ "yeni" mi: zamanı biliniyor ve MACRO_EVENT_MAX_AGE_HOURS'tan eski (ya da gelecekte) değil."""
+    """Makro veri hâlâ "yeni" mi: zamanı biliniyor ve hafta sonu sayılmadan MACRO_EVENT_MAX_AGE_HOURS'tan eski
+    (ya da gelecekte) değil."""
     if as_of is None:
         return False
     aware = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone.utc)
-    age = now - aware
+    age = _weekday_age(aware, now)
     return timedelta(hours=-1) <= age <= timedelta(hours=MACRO_EVENT_MAX_AGE_HOURS)
 
 
@@ -215,7 +242,7 @@ def _macro_event(ticker: MacroTicker) -> MarketEvent:
         value_str=ticker.value_str,
         change_str=change,
         headline=headline,
-        key=_dedup_key("macro", ticker.label, _data_day(ticker.as_of)),
+        key=_dedup_key("macro", ticker.label, ticker.session_day),
         tags=tags,
         details=details,
     )
@@ -264,6 +291,11 @@ class NewsDetector:
         self._seen_news_keys: set[str] = self._state.load_seen_news()
         # scan()'in döndürdüğü, yayın sonucu henüz belli olmayan olaylar (yalnız bellekte).
         self._pending: set[str] = set()
+        # Disk korumasından (bugünün rapor dosyaları) türetilen anahtarlar: yalnız bu süreçte geçerli, durum
+        # dosyasına YAZILMAZ (yazılırsa tahmini anahtarlar 7 gün kalır ve sonraki günün verisini yutar).
+        self._guard_keys: set[str] = set()
+        # Bu koşuda çevrilemediği için yayınlanmayan haber sayısı (koşu sonu özeti için).
+        self.translation_drops: int = 0
         # Disk üzerindeki bugün yayınlanmış raporları seen set'e ekle (CI/stateless konteyner koruması)
         self._populate_seen_from_disk_reports()
 
@@ -290,7 +322,7 @@ class NewsDetector:
 
     def _known(self, key: str) -> bool:
         return (key in self._seen_keys or key in self._seen_news_keys
-                or key in getattr(self, "_pending", ()))
+                or key in getattr(self, "_pending", ()) or key in getattr(self, "_guard_keys", ()))
 
     def _hold(self, key: str) -> None:
         """Olay kuyruğa gidiyor: yayın sonucu gelene kadar yalnız bellekte beklemede."""
@@ -323,9 +355,12 @@ class NewsDetector:
         - veya state dosyası silinse dahi,
         bugün web sitesine commit edilmiş hiçbir varlık/haber ikinci kez paylaşılmaz.
 
-        Rapor dosyası Türkiye gününü taşır; piyasa anahtarları ise VERİ gününe göredir (bugün yayınlanan rapor
-        dünkü kapanışı anlatıyor olabilir), bu yüzden anahtarlar bugün ve dün için eklenir. Haberin bağlantısı
-        raporda ayrı bir alan olarak DEĞİL, gövdedeki "**Kaynak:** [ad](bağlantı)" satırında durur.
+        Rapor dosyası YAYIN gününü taşır; makro anahtarı ise VERİ gününe göredir (bugün yayınlanan rapor dünkü
+        kapanışı anlatıyor olabilir). Veri günü rapor gövdesindeki "veri zamanı" satırından okunur (borsanın
+        yerel günü TSİ gününden bir gün geride olabilir: o gün ve bir öncesi); satır yoksa bugün ve dün
+        varsayılır. Bu anahtarlar TAHMİNDİR: yalnız bellekte (`_guard_keys`) tutulur, durum dosyasına yazılmaz.
+        Haberin bağlantısı raporda ayrı bir alan olarak DEĞİL, gövdedeki "**Kaynak:** [ad](bağlantı)" satırında
+        durur; bağlantı kesin bilgidir ve kalıcı kümeye eklenir.
         """
         try:
             now = _now()
@@ -336,9 +371,23 @@ class NewsDetector:
             reports_dir = settings.content_dir
             if not reports_dir.exists():
                 return
+            guard = self._guard_keys
             report_files = [f for day in file_days for f in reports_dir.glob(f"{day}-*.json")]
             for report_file in report_files:
                 fname = report_file.stem.lower()
+                try:
+                    data = json.loads(report_file.read_text(encoding="utf-8"))
+                except Exception:
+                    data = {}
+                if not isinstance(data, dict):
+                    data = {}
+                macro_days = days
+                if m := _DATA_TIME_RE.search(data.get("body") or ""):
+                    try:
+                        data_day = datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).date()
+                        macro_days = [data_day.isoformat(), (data_day - timedelta(days=1)).isoformat()]
+                    except ValueError:
+                        pass
                 for macro_name, macro_lbl in (
                     ("nasdaq", "NASDAQ"),
                     ("s-p-500", "S&P 500"),
@@ -355,9 +404,8 @@ class NewsDetector:
                     ("abd-10-yillik", "ABD 10Y"),
                 ):
                     if macro_name in fname:
-                        for day in days:
-                            self._seen_keys.add(f"macro:{macro_lbl}:{day}")
-                            self._seen_keys.add(f"macro:{macro_name}:{day}")
+                        for day in macro_days:
+                            guard.add(f"macro:{macro_lbl}:{day}")
 
                 for crypto_label, crypto_sym in (
                     ("bitcoin", "BTC-USD"),
@@ -367,21 +415,18 @@ class NewsDetector:
                 ):
                     if crypto_label in fname:
                         for day in file_days:
-                            self._seen_keys.add(f"crypto:{crypto_sym}:{day}")
-                            self._seen_keys.add(f"crypto:{crypto_label}:{day}")
+                            guard.add(f"crypto:{crypto_sym}:{day}")
 
                 if "bist-seans-acilisi" in fname or "xu100" in fname:
-                    for day in days:
-                        self._seen_keys.add(f"bist:XU100:{day}")
+                    for day in file_days:
+                        guard.add(f"bist:XU100:{day}")
 
                 try:
-                    with open(report_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
                     for tag in data.get("tags", []):
                         if len(tag) in (4, 5) and tag.isupper():
-                            for day in days:
-                                self._seen_keys.add(f"hisse:{tag}:{day}")
-                                self._seen_keys.add(f"sector:{tag}:{day}")
+                            for day in file_days:
+                                guard.add(f"hisse:{tag}:{day}")
+                                guard.add(f"sector:{tag}:{day}")
                     links = _SOURCE_LINK_RE.findall(data.get("body") or "")
                     if data.get("source_url"):
                         links.append(data["source_url"])
@@ -616,8 +661,7 @@ class NewsDetector:
                     self._mark(key)  # kalıcı karar: önemsiz haber
                     continue
 
-            # Türkçe başlık üretilemediyse yayınlanmaz; işaret konmaz (çeviri servisi düzelince yeniden denenir).
-            headline = self._turkish_headline(item, translated)
+            headline, details = self._turkish_texts(key, item, translated)
             if not headline:
                 continue
 
@@ -635,7 +679,7 @@ class NewsDetector:
                 headline=headline,
                 key=key,
                 tags=tags,
-                details=self._turkish_details(item),
+                details=details,
                 source_url=item.link,
                 source_name=item.source or "",
                 custom_category=target_category,
@@ -738,11 +782,8 @@ class NewsDetector:
                     self._mark(key)  # kalıcı karar: önemsiz haber
                     continue
 
-            headline = self._turkish_headline(item, translated)
+            headline, details = self._turkish_texts(key, item, translated)
             if not headline:
-                # Türkçe başlık üretilemedi: yayınlanmaz. Eskisi gibi kalıcı karar (her koşuda yeniden model
-                # çağrısı yapılmasın).
-                self._mark(key)
                 continue
             self._hold(key)
             event = MarketEvent(
@@ -754,7 +795,7 @@ class NewsDetector:
                 headline=headline,
                 key=key,
                 tags=["Kripto", "DijitalVarlıklar"],
-                details=self._turkish_details(item),
+                details=details,
                 source_url=item.link,
                 source_name=item.source or "",
                 custom_category="kripto",
@@ -809,11 +850,8 @@ class NewsDetector:
                     self._mark(key)  # kalıcı karar: önemsiz haber
                     continue
 
-            headline = self._turkish_headline(item, translated)
+            headline, details = self._turkish_texts(key, item, translated)
             if not headline:
-                # Türkçe başlık üretilemedi: yayınlanmaz. Eskisi gibi kalıcı karar (her koşuda yeniden model
-                # çağrısı yapılmasın).
-                self._mark(key)
                 continue
             self._hold(key)
             event = MarketEvent(
@@ -825,7 +863,7 @@ class NewsDetector:
                 headline=headline,
                 key=key,
                 tags=["Teknoloji", "YapayZeka", "AI"],
-                details=self._turkish_details(item),
+                details=details,
                 source_url=item.link,
                 source_name=item.source or "",
                 custom_category="teknoloji",
@@ -864,14 +902,52 @@ class NewsDetector:
         return ensure_turkish(candidate)
 
     @staticmethod
-    def _turkish_details(item: object) -> str:
-        """Haber açıklaması Türkçe olarak; yabancı kaynakta çevrilemiyorsa boş (İngilizce gövde yayınlanmaz)."""
-        desc = getattr(item, "description", "") or ""
+    def _turkish_details(item: object) -> str | None:
+        """Haber açıklaması Türkçe olarak; açıklama yoksa "", yabancı kaynakta çevrilemiyorsa None."""
+        desc = (getattr(item, "description", "") or "").strip()
         if not desc:
             return ""
         if getattr(item, "source", "") in TURKISH_SOURCES:
             return translate_to_turkish(desc) if is_mostly_english(desc) else desc
-        return translate_to_turkish(desc, force=True)
+        if len(desc) > MAX_DETAILS_CHARS:
+            cut = desc[:MAX_DETAILS_CHARS]
+            end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "), cut.rfind("\n"))
+            desc = cut[:end + 1].strip() if end > MAX_DETAILS_CHARS // 2 else cut.rsplit(" ", 1)[0]
+        return translate_to_turkish(desc, force=True) or None
+
+    def _turkish_texts(self, key: str, item: object, ai_title: str | None) -> tuple[str, str]:
+        """(Türkçe başlık, Türkçe gövde). Biri üretilemiyorsa ("", "") döner ve haber YAYINLANMAZ: İngilizce ya
+        da gövdesiz yayın yerine sonraki koşuda yeniden denenir; MAX_TRANSLATION_ATTEMPTS koşudan sonra
+        bırakılır (kalıcı işaret). Her düşen haber Actions'ta uyarı olarak görünür."""
+        attempt_key = f"translate:{key}"
+        headline = self._turkish_headline(item, ai_title)
+        details = self._turkish_details(item) if headline else None
+        if headline and details is not None:
+            try:
+                self._state.clear_attempt(attempt_key)
+            except Exception:  # noqa: BLE001 — sayaç temizliği yayını engellemez
+                pass
+            return headline, details
+        part = "gövde" if headline else "başlık"
+        self.translation_drops = getattr(self, "translation_drops", 0) + 1
+        try:
+            attempts = int(self._state.bump_attempt(attempt_key))
+        except Exception:  # noqa: BLE001 — sayaç tutulamıyorsa sonsuz deneme yerine hemen bırak
+            attempts = MAX_TRANSLATION_ATTEMPTS
+        title = (getattr(item, "title", "") or "")[:120]
+        source = getattr(item, "source", "") or "?"
+        if attempts >= MAX_TRANSLATION_ATTEMPTS:
+            self._mark(key)
+            try:
+                self._state.clear_attempt(attempt_key)
+            except Exception:  # noqa: BLE001
+                pass
+            print(f"::warning title=Haber çevrilemedi::{part} {attempts} koşuda Türkçeye çevrilemedi; haber "
+                  f"yayınlanmadı ve bırakıldı [{source}]: {title}")
+        else:
+            print(f"::warning title=Haber çevrilemedi::{part} Türkçeye çevrilemedi (deneme {attempts}/"
+                  f"{MAX_TRANSLATION_ATTEMPTS}); haber yayınlanmadı, sonraki koşuda yeniden denenecek [{source}]: {title}")
+        return "", ""
 
     def reset(self) -> None:
         """Görülmüş anahtarları sıfırlar — test veya günlük reset için."""

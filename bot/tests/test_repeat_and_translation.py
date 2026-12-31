@@ -344,3 +344,145 @@ def test_turkish_source_is_neither_translated_nor_dropped(env, monkeypatch, sour
     events = _detector(news=[item])._scan_global_news()
     assert [(e.headline, e.details) for e in events] == [(title, desc)]
     assert calls == []
+
+
+# ---- 4) inceleme bulguları: disk koruması, borsanın yerel günü, hafta sonu, görünür uyarı ---------------
+
+ET = -5 * 3600  # kış saati: New York UTC-5
+
+
+def _nasdaq(as_of, pct=1.2):
+    return MacroTicker("NASDAQ", 23000.0, pct, prev=22700.0, as_of=as_of, utc_offset=ET)
+
+
+def _publish_report(env, name: str, body: str) -> None:
+    (env.reports / name).write_text(json.dumps({"title": "x", "tags": [], "body": body}), encoding="utf-8")
+
+
+def test_disk_guard_does_not_swallow_the_next_days_close(env, monkeypatch):
+    # Pazartesi (21.12) DAX kapanışı Salı 09:05'te yayınlanır: anahtar Pazartesi, rapor dosyası Salı.
+    monday_close = _dax(as_of=datetime(2026, 12, 21, 19, 35, tzinfo=TR_TZ))
+    _clock(monkeypatch, datetime(2026, 12, 22, 9, 5, tzinfo=TR_TZ))
+    det = _detector(macro=[monday_close])
+    events = det._scan_macro()
+    assert [e.key for e in events] == ["macro:DAX:2026-12-21"]
+    det.confirm(events[0])
+    _publish_report(env, "2026-12-22-dax-onceki-kapanisa-gore-1-41-26-305-62.json", events[0].details)
+
+    # Salı içinde başka koşular: koruma devrede, başka bir olay da kalıcı işaret yazdırıyor.
+    _clock(monkeypatch, datetime(2026, 12, 22, 12, 5, tzinfo=TR_TZ))
+    det = _detector(macro=[monday_close])
+    assert det._scan_macro() == []
+    det._mark("hisse:THYAO:2026-12-22")  # başka bir piyasa olayı yayınlandı: _seen_keys diske yazılır
+
+    # Çarşamba 09:05: Salı kapanışı yeni veridir, yayınlanmalı.
+    _clock(monkeypatch, datetime(2026, 12, 23, 9, 5, tzinfo=TR_TZ))
+    tuesday_close = _dax(as_of=datetime(2026, 12, 22, 19, 35, tzinfo=TR_TZ), pct=-1.2)
+    assert [e.key for e in _detector(macro=[tuesday_close])._scan_macro()] == ["macro:DAX:2026-12-22"]
+
+
+def test_disk_guard_still_blocks_the_same_data_when_state_is_lost(env, monkeypatch):
+    monday_close = _dax(as_of=datetime(2026, 12, 21, 19, 35, tzinfo=TR_TZ))
+    _clock(monkeypatch, datetime(2026, 12, 22, 9, 5, tzinfo=TR_TZ))
+    event = _detector(macro=[monday_close])._scan_macro()[0]
+    _publish_report(env, "2026-12-22-dax-onceki-kapanisa-gore-1-41-26-305-62.json", event.details)
+    # Durum dosyası hiç yazılmadı (temiz konteyner): aynı veri yine de ikinci kez olay olmaz.
+    _clock(monkeypatch, datetime(2026, 12, 22, 9, 20, tzinfo=TR_TZ))
+    assert _detector(macro=[monday_close])._scan_macro() == []
+
+
+def test_us_session_crossing_turkish_midnight_has_one_key(env, monkeypatch):
+    # Aynı ABD seansı (22.12, New York): 23:06 TSİ ve ertesi gün 01:15 TSİ.
+    _clock(monkeypatch, datetime(2026, 12, 22, 23, 10, tzinfo=TR_TZ))
+    det = _detector(macro=[_nasdaq(datetime(2026, 12, 22, 23, 6, tzinfo=TR_TZ))])
+    first = det._scan_macro()
+    assert [e.key for e in first] == ["macro:NASDAQ:2026-12-22"]
+    det.confirm(first[0])
+    _clock(monkeypatch, datetime(2026, 12, 23, 9, 5, tzinfo=TR_TZ))
+    assert _detector(macro=[_nasdaq(datetime(2026, 12, 23, 1, 15, tzinfo=TR_TZ))])._scan_macro() == []
+
+
+def test_friday_us_close_is_reported_once_on_monday_morning(env, monkeypatch):
+    friday_close = _nasdaq(datetime(2026, 12, 19, 0, 0, tzinfo=TR_TZ))  # Cuma 16:00 New York = Cumartesi 00:00 TSİ
+    _clock(monkeypatch, datetime(2026, 12, 21, 9, 5, tzinfo=TR_TZ))  # Pazartesi sabahı: 57 saat sonra
+    det = _detector(macro=[friday_close])
+    events = det._scan_macro()
+    assert [e.key for e in events] == ["macro:NASDAQ:2026-12-18"]
+    det.confirm(events[0])
+    _clock(monkeypatch, datetime(2026, 12, 21, 9, 20, tzinfo=TR_TZ))
+    assert _detector(macro=[friday_close])._scan_macro() == []
+    # Hafta içi aynı yaştaki veri (tatil) hâlâ eskidir; Pazartesi öğleden sonra Cuma kapanışı da eskidir.
+    _clock(monkeypatch, datetime(2026, 12, 25, 9, 5, tzinfo=TR_TZ))
+    assert _detector(macro=[_nasdaq(datetime(2026, 12, 23, 0, 0, tzinfo=TR_TZ))])._scan_macro() == []
+    _clock(monkeypatch, datetime(2026, 12, 28, 19, 0, tzinfo=TR_TZ))
+    assert _detector(macro=[_nasdaq(datetime(2026, 12, 26, 0, 0, tzinfo=TR_TZ))])._scan_macro() == []
+
+
+@pytest.mark.parametrize("scan,kwarg", [("_scan_crypto_news", "crypto_news"), ("_scan_tech_news", "tech"),
+                                        ("_scan_global_news", "news")])
+def test_news_with_untranslatable_body_waits_then_is_given_up_with_a_warning(env, monkeypatch, capsys, scan, kwarg):
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    title = "Coinbase confirms exploit as dollar yield jumps, user funds safe"
+    item = GlobalNewsItem(title, "https://example.com/coinbase", source="Reuters Business",
+                          description="Coinbase confirms an exploit; user funds remain safe, exchange says.")
+    # Başlık çevriliyor, gövde çevrilemiyor → yayınlanmaz (İngilizce ya da boş gövdeyle çıkmaz), yeniden denenir.
+    calls = _translator(monkeypatch, lambda text: TURKISH if text == title else None)
+    for attempt in range(1, 4):
+        det = _detector(**{kwarg: [item]})
+        assert getattr(det, scan)() == [] and det.translation_drops == 1
+        out = capsys.readouterr().out
+        assert "::warning title=Haber çevrilemedi" in out and title[:40] in out
+        assert ("bırakıldı" in out) is (attempt == 3)
+    # 3 denemeden sonra bırakılır: bir daha model/çeviri çağrısı yapılmaz.
+    calls.clear()
+    assert getattr(_detector(**{kwarg: [item]}), scan)() == [] and calls == []
+
+    # Arada çeviri düzelirse haber Türkçe gövdeyle yayınlanır ve sayaç temizlenir.
+    other = GlobalNewsItem(title, "https://example.com/other", source="Reuters Business", description=item.description)
+    assert getattr(_detector(**{kwarg: [other]}), scan)() == []
+    _translator(monkeypatch, lambda text: TURKISH if text == title else "Coinbase açığı doğruladı; fonlar güvende.")
+    events = getattr(_detector(**{kwarg: [other]}), scan)()
+    assert [e.details for e in events] == ["Coinbase açığı doğruladı; fonlar güvende."]
+    assert not any("other" in k for k in state_mod.get_state().get("publish_attempts", {}))
+
+
+def test_translation_service_outage_and_run_summary_are_visible(env, monkeypatch, capsys):
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    monkeypatch.setattr(translation, "_consecutive_failures", 0)
+    items = [GlobalNewsItem(f"Bitcoin rally number {i} lifts crypto funds", f"https://example.com/{i}", source="CoinDesk")
+             for i in range(4)]
+    _translator(monkeypatch, lambda text: None)
+    stream, calls = _stream(monkeypatch, _detector(crypto_news=items), [])
+    stream.check_once()
+    out = capsys.readouterr().out
+    assert calls == [] and out.count("::warning title=Çeviri servisi hata veriyor") == 1
+    assert "Çeviri özeti: bu koşuda 4 haber çevrilemediği için yayınlanmadı." in out
+
+
+def test_given_up_event_raises_a_visible_warning(env, monkeypatch, capsys):
+    item = GlobalNewsItem(ENGLISH, "https://example.com/coinbase", source="CoinDesk")
+    _translator(monkeypatch, lambda text: TURKISH)
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    for _ in range(3):
+        stream, _calls = _stream(monkeypatch, _detector(crypto_news=[item]), [("blocked", None, False)])
+        stream.check_once()
+    assert capsys.readouterr().out.count("::warning title=Olay yayınlanamadı") == 1
+
+
+def test_attempt_counters_are_pruned_with_the_retention_period(env, monkeypatch):
+    # Eski biçimli sayaç (zaman damgasız) okunur; akıştan düşen olayın girdisi 14 gün sonra budanır.
+    env.state_path.write_text(json.dumps({"publish_attempts": {"event:news:https://example.com/eski": 2}}),
+                              encoding="utf-8")
+    _clock(monkeypatch, datetime(2026, 12, 25, 12, 0, tzinfo=TR_TZ))
+    st = state_mod.get_state()
+    assert st.bump_attempt("event:news:https://example.com/eski") == 3
+    assert st.bump_attempt("event:news:https://example.com/yeni") == 1
+    _clock(monkeypatch, datetime(2027, 1, 5, 12, 0, tzinfo=TR_TZ))  # 11 gün sonra
+    st = state_mod.get_state()
+    assert st.bump_attempt("event:news:https://example.com/ucuncu") == 1
+    assert len(st.get("publish_attempts")) == 3
+    _clock(monkeypatch, datetime(2027, 1, 12, 12, 0, tzinfo=TR_TZ))  # ilk ikisi 18 günlük, üçüncü 7 günlük
+    st = state_mod.get_state()
+    st.clear_attempt("yok")
+    assert st.bump_attempt("event:news:https://example.com/dorduncu") == 1
+    assert sorted(k.rsplit("/", 1)[1] for k in st.get("publish_attempts")) == ["dorduncu", "ucuncu"]

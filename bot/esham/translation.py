@@ -67,6 +67,23 @@ def is_mostly_english(text: str) -> bool:
     return False
 
 
+# Çeviri servisinin üst üste hata sayısı (süreç içi). Eşiğe ulaşınca GitHub Actions'ta TEK uyarı basılır:
+# servis yokken yabancı kaynaklı haberler sessizce yayınlanmaz kalmasın.
+SERVICE_WARN_AFTER = 3
+_consecutive_failures = 0
+
+
+def _note_service(ok: bool) -> None:
+    global _consecutive_failures
+    if ok:
+        _consecutive_failures = 0
+        return
+    _consecutive_failures += 1
+    if _consecutive_failures == SERVICE_WARN_AFTER:
+        print(f"::warning title=Çeviri servisi hata veriyor::Üst üste {SERVICE_WARN_AFTER} çeviri isteği başarısız; "
+              "yabancı kaynaklı haberler çevrilemediği için yayınlanamıyor.")
+
+
 def _words(text: str) -> list[str]:
     return re.sub(r"[^0-9a-zA-ZçğıöşüÇĞİÖŞÜ]+", " ", text).lower().split()
 
@@ -122,6 +139,7 @@ def translate_to_turkish(text: str, timeout: int = 6, *, force: bool = False) ->
         data = resp.json()
         translated = "".join([item[0] for item in data[0] if item and item[0]])
         translated = translated.strip()
+        _note_service(True)
 
         if translated and looks_untranslated(translated, text):
             log.warning("Çeviri servisi metni çevirmeden geri verdi; kullanılmadı: '%s'", text[:60])
@@ -131,6 +149,7 @@ def translate_to_turkish(text: str, timeout: int = 6, *, force: bool = False) ->
             return translated
     except Exception as exc:
         log.warning("Çeviri servisi hatası (%s): %s", text[:40], exc)
+        _note_service(False)
 
     return ""
 
