@@ -48,6 +48,8 @@ DEFAULT_BUDGET_SECONDS = 840.0
 CATCHUP_AFTER_HOURS = 168
 CATCHUP_FACTOR = 2
 CHECKPOINT_EVERY = 25
+#: Üst üste bu kadar fon yanıt vermezse TEFAS takılmış sayılır, döngü durur (2026-12-15: 5 fon x ~193 sn = tüm bütçe).
+MAX_CONSECUTIVE_FAILS = 3
 FAIL_BACKOFF_DAYS = 2
 FUND_TYPES = ("YAT", "BYF")  # EMK (emeklilik) bilerek yok
 
@@ -414,6 +416,7 @@ def run_funds(
             bench = next(((dd.get("benchmarks") or {}) for dd in details.values() if dd.get("benchmarks")), {})
     ranks = T.rank_in_categories(tables["YAT"])
     since_ckpt = 0
+    consecutive_fails = 0
     for i, code in enumerate(todo, 1):
         if deadline is not None and time.monotonic() >= deadline:
             report.skipped.extend(todo[i - 1:])
@@ -436,12 +439,19 @@ def run_funds(
             log.warning("Fon atlandı %s: %s", code, exc)
             report.failed.append(code)
             merged[code]["last_fail"] = now_iso
+            consecutive_fails += 1
+            if consecutive_fails >= MAX_CONSECUTIVE_FAILS:
+                report.blocked = f"TEFAS üst üste {consecutive_fails} fonda yanıt vermedi"
+                report.skipped.extend(todo[i:])
+                log.error("%s; döngü durduruldu, ilerleme korundu (%d/%d).", report.blocked, i, len(todo))
+                break
             continue
         if not fund["prices"]:
             log.warning("Fiyat serisi yok, atlandı: %s", code)
             report.failed.append(code)
             merged[code]["last_fail"] = now_iso
             continue
+        consecutive_fails = 0
         fund["fund_type"] = by_code[code]["fund_type"]
         fund["updated_at"] = now_iso
         _write(d / "funds" / f"{code}.json", fund)
