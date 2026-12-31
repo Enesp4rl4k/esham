@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.5822,
+  "margin_prev_pct": 0.533,
   "seen_market_events": {
     "news:https://www.bloomberg.com/news/videos/2026-12-31/markets-could-be-fighting-the-fed-in-early-2027-dawson-video": 1798726022.2622435,
     "news:https://tr.investing.com/news/analyst-ratings/sharonai-holdings-hissesine-brileydan-78-dolarlk-hedefle-al-notu-93CH-4207173": 1798726022.2622435,
@@ -8593,7 +8593,7 @@
   "daily_post_counts": {
     "2026-12-29": 15,
     "2026-12-30": 15,
-    "2026-12-31": 7
+    "2026-12-31": 8
   },
   "run_publications": [
     {
@@ -8605,5 +8605,5 @@
       "slug": "torunlar-gayrimenkul-yatirim-ortakligi-a-s-sirketimizin-100-hissedari-oldugu-bagli-ortakligi-ile-kolaylastirilmis-usulde-birlesmesine-iliskin-ticaret-sicil-onayi-1720103-2026-12-31"
     }
   ],
-  "margin_prev_date": "2026-12-29"
+  "margin_prev_date": "2026-12-30"
 }
