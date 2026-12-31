@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T16:24:50+03:00",
+  "updatedAt": "2026-12-31T18:29:43+03:00",
   "date": "2026-12-31",
   "indices": [
     {
@@ -16,6 +16,21 @@
       "volumeKg": 13886802.7,
       "volumeTon": 13886.8,
       "volumeStr": "13.886,8 Ton"
+    },
+    {
+      "code": "TRBBGD",
+      "asOf": "2026-12-29",
+      "name": "TÜRİB Buğday Endeksi",
+      "value": 8357.56,
+      "valueStr": "8.357,56",
+      "change": 21.73,
+      "changePct": 0.26,
+      "changeStr": "+0,26%",
+      "high": 8357.56,
+      "low": 8357.56,
+      "volumeKg": 1590264.0,
+      "volumeTon": 1590.3,
+      "volumeStr": "1.590,3 Ton"
     },
     {
       "code": "TRBMSR",
@@ -130,9 +145,9 @@
       "totalSpreadPct": -15.45,
       "status": "TMO_ALIM_CIVARINDA",
       "commentary": "TÜRİB fiyatı (16,50 TL/kg), TMO 2026 alım fiyatı (16,50 TL/kg) ile aynı; veri tarihi 2026-12-29.",
-      "asOf": "2026-12-29",
       "carriedSince": "2026-12-31",
-      "stale": true
+      "stale": true,
+      "asOf": "2026-12-29"
     }
   ],
   "storageBacktest": {
@@ -506,22 +521,25 @@
         "opportunityLevel": "NET_FARK_YOK",
         "notes": "Fiyat farkı (0.25 TL/kg), nakliye varsayımını (0.50 TL/kg) aşmıyor."
       }
-    ]
+    ],
+    "asOf": "2026-12-28",
+    "carriedSince": "2026-12-31",
+    "stale": true
   },
   "agriBist": {
     "date": "2026-12-29",
-    "xgidaPrice": "11.032,57",
-    "xgidaChange": "+%1,38",
+    "xgidaPrice": "11.123,11",
+    "xgidaChange": "+%2,21",
     "xgidaAsOf": "2026-12-31",
     "turibHububatIndex": "7.952,60",
     "turibHububatChange": "-0,25%",
-    "macroTakeaway": "BIST Gıda Endeksi (XGIDA) +%1,38 hareket ederken, TÜRİB Hububat Endeksi -0,25% seviyesinde.",
+    "macroTakeaway": "BIST Gıda Endeksi (XGIDA) +%2,21 hareket ederken, TÜRİB Hububat Endeksi -0,25% seviyesinde.",
     "companies": [
       {
         "ticker": "ULUUN",
         "companyName": "Ulusoy Un Sanayi",
-        "stockPrice": "5,80",
-        "stockChange": "+%0,52",
+        "stockPrice": "5,77",
+        "stockChange": "%0,00",
         "commodity": "BUĞDAY EKMEKLİK",
         "commodityPrice": 18.0,
         "commodityChange": -4.7,
@@ -531,8 +549,8 @@
       {
         "ticker": "PETUN",
         "companyName": "Pınar Et ve Un",
-        "stockPrice": "8,73",
-        "stockChange": "+%0,69",
+        "stockPrice": "8,68",
+        "stockChange": "+%0,12",
         "commodity": "BUĞDAY EKMEKLİK",
         "commodityPrice": 18.0,
         "commodityChange": -4.7,
@@ -542,8 +560,8 @@
       {
         "ticker": "TATGD",
         "companyName": "Tat Gıda",
-        "stockPrice": "15,72",
-        "stockChange": "+%2,01",
+        "stockPrice": "15,86",
+        "stockChange": "+%2,92",
         "commodity": "BUĞDAY MAKARNALIK",
         "commodityPrice": 16.5,
         "commodityChange": -7.15,
@@ -553,8 +571,8 @@
       {
         "ticker": "TUKAS",
         "companyName": "Tukaş Gıda",
-        "stockPrice": "1,95",
-        "stockChange": "+%2,63",
+        "stockPrice": "1,87",
+        "stockChange": "-%1,58",
         "commodity": "BUĞDAY EKMEKLİK",
         "commodityPrice": 18.0,
         "commodityChange": -4.7,
@@ -583,7 +601,7 @@
       "eurTryEnd": 54.7771,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-31T13:28:38+00:00",
+      "fetchedAt": "2026-12-31T15:31:04+00:00",
       "commentary": "'BUĞDAY EKMEKLİK' 2025-12-31 - 2026-12-30 döneminde TL bazında %32.5, USD bazında %10.0, EUR bazında %21.6 değişti (TCMB döviz alış kuru; 2025-12-31 ve 2026-12-30 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
@@ -612,12 +630,12 @@
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-31T16:29:19+03:00",
+    "updatedAt": "2026-12-31T18:31:09+03:00",
     "date": "2026-12-31",
     "oilBenchmarks": {
       "brent": {
-        "price": 89.03,
-        "priceStr": "$89.03",
+        "price": 89.88,
+        "priceStr": "$89.88",
         "changePct": null,
         "changeStr": ""
       }
@@ -663,7 +681,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -673,7 +691,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -683,7 +701,7 @@
       "sourceUrl": "https://www.tmo.gov.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -693,7 +711,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-30",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -703,9 +721,9 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-28",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
-      "stale": false,
-      "status": "fresh"
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
+      "stale": true,
+      "status": "stale"
     },
     "agriBist": {
       "label": "Agri-BIST radarı",
@@ -713,7 +731,7 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -723,7 +741,7 @@
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -733,7 +751,7 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-31",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -743,7 +761,7 @@
       "sourceUrl": "https://portwatch.imf.org/",
       "undatedCount": 0,
       "asOf": "2026-12-27",
-      "fetchedAt": "2026-12-31T16:24:50+03:00",
+      "fetchedAt": "2026-12-31T18:29:43+03:00",
       "stale": false,
       "status": "fresh"
     }
