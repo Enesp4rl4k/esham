@@ -13,7 +13,7 @@ from typing import Any
 
 from ..config import PROJECT_ROOT, get_logger
 from ..freshness import build_section_meta
-from ..sources.turib import VARSAYILAN_URUNLER, TuribSource, change_text
+from ..sources.turib import VARSAYILAN_URUNLER, TuribSource, change_text, latest_day_products
 from ..sources.tmo import TmoSource, fark_cumlesi
 from ..sources.real_returns import RealReturnsCalculator
 from ..sources.storage_backtest import (
@@ -303,17 +303,22 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
             })
 
         # Bülten Özeti: toplam yoksa bölüm boş kalır (aşağıda son iyi özet kendi tarihiyle taşınır).
+        # "Günlük" toplam TEK güne aittir: yalnız en yeni işlem gününün ürünleri toplanır, tarih o gündür. Başka
+        # günde kalmış ürün toplama girmez; sayfa bunu "Kapsam: N/M ürün" diye yazar (satırı kendi tarihiyle durur).
+        total_day, total_rows = latest_day_products(snap.products)
+        total_tons = sum(p.volume_kg for p in total_rows) / 1000.0
+        total_tl = sum(p.volume_tl for p in total_rows)
         summary = {
-            "totalVolumeTon": snap.total_volume_tons,
-            "totalVolumeTonStr": f"{snap.total_volume_tons:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
-            "totalValueTl": snap.total_volume_tl,
-            "totalValueTlStr": f"{snap.total_volume_tl:,.0f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
+            "totalVolumeTon": total_tons,
+            "totalVolumeTonStr": f"{total_tons:,.1f} Ton".replace(",", "X").replace(".", ",").replace("X", "."),
+            "totalValueTl": total_tl,
+            "totalValueTlStr": f"{total_tl:,.0f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
             # Toplam yalnız ürünlerden hesaplanır; işlem görmemiş bir endeksin eski tarihi özete yazılmaz.
-            "asOf": min((p.date for p in snap.products if p.date), default=None),
+            "asOf": total_day or None,
             "hububatIndex": snap.hububat_index.price if snap.hububat_index else None,
             "summaryText": snap.summary_text,
-            # Toplam yalnız çekilebilen ürünleri kapsar; kaçını kapsadığı sayfada yazılır.
-            "productCount": len(snap.products),
+            # Toplam yalnız o günün çekilebilen ürünlerini kapsar; kaçını kapsadığı sayfada yazılır.
+            "productCount": len(total_rows),
             "expectedProductCount": len(VARSAYILAN_URUNLER),
         }
         if _has_volume(summary):

@@ -62,6 +62,65 @@ def period_change(bars: list[tuple[date, float]], period: str = "1d") -> PeriodC
     return PeriodChange((last_c - base_c) / base_c * 100.0, base_d, last_d, last_c)
 
 
+def _price_day_rows(result: dict) -> tuple[date, list[tuple[date, object, object]]] | None:
+    """(son işlemin borsa yerel günü, [(bar günü, kapanış, açılış)]); son işlem zamanı yoksa None."""
+    meta = result.get("meta") if isinstance(result, dict) else None
+    if not isinstance(meta, dict) or not is_number(meta.get("regularMarketTime")):
+        return None
+    tz = timezone(timedelta(seconds=int(meta.get("gmtoffset") or 0)))
+    try:
+        price_day = datetime.fromtimestamp(int(meta["regularMarketTime"]), tz=tz).date()
+        quote = ((result.get("indicators") or {}).get("quote") or [{}])[0] or {}
+    except (TypeError, ValueError, OverflowError, OSError, IndexError, AttributeError):
+        return None
+    ts = result.get("timestamp") or []
+    closes, opens = quote.get("close") or [], quote.get("open") or []
+    rows: list[tuple[date, object, object]] = []
+    for i, t in enumerate(ts):
+        try:
+            day = datetime.fromtimestamp(int(t), tz=tz).date()
+        except (TypeError, ValueError, OverflowError, OSError):
+            continue
+        rows.append((day, closes[i] if i < len(closes) else None, opens[i] if i < len(opens) else None))
+    return price_day, rows
+
+
+def previous_session_close(result: dict) -> tuple[date, float] | None:
+    """Son işlemin gününden ÖNCEKİ son seansın (tarihi, kapanışı); bilinmiyorsa None.
+
+    Sıradaki konuma (``closes[-2]``) güvenilmez: bugünün barı henüz yokken son dolu bar DÜNDÜR, dünün barı boşken
+    sondan ikinci dolu bar İKİ seans öncesidir. Önceki seans, son işlem gününden önceki en yeni bardır; o barın
+    kapanışı boşsa taban bilinmez (daha eski bir kapanışa kayılmaz). Tatil günlerinin barı hiç yoktur, boşluk sayılmaz.
+    """
+    parsed = _price_day_rows(result)
+    if parsed is None:
+        return None
+    price_day, rows = parsed
+    prior: dict[date, float | None] = {}
+    for day, close, _open in rows:
+        if day >= price_day:
+            continue
+        if is_number(close):
+            prior[day] = float(close)  # type: ignore[arg-type]
+        else:
+            prior.setdefault(day, None)
+    if not prior:
+        return None
+    day = max(prior)
+    close = prior[day]
+    return (day, close) if close is not None and close > 0 else None
+
+
+def session_open(result: dict) -> float | None:
+    """Son işlem gününün kendi barındaki açılış; o günün barı yoksa None (önceki günün açılışı KONMAZ)."""
+    parsed = _price_day_rows(result)
+    if parsed is None:
+        return None
+    price_day, rows = parsed
+    opens = [float(o) for day, _c, o in rows if day == price_day and is_number(o)]  # type: ignore[arg-type]
+    return opens[0] if opens else None
+
+
 def traded_in_chart(result: dict, price_ts: object) -> bool:
     """Son fiyat, yanıttaki grafik gününde mi oluştu.
 

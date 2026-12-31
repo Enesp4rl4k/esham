@@ -115,10 +115,13 @@ def opening_block_reason(b: MarketSummary | None, now: datetime) -> str | None:
     return None
 
 
-#: Son işlem bu saatten (TSİ) önceyse gün tamamlanmamıştır (sürekli işlem 18:00'de biter).
-FULL_DAY_LAST_TRADE = time(17, 55)
-#: Yarım gün seansı (arefe, 28 Ekim) ~12:40'ta biter; akşam hâlâ bu aralıktaki son işlem o günün kapanışıdır.
-HALF_DAY_LAST_TRADE = (time(12, 30), time(13, 0))
+#: Son işlem bu saatten (TSİ) önceyse resmî kapanış oluşmamıştır: sürekli işlem 18:00'de biter, kapanış fiyatı
+#: 18:08-18:10 müzayedesinde belirlenir. Kaynak ~15 dk gecikmeli olduğundan 18:15 koşusu çoğu gün müzayede öncesi
+#: son işlemi görür ve reddedilir; bülteni sonraki zamanlanmış koşunun yakalaması yazar (``catchup.closing_due``).
+FULL_DAY_LAST_TRADE = time(18, 8)
+#: Yarım gün seansı (arefe, 28 Ekim) ~12:40'ta biter (kapanış müzayedesi 12:38-12:40); akşam hâlâ bu aralıktaki
+#: son işlem o günün kapanışıdır.
+HALF_DAY_LAST_TRADE = (time(12, 38), time(13, 0))
 #: Ertesi gün bu saatten itibaren yeni seans başlıyor sayılır; önceki günün kapanış raporu artık üretilmez.
 NEXT_SESSION_CUTOFF = time(9, 30)
 
@@ -137,7 +140,7 @@ def closing_block_reason(b: MarketSummary | None, now: datetime) -> str | None:
     full = last.time() >= FULL_DAY_LAST_TRADE
     half = HALF_DAY_LAST_TRADE[0] <= last.time() <= HALF_DAY_LAST_TRADE[1]
     if not (full or half):
-        return f"yarım veri: son işlem {tr_datetime(last)}, seans sonu değil"
+        return f"yarım veri: son işlem {tr_datetime(last)}, kapanış fiyatı henüz oluşmamış ya da seans sonu değil"
     if at.date() == last.date():
         return None
     if at.date() == last.date() + timedelta(days=1):
