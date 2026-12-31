@@ -23,7 +23,7 @@ import { DcfCalculator } from "@/components/DcfCalculator";
 import { NavCalculator } from "@/components/NavCalculator";
 import { SectorComparison } from "@/components/SectorComparison";
 import { FinancialStatements } from "@/components/FinancialStatements";
-import { slugify } from "@/lib/programmatic";
+import { medianEligible, sectorSummary, slugify } from "@/lib/programmatic";
 import { headerSourceText, sourceName, statementsSourceText, stockSources } from "@/lib/source-labels";
 import { stockMeta } from "@/lib/stock-meta";
 import { isKapSummary } from "@/lib/home-feed";
@@ -253,9 +253,12 @@ export default async function TickerPage({
   const spark = sparkline(normPrices);
 
   const stockRow = universe?.stocks.find((s) => s.ticker === cleanTicker) ?? null;
+  // Sektör medyanı sayfadaki her kartta AYNI hesaptan gelir (lib/programmatic sectorSummary); hisse dosyasındaki kopya kullanılmaz.
+  const sectorName = stockRatios?.sector ?? stockRow?.sector ?? null;
+  const sectorSum = universe && sectorName ? sectorSummary(universe.stocks.filter((x) => x.sector === sectorName)) : null;
   const peersNode =
     stockRatios && universe ? (
-      <SectorPeersCard ticker={cleanTicker} sector={stockRatios.sector} stocks={universe.stocks} median={universe.sector_median[stockRatios.sector]} />
+      <SectorPeersCard ticker={cleanTicker} sector={stockRatios.sector} stocks={universe.stocks} median={sectorSum?.median} />
     ) : companyQuant?.fundamental?.sektor && quantData ? (
       <StockPeerComparisonCard currentTicker={cleanTicker} currentSector={companyQuant.fundamental.sektor} quantData={quantData} />
     ) : null;
@@ -296,7 +299,7 @@ export default async function TickerPage({
           {sd ? (
             <div className="sp">
               <div className="sp-grid">
-                <StockGrid d={sd} prices={normPrices} sectorMedian={universe?.sector_median[sd.sector]} sectorRows={universe?.stocks.filter((x) => x.sector === sd.sector) as unknown as Record<string, unknown>[] | undefined} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
+                <StockGrid d={sd} prices={normPrices} sectorMedian={sectorSum?.median} sectorN={sectorSum?.n} selfInMedian={stockRow ? medianEligible(stockRow) : false} dividendsDoc={dividendsDoc} buybacksDoc={buybacksDoc} />
               </div>
             </div>
           ) : (
@@ -325,7 +328,7 @@ export default async function TickerPage({
             label: "Oranlar",
             content: (
               <>
-                {stockRatios ? <RatiosCard data={stockRatios} /> : fundamentalData && <FundamentalMetricsCard data={fundamentalData} />}
+                {stockRatios ? <RatiosCard data={stockRatios} sectorMedian={sectorSum?.median} /> : fundamentalData && <FundamentalMetricsCard data={fundamentalData} />}
                 {stockRatios?.quarterly_history && <RatioTrendCharts data={stockRatios.quarterly_history} sector={stockRatios.sector} />}
               </>
             ),

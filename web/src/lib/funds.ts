@@ -140,6 +140,95 @@ export function topBy(funds: FundRow[], key: ReturnKey, n = 10): FundRow[] {
   return sortBy(funds.filter((f) => f[key] !== null && !isTefasClosed(f)), key, -1).slice(0, n);
 }
 
+// ─── Kırık fiyat serisi ────────────────────────────────────────────────────
+// Kaynaktaki birim fiyat serisi bazı fonlarda tek adımda kat kat sıçrıyor (örn. para piyasası fonunda 0,616952 → 0,004635).
+// Böyle bir adımı içine alan dönemin getirisi ve risk ölçüleri gerçek bir getiri değildir: o alanlar boş ("—") gösterilir,
+// fon o dönemin sıralamasına ve "en yüksek / en düşük" cümlesine girmez. Fiyat serisinin kendisi değiştirilmez.
+
+/** Ardışık iki birim fiyatın oranı bu aralığın dışındaysa adım "kırılma" sayılır (tek adımda yarıdan fazla düşüş ya da iki katı aşan artış). */
+export const PRICE_BREAK_LOW = 0.5;
+export const PRICE_BREAK_HIGH = 2;
+
+const isBreak = (prev: number, next: number): boolean => prev > 0 && next > 0 && (next / prev < PRICE_BREAK_LOW || next / prev > PRICE_BREAK_HIGH);
+
+/** Serideki SON kırılmanın tarihi (kırılmadan sonraki ilk noktanın günü); kırılma yoksa null. Geçersiz noktalar atlanır. */
+export function lastPriceBreak(prices: readonly (readonly [string, number])[] | null | undefined): string | null {
+  let prev: number | null = null;
+  let at: string | null = null;
+  for (const p of Array.isArray(prices) ? prices : []) {
+    if (!Array.isArray(p) || typeof p[0] !== "string" || typeof p[1] !== "number" || !(p[1] > 0)) continue;
+    if (prev !== null && isBreak(prev, p[1])) at = p[0];
+    prev = p[1];
+  }
+  return at;
+}
+
+/**
+ * Günlük fiyat serisi olmayan (ayrıntı sayfasız) fonlar için aynı denetim, aylık seriden: birim fiyat = büyüklük ÷ pay sayısı.
+ * Eksik ay atlanır (doldurulmaz); ölçüt günlük seridekiyle aynıdır.
+ */
+export function lastImpliedPriceBreak(dates: readonly string[], aum: readonly (number | null)[] | undefined, shares: readonly (number | null)[] | undefined): string | null {
+  const pts: [string, number][] = [];
+  dates.forEach((d, i) => {
+    const a = aum?.[i], s = shares?.[i];
+    if (typeof a === "number" && typeof s === "number" && a > 0 && s > 0) pts.push([d, a / s]);
+  });
+  return lastPriceBreak(pts);
+}
+
+type DetailPeriod = keyof FundDetail["returns"];
+const PERIOD_MONTHS: Record<Exclude<DetailPeriod, "ytd">, number> = { "1m": 1, "3m": 3, "6m": 6, "1y": 12, "3y": 36, "5y": 60 };
+
+/** Dönemin başlangıç günü (YYYY-AA-GG): `asOf`tan geriye; yılbaşından beri için önceki yılın son günü. */
+function periodStart(asOf: string, key: DetailPeriod): string {
+  const y = +asOf.slice(0, 4), m = +asOf.slice(5, 7), d = +asOf.slice(8, 10);
+  if (key === "ytd") return `${y - 1}-12-31`;
+  const t = new Date(Date.UTC(y, m - 1 - PERIOD_MONTHS[key], 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+/** Kırılma bu dönemin içinde mi (dönem başından sonra)? `asOf` bilinmiyorsa dönem güvenilmez sayılır. */
+export function periodBroken(asOf: string | null | undefined, key: DetailPeriod, breakDate: string | null | undefined): boolean {
+  if (!breakDate) return false;
+  if (!asOf || !/^\d{4}-\d{2}-\d{2}/.test(asOf)) return true;
+  return breakDate > periodStart(asOf.slice(0, 10), key);
+}
+
+const ROW_PERIODS: [ReturnKey, DetailPeriod][] = [["r1m", "1m"], ["r3m", "3m"], ["r6m", "6m"], ["ytd", "ytd"], ["r1y", "1y"], ["r3y", "3y"], ["r5y", "5y"]];
+
+/** Liste satırı: kırılmayı içeren dönemlerin getirisi ve (1 yıl kırıksa) reel getiri, risk ölçüleri ve kategori sırası boşaltılır. */
+export function blankBrokenRow<T extends FundRow>(f: T, breakDate: string | null | undefined): T {
+  if (!breakDate) return f;
+  const out: T = { ...f };
+  for (const [rk, pk] of ROW_PERIODS) if (periodBroken(f.as_of, pk, breakDate)) out[rk] = null;
+  if (periodBroken(f.as_of, "1y", breakDate)) Object.assign(out, { real_1y: null, vol: null, mdd: null, sharpe: null, rank: null, rank_of: null });
+  if (f.as_of && breakDate >= f.as_of.slice(0, 10)) out.daily = null; // son adımın kendisi kırılma
+  return out;
+}
+
+/** Fon sayfası verisi: `blankBrokenRow` ile aynı kural. Fiyat serisi (grafik) olduğu gibi kalır. */
+export function blankBrokenDetail(f: FundDetail, breakDate: string | null | undefined): FundDetail {
+  if (!breakDate) return f;
+  const returns = { ...f.returns };
+  for (const k of Object.keys(returns) as DetailPeriod[]) if (periodBroken(f.as_of, k, breakDate)) returns[k] = null;
+  const year = periodBroken(f.as_of, "1y", breakDate);
+  return {
+    ...f,
+    returns,
+    daily: f.as_of && breakDate >= f.as_of.slice(0, 10) ? null : f.daily,
+    real_1y: year ? null : f.real_1y,
+    usd_1y: year ? null : f.usd_1y,
+    metrics: year ? { volatility: null, max_drawdown: null, sharpe: null } : f.metrics,
+    category_rank: year ? null : f.category_rank,
+  };
+}
+
+/** Kod → son kırılma günü eşlemesiyle bir fon listesini temizler (istemcide tam liste yüklenince de aynı kural uygulanır). */
+export function blankBrokenRows<T extends FundRow>(funds: T[], breaks: Record<string, string>): T[] {
+  return funds.map((f) => blankBrokenRow(f, breaks[f.code]));
+}
+
 /** Ortalama ± getiri tablosunda gösterilen dönemler. */
 export const PERIODS: { key: ReturnKey; label: string }[] = [
   { key: "r1m", label: "1 Ay" },

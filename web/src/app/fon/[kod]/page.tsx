@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
-import { BYF_NOTICE, PERIODS, TEFAS_CLOSED_NOTICE, categoryGroups, detailRows, isTefasClosed, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, riskLabel, topBy } from "@/lib/funds";
+import { BYF_NOTICE, PERIODS, TEFAS_CLOSED_NOTICE, categoryGroups, detailRows, isTefasClosed, describeFund, fmtInt, fmtMoney, fmtPct, fmtPrice, fmtSigned, lastPriceBreak, riskLabel, topBy } from "@/lib/funds";
 import { getFundCodes, loadFund, loadFundSeriesDoc, loadFundUniverse } from "@/lib/funds-data";
 import { longDate, seriesFor } from "@/lib/fund-series";
 import { FundAumSection, FundFlowSection, FundInvestorsSection } from "@/components/fund/FundSeriesSections";
@@ -166,7 +166,7 @@ export default async function FundPage({ params }: Readonly<{ params: Promise<Pa
       </section>
 
       <section aria-label="Fiyat grafiği" className="mb-8">
-        <PriceChart ticker={code} series={f.prices} ranges={FUND_RANGES} digits={6} caption={FUND_CAPTION} />
+        <PriceChart ticker={code} series={f.prices} ranges={FUND_RANGES} digits={6} caption={FUND_CAPTION} breakDate={lastPriceBreak(f.prices)} />
       </section>
 
       <section aria-labelledby="getiriler" className="mb-8">

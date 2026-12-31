@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import type { UniverseStock } from "@/lib/stocks";
-import { isStale, staleLabel, ttmOnly } from "@/lib/programmatic";
+import { SCANS, isStale, scanMatch, staleLabel, ttmOnly, type Scan } from "@/lib/programmatic";
 import { AnnualNote, UnusualLegend } from "./AnnualNote";
 import { fold } from "@/lib/fold";
 import { useLocationSearch } from "@/lib/use-client-value";
@@ -24,14 +24,17 @@ const COLS: { key: SortKey; label: string; unit?: "x" | "%" | "mcap"; title: str
 
 type Filters = { q: string; sector: string; active: string[] };
 
-type Preset = { id: string; label: string; test: (s: UniverseStock) => boolean };
-const PRESETS: Preset[] = [
-  { id: "ucuz", label: "F/K 8'in altında", test: (s) => s.pe !== null && s.pe > 0 && s.pe < 8 },
-  { id: "roe", label: "ROE %25'in üzerinde", test: (s) => s.roe !== null && s.roe > 25 && s.roe < 200 },
-  { id: "temettu", label: "Temettü verimi %3'ün üzerinde", test: (s) => (s.dividend_yield ?? 0) > 3 },
-  { id: "borc", label: "Net borç/FAVÖK 1'in altında", test: (s) => s.net_debt_ebitda !== null && s.net_debt_ebitda < 1 },
-  { id: "iskonto", label: "PD/DD 1'in altında", test: (s) => s.pb !== null && s.pb > 0 && s.pb < 1 },
-];
+type Preset = { id: string; label: string; scan: Scan };
+// Ön ayarlar hazır taramalarla (lib/programmatic SCANS) AYNI koşulu ve aynı kimliği kullanır: /hisseler/tarama/<slug>
+// sayfasındaki "?f=<id>" bağlantısı burada aynı listeyi açar. Etiketi olmayan tarama, tarama sayfasındaki koşul metnini kullanır.
+const PRESET_LABELS: Record<string, string> = {
+  ucuz: "F/K 8'in altında",
+  roe: "ROE %25'in üzerinde",
+  temettu: "Temettü verimi %3'ün üzerinde",
+  borc: "Net borç/FAVÖK 1'in altında",
+  iskonto: "PD/DD 1'in altında",
+};
+const PRESETS: Preset[] = SCANS.map((sc) => ({ id: sc.id, label: PRESET_LABELS[sc.id] ?? sc.hint, scan: sc }));
 
 const nf = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function fmt(v: number | null, unit?: "x" | "%" | "mcap"): string {
@@ -73,14 +76,13 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
 
   const rows = useMemo(() => {
     const fq = fold(q.trim());
-    const tests = PRESETS.filter((p) => active.includes(p.id)).map((p) => p.test);
+    const scans = PRESETS.filter((p) => active.includes(p.id)).map((p) => p.scan);
     const out = stocks.filter(
       (s) =>
         (!sector || s.sector === sector) &&
         (!fq || fold(s.ticker).includes(fq) || fold(s.name).includes(fq)) &&
-        // bayat satır sıralama/filtre sonuçlarına girmez; filtresiz listede işaretli görünür
-        (tests.length === 0 || !isStale(s)) &&
-        tests.every((t) => t(ttmOnly(s))),
+        // bayat, şüpheli ve izleme pazarındaki satır filtre sonuçlarına girmez (tarama sayfasıyla aynı ölçüt); filtresiz listede görünür
+        scans.every((sc) => scanMatch(s, sc)),
     );
     return out.sort((a, b) => {
       if (sort.key === "ticker") return sort.dir * a.ticker.localeCompare(b.ticker);

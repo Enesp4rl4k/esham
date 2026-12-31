@@ -15,9 +15,9 @@ test("watch satırı tarama sonucuna girmez", () => {
 });
 
 test("watch satırı sektör medyanını etkilemez ama sayıda listelenir", () => {
-  const st = sectorStats([row("A", { pe: 4 }), row("B", { pe: 6 }), row("W", { pe: 1000, watch: true })]);
-  assert.equal(st.count, 3);
-  assert.equal(st.pe, 5);
+  const st = sectorStats([row("A", { pe: 4 }), row("B", { pe: 6 }), row("C", { pe: 8 }), row("W", { pe: 1000, watch: true })]);
+  assert.equal(st.count, 4);
+  assert.equal(st.pe, 6);
 });
 
 test("watch satırı karşılaştırma havuzuna girmez ve ≥4 hisse şartına sayılmaz", () => {

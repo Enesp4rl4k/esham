@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { NO_DETAIL_HINT, TEFAS_CLOSED_LABEL, filterByTefas, fmtMoney, fmtPct, hasDetail, isTefasClosed, sortBy, tefasCounts, type FundRow, type TefasFilter } from "@/lib/funds";
+import { NO_DETAIL_HINT, TEFAS_CLOSED_LABEL, blankBrokenRows, filterByTefas, fmtMoney, fmtPct, hasDetail, isTefasClosed, sortBy, tefasCounts, type FundRow, type TefasFilter } from "@/lib/funds";
 import { fold } from "@/lib/fold";
 import { accessExplain, fundAccess, type FundAccess } from "@/lib/fund-access";
 
@@ -52,7 +52,7 @@ export interface FundTotals {
  * statik dosyasından (/data/universe-funds.json) yüklenir. Tüm fonlara tarayıcılar için kategori sayfalarındaki
  * (sayfalanmış) bağlantılarla ve sitemap ile ulaşılır. 1.100 satırlık tablo mobilde ~95.000 px yüksekliğindeydi.
  */
-export function FundScreenerClient({ initial, total, totals, categories }: { initial: FundRow[]; total: number; totals: FundTotals; categories: string[] }) {
+export function FundScreenerClient({ initial, total, totals, categories, breaks }: { initial: FundRow[]; total: number; totals: FundTotals; categories: string[]; breaks: Record<string, string> }) {
   const [visible, setVisible] = useState(PAGE);
   const [all, setAll] = useState<FundRow[] | null>(null);
   const params = useSearchParams();
@@ -74,7 +74,7 @@ export function FundScreenerClient({ initial, total, totals, categories }: { ini
     fetch(FULL_LIST_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: { funds: FundRow[] }) => {
-        setAll(d.funds);
+        setAll(blankBrokenRows(d.funds, breaks)); // ham dosya: kırık fiyat serili fonların getirisi sunucudaki gibi boşaltılır
         setLoadState("idle");
       })
       .catch(() => setLoadState("error"));

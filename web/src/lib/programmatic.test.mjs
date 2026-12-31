@@ -20,8 +20,10 @@ test("sektör grupları büyüklüğe göre sıralı ve slug benzersiz", () => {
 });
 
 test("sektör istatistiği şüpheli satırları hariç tutar", () => {
-  const s = sectorStats([st({ pe: 10 }), st({ pe: 20 }), st({ pe: 1000, suspect: true })]);
-  assert.equal(s.pe, 15);
+  const s = sectorStats([st({ pe: 10 }), st({ pe: 20 }), st({ pe: 30 }), st({ pe: 1000, suspect: true })]);
+  assert.equal(s.pe, 20);
+  // en az 3 değer yoksa medyan yok (bot ve hisse sayfasıyla aynı kural)
+  assert.equal(sectorStats([st({ pe: 10 }), st({ pe: 20 }), st({ pe: 1000, suspect: true })]).pe, null);
 });
 
 test("tarama: şüpheli elenir, sıralama yönü doğru", () => {
@@ -100,4 +102,31 @@ test("olağan dışı işareti her listede çizilir ve açıklanır; metinde say
   assert.match(read("../components/StockScreener.tsx"), /ttmOnly\(a\)\[sort\.key\]/);
   assert.match(read("../app/karsilastir/[pair]/page.tsx"), /inText\(a, "pe", "x"\)/);
   assert.doesNotMatch(UNUSUAL_NOTE, /pahalı|ucuz|riskli|kötü|iyi|dikkat/i);
+});
+
+import { scanMatch } from "./programmatic.ts";
+
+test("tarama sayfası ile tarayıcı ön ayarı aynı ölçütü okur: şüpheli, izleme ve bayat satır girmez", () => {
+  const rows = [st({ ticker: "A", pe: 5 }), st({ ticker: "S", pe: 4, suspect: true }), st({ ticker: "W", pe: 3, watch: true }),
+    st({ ticker: "B", pe: 2, stale: true }), st({ ticker: "Y", pe: 1, annual_ratios: { pe: "2025-12-31" } }), st({ ticker: "N", pe: 6, net_margin: 30 }),
+    st({ ticker: "F", financial: true, net_debt_ebitda: 0.2 })];
+  for (const sc of SCANS) {
+    // tarayıcıda "?f=<id>" ile açılan liste = tarama sayfasının listesi
+    assert.deepEqual(rows.filter((s) => scanMatch(s, sc)).map((s) => s.ticker).sort(), runScan({ stocks: rows }, sc).map((s) => s.ticker).sort(), sc.slug);
+  }
+  const by = (slug) => runScan({ stocks: rows }, SCANS.find((s) => s.slug === slug)).map((s) => s.ticker).sort();
+  assert.deepEqual(by("dusuk-fk"), ["A", "N"]);
+  assert.deepEqual(by("yuksek-net-marj"), ["N"]);
+  assert.deepEqual(by("dusuk-borc"), []); // finansal şirket net borç/FAVÖK taramasına girmez
+});
+
+test("tarayıcı ön ayarları taramalardan türetilir: her tarama kimliği (?f=) tarayıcıda karşılık bulur", () => {
+  const src = readFileSync(new URL("../components/StockScreener.tsx", import.meta.url), "utf8");
+  assert.match(src, /const PRESETS: Preset\[\] = SCANS\.map\(/);
+  assert.match(src, /scans\.every\(\(sc\) => scanMatch\(s, sc\)\)/);
+  assert.doesNotMatch(src, /test: \(s\) =>/); // bileşende ikinci bir koşul tanımı yok
+  const page = readFileSync(new URL("../app/hisseler/tarama/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /\/hisseler\?f=\$\{sc\.id\}/);
+  assert.equal(new Set(SCANS.map((s) => s.id)).size, SCANS.length);
+  assert.ok(SCANS.some((s) => s.id === "marj"));
 });

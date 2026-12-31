@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { HeroSearch } from "./HeroSearch";
-import { isStale, slugify } from "@/lib/programmatic";
+import { isStale, sectorSummary, slugify } from "@/lib/programmatic";
 import { dayRange } from "@/lib/data-date";
 import { buildLeaderboards, emptyStateText, staleSummary, statusSource, type Universe, type UniverseStock } from "@/lib/stocks";
 
@@ -115,7 +115,7 @@ export function SectorCards({ u }: { u: Universe }) {
   const sectorRows = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
-    .map(([name, n]) => ({ name, n, med: u.sector_median[name] ?? {} }));
+    .map(([name, n]) => ({ name, n, med: sectorSummary(u.stocks.filter((s) => s.sector === name)).median }));
   return (
     <section className="py-8 border-b" style={{ borderColor: "var(--border)" }}>
       <div className="container mx-auto px-6">

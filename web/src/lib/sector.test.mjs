@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { median, sectorPositions } from "./sector.ts";
+import { medianEligible, round2, sectorMedian, sectorSummary } from "./programmatic.ts";
 
 const mk = (ticker, o = {}) => ({
-  ticker, name: ticker, sector: "S", financial: false, price: 1, as_of: "2026-09-30", suspect: false,
+  ticker, name: ticker, sector: "S", financial: false, price: 1, as_of: "2026-09-30", suspect: false, updated_at: new Date().toISOString(),
   market_cap: 1e10, pe: null, pb: null, ev_ebitda: null, roe: null, net_margin: null, dividend_yield: null, net_debt_ebitda: null, ...o,
 });
 
@@ -56,7 +57,7 @@ test("konum 0-1 aralığına sıkıştırılır (uç değer çubuğu bozmaz)", (
 });
 
 test("yıllık esaslı oran son 12 aylık medyana ve sıraya girmez, etiketiyle gösterilir", () => {
-  const row = (ticker, pe, extra = {}) => ({ ticker, sector: "S", financial: false, pe, pb: null, ev_ebitda: null, roe: null, net_margin: null, dividend_yield: null, net_debt_ebitda: null, ...extra });
+  const row = (ticker, pe, extra = {}) => ({ ticker, sector: "S", financial: false, updated_at: new Date().toISOString(), pe, pb: null, ev_ebitda: null, roe: null, net_margin: null, dividend_yield: null, net_debt_ebitda: null, ...extra });
   const y = row("Y", 1, { annual_ratios: { pe: "2025-12-31" } });
   const all = [row("A", 4), row("B", 6), row("C", 8), y];
   const pe = (s) => sectorPositions(s, all).find((m) => m.def.key === "pe");
@@ -70,4 +71,30 @@ test("olağan dışı oran medyana ve sıraya girmez, değeri işaretiyle göste
   const pe = (s) => sectorPositions(s, all).find((m) => m.def.key === "pe");
   assert.deepEqual([pe(all[0]).median, pe(all[0]).rank, pe(all[0]).of, pe(all[0]).unusual], [6, 1, 3, false]);
   assert.deepEqual([pe(u).value, pe(u).rank, pe(u).pos, pe(u).unusual], [1, null, null, true]);
+});
+
+test("medyan tek kuraldan: izleme pazarındaki ve bayat satır medyana, sıraya ve n'e girmez", () => {
+  const NOW = Date.parse("2026-12-30T12:00:00Z");
+  const at = (h) => new Date(NOW - h * 3600 * 1000).toISOString();
+  const r = (ticker, pe, extra = {}) => mk(ticker, { pe, updated_at: at(1), ...extra });
+  // /hisse/AFYON örneğinin küçültülmüşü: izleme pazarındaki satır dahil edilince medyan 10,72 yerine 23,32 çıkıyordu
+  const all = [r("GOLTS", 5.51), r("LMKDC", 5.95), r("KLKIM", 10.72), r("KONYA", 36.55), r("ISVEA", 41), r("CMENT", 35.92, { watch: true }),
+    r("OLD", 1, { updated_at: at(24 * 30) }), r("FLAG", 2, { stale: true }), r("AFYON", 29.19, { suspect: true })];
+  const pe = sectorPositions(all.at(-1), all, NOW).find((m) => m.def.key === "pe");
+  assert.deepEqual([pe.median, pe.of], [10.72, 5]);
+  assert.deepEqual([sectorMedian(all, "pe", NOW).median, sectorMedian(all, "pe", NOW).n], [10.72, 5]);
+  assert.deepEqual([sectorSummary(all, NOW).median.pe, sectorSummary(all, NOW).n.pe], [10.72, 5]);
+  assert.equal(medianEligible(all[5], NOW), false);
+});
+
+test("medyan bot gibi 2 ondalığa yuvarlanır; 3'ten az değerde anahtar hiç yok", () => {
+  const NOW = Date.parse("2026-12-30T12:00:00Z");
+  const r = (ticker, o) => mk(ticker, { updated_at: new Date(NOW).toISOString(), ...o });
+  const all = [r("A", { pe: 1.001, pb: 1 }), r("B", { pe: 2.006, pb: 2 }), r("C", { pe: 3.337 }), r("D", { pe: 4.449 })];
+  const s = sectorSummary(all, NOW);
+  assert.equal(s.median.pe, 2.67); // (2.006 + 3.337) / 2 = 2.6715
+  assert.equal("pb" in s.median, false);
+  assert.equal(s.n.pb, 2);
+  // Python round(x, 2) ile aynı sonuçlar (bot universe.json'a böyle yazar)
+  assert.deepEqual([2.465, 7.225, 16.395, -0.445, -0.755, 0.125, 0.375, 2.675, 1.005, 10.72].map(round2), [2.46, 7.22, 16.39, -0.45, -0.76, 0.12, 0.38, 2.67, 1.0, 10.72]);
 });
