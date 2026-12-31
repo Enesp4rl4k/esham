@@ -25,6 +25,7 @@ from typing import Any
 import requests
 
 from ..config import get_logger
+from ..formatting import today_tr
 
 log = get_logger(__name__)
 
@@ -249,7 +250,7 @@ def fetch_return_table(client: TefasClient, fund_type: str = "YAT") -> list[dict
 def fetch_sizes(client: TefasClient, fund_type: str = "YAT", lookback_days: int = 7, end: date | None = None) -> dict[str, dict[str, float | None]]:
     """Fon başına ``end`` (varsayılan bugün) tarihindeki son portföy büyüklüğü (TL) ve pay adedi — tek çağrı.
     Aralık [end − lookback_days, end]; her fonun aralıktaki SON satırı döner (hafta sonu/tatilde önceki iş günü)."""
-    today = end or date.today()
+    today = end or today_tr()
     body = {
         "dil": "TR", "fonTipi": fund_type, "kurucuKodu": None, "sfonTurKod": None, "fonTurAciklama": None, "islem": 1,
         "fonTurKod": None, "fonGrubu": None, "basTarih": _d(today - timedelta(days=lookback_days)), "bitTarih": _d(today),

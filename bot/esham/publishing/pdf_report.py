@@ -50,12 +50,19 @@ def _sector_change_cell(pct: float | None) -> tuple[str, str]:
     return f"{pct:+.2f}%", "#22C55E" if pct >= 0 else "#EF4444"
 
 
+def header_label(ai_generated: bool) -> str:
+    """Marka altındaki satır. Web'deki rapor sayfasıyla aynı kural: üretim bilgisi yalnız metni LLM yazdıysa
+    ve "ile üretildi" diye yazılır; "destekli" gibi tanıtım ifadesi kullanılmaz (web: visible-copy.test.mjs)."""
+    return "YAPAY ZEKA ILE URETILDI" if ai_generated else ""
+
+
 def generate_pdf(
     body_md: str,
     snapshot: MarketSnapshot,
     slug: str,
     title: str = "BIST & Küresel Piyasalar Günün Raporu",
     out_dir: Path | None = None,
+    ai_generated: bool = False,
 ) -> Path | None:
     """reportlab ile branded PDF sabah bülteni üretir. Path döner, başarısızsa None."""
     try:
@@ -163,7 +170,7 @@ def generate_pdf(
 
             canvas.setFillColor(C_SLATE6)
             canvas.setFont(font_body, 7)
-            canvas.drawString(12*mm, h - 24*mm, "YAPAY ZEKA DESTEKLI PIYASA ANALIZI")
+            canvas.drawString(12*mm, h - 24*mm, header_label(ai_generated))
 
             # Sağ: tarih
             canvas.setFillColor(C_BLUE)

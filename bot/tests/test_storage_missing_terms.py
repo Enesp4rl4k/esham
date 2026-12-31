@@ -14,6 +14,7 @@ for _y in range(2020, 2026):
     ROWS += [(f"{_y}-07-01", 10.0), (f"{_y}-10-01", 9.0)]
     if _y < 2024:
         ROWS.append((f"{_y + 1}-01-02", 20.0))
+ROWS.append(("2025-11-03", 9.0))  # Ekim 2025 tamamlanmış olsun: serinin son (süren) ayı satış ayı sayılmaz
 
 
 @pytest.fixture

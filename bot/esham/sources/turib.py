@@ -23,6 +23,7 @@ from typing import Any
 import requests
 
 from ..config import default_headers, get_logger, settings
+from ..formatting import today_tr
 from ..formatting import tr_number as _tr_number
 from ..formatting import tr_money as _tr_money
 from ..http import retry_get
@@ -259,7 +260,7 @@ class TuribSource:
         date_str YYYY-AA-GG formatında olmalıdır. None verilirse bugünün veya son iş gününün verisini çeker.
         """
         if not date_str:
-            date_str = datetime.now().strftime("%Y-%m-%d")
+            date_str = today_tr().isoformat()
 
         url = f"{TURIB_BASE}/gunluk-bulten-2/"
         data = {"getbulletin_date": date_str, "submit": "Getir"}

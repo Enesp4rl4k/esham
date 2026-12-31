@@ -10,6 +10,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..config import get_logger
+from datetime import date
+
+from ..formatting import today_tr
 from ..formatting import tr_number as _tr_number
 from ..turkish import tr_fold
 
@@ -130,6 +133,28 @@ def fark_cumlesi(fiyat: float, alim: float, yil: int, tarih: str, etiket: str = 
     return f"{etiket} ({_tr_number(fiyat)} TL/kg), TMO {yil} {ana} ({_tr_number(alim)} TL/kg) {fark}; veri tarihi {tarih or 'bilinmiyor'}."
 
 
+#: Sezonu "açıklanmış" saydıran hububat duyurusu ürünleri (katlanmış ürün adında aranır). Mısır dışarıda: fiyatı
+#: ayrı ve geç (Ağustos) açıklanır, bazı sezonlarda hiç açıklanmaz (2021, 2024, 2026 satırları yer tutucudur).
+_SEZON_URUNLERI = ("ekmeklik", "makarnalik", "arpa")
+
+
+def _sezon_tam(yil: int) -> bool:
+    """Hububat duyurusunun her ürününde doğrulanmış ve fiyatı dolu kayıt var mı?"""
+    kayitlar = [k for k in TMO_FIYAT_VERITABANI if k.yil == yil and k.dogrulandi and k.alim_fiyati_tl_kg is not None]
+    return all(any(u in tr_fold(k.urun_adi) for k in kayitlar) for u in _SEZON_URUNLERI)
+
+
+def aktif_sezon_yili(bugun: date | None = None) -> int:
+    """Bugün geçerli TMO sezonu: hububat duyurusu TAM girilmiş (``_sezon_tam``), takvim yılını aşmayan en yeni sezon.
+
+    Takvim yılı DEĞİL: alım fiyatı hasat öncesinde (Mayıs-Haziran) açıklanır, o güne dek geçerli çıpa bir önceki
+    sezonun fiyatıdır (1 Ocak 2027'de sezon 2026'dır). Kısmi ya da yer tutucu (fiyatsız) 2027 satırları sezonu
+    değiştirmez; buğday ve arpa satırları doğrulanmış girilince kendiliğinden 2027 olur."""
+    yil = (bugun or today_tr()).year
+    tam = [y for y in {k.yil for k in TMO_FIYAT_VERITABANI} if _sezon_tam(y)]
+    return max((y for y in tam if y <= yil), default=max(tam))
+
+
 class TmoSource:
     """TMO referans fiyatlarını sorgulayan ve serbest piyasayla karşılaştıran motor."""
 
@@ -142,7 +167,10 @@ class TmoSource:
             liste = [k for k in liste if aranan in tr_fold(k.kategori) or aranan in tr_fold(k.urun_adi)]
         return sorted(liste, key=lambda x: (-x.yil, x.urun_adi))
 
-    def match_product(self, urun_adi: str, yil: int = 2026) -> TmoFiyatKaydi | None:
+    def match_product(self, urun_adi: str, yil: int | None = None) -> TmoFiyatKaydi | None:
+        """``yil`` verilmezse geçerli sezon (``aktif_sezon_yili``)."""
+        if yil is None:
+            yil = aktif_sezon_yili()
         norm = tr_fold(urun_adi)
         yil_kayitlari = [k for k in TMO_FIYAT_VERITABANI if k.yil == yil]
 
@@ -172,10 +200,12 @@ class TmoSource:
         self,
         urun_grubu: str,
         manuel_fiyat: float | None = None,
-        referans_yili: int = 2026,
+        referans_yili: int | None = None,
     ) -> TmoKarsilastirmaRaporu:
         from .turib import TuribSource
 
+        if referans_yili is None:
+            referans_yili = aktif_sezon_yili()
         tmo_kaydi = self.match_product(urun_grubu, referans_yili)
         if not tmo_kaydi:
             raise ValueError(f"'{urun_grubu}' için {referans_yili} yılına ait TMO referans kaydı bulunamadı.")

@@ -239,6 +239,7 @@ def run_morning_report(publish_social: bool = True, now: datetime | None = None)
             snapshot=snapshot,
             slug=slug,
             title=report_title,
+            ai_generated=ai_used,
         )
         if pdf_path:
             log.info("Sabah bülteni PDF üretildi: %s", pdf_path)

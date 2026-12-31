@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from ..config import get_logger
+from ..formatting import today_tr
 from ..formatting import tr_number as _tr_number
 from ..sources.turib import TuribSource
 from ..turkish import tr_fold
@@ -77,7 +78,7 @@ class RegionalArbitrageScanner:
         nakliye_maliyeti_tl_kg: float = VARSAYILAN_NAKLIYE_TL_KG,
     ) -> RegionalArbitrageReport:
         if not tarih_str:
-            tarih_str = datetime.now().strftime("%Y-%m-%d")
+            tarih_str = today_tr().isoformat()
 
         # Önce bülteni çek
         raw_trades = self.turib_source.fetch_bulletin_table(tarih_str)

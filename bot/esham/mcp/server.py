@@ -130,10 +130,11 @@ def turib_endeks_serisi(endeks_kodu: str = "TRBHUB", bar_sayisi: int = 30) -> li
 
 
 @mcp.tool()
-def turib_tmo_karsilastir(urun_grubu: str = "BUĞDAY EKMEKLİK", referans_yili: int = 2026) -> dict[str, Any]:
+def turib_tmo_karsilastir(urun_grubu: str = "BUĞDAY EKMEKLİK", referans_yili: int | None = None) -> dict[str, Any]:
     """TÜRİB serbest borsa fiyatını Toprak Mahsulleri Ofisi (TMO) müdahale alım/satış fiyatlarıyla kıyaslar.
     
     TMO taban çıpasını, çiftçi prim desteğini ve serbest piyasanın TMO'ya göre prim/iskonto durumunu döner.
+    `referans_yili` verilmezse geçerli sezon (kaydı bulunan en yeni sezon) kullanılır.
     """
     tmo = TmoSource()
     rep = tmo.compare(urun_grubu, referans_yili=referans_yili)

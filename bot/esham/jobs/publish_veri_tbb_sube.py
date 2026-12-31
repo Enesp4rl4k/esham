@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import default_headers, get_logger
+from ..formatting import today_tr
 from ..sources import tbb_sube as T
 
 log = get_logger(__name__)
@@ -240,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     args.out = _inside_repo(args.out)
     if args.from_dir:
         args.from_dir = _inside_repo(args.from_dir)
-    today = date.today()
+    today = today_tr()
     existing = load_existing(args.out)
     entries = _entries_from_existing(existing) if existing else {}
     if args.from_dir:

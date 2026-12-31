@@ -19,12 +19,13 @@ ağlardan yavaş/erişilemez olabilir; ayrıca site tekrar değişebilir).
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 import requests
 
 from ..config import default_headers, get_logger, settings
 from ..kap_http import kap_get, kap_post
+from ..formatting import today_tr
 from ..turkish import tr_fold
 from . import Disclosure
 
@@ -79,7 +80,7 @@ def _strip_disclosure_suffix(text: str) -> str:
 
 
 def _query_payload(days: int = 1) -> dict:
-    today = date.today()
+    today = today_tr()
     return {
         "fromDate": (today - timedelta(days=days)).isoformat(),
         "toDate": today.isoformat(),
