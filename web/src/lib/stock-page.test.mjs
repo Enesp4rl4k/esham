@@ -705,3 +705,30 @@ test("olağan dışı: yıllık net kâr çok küçükse F/K bandı cümlesi med
   assert.match(band(10), /medyanı/);
   assert.doesNotMatch(band(10), /olağan dışı/);
 });
+
+test("değerleme kartı notu: şirket medyana giriyorsa 'dahildir', girmiyorsa 'dahil değildir' yazar (satırdaki n ile çelişmez)", async () => {
+  const { valuationNote } = await import("./stock-page.ts");
+  const inNote = valuationNote("Çimento", true);
+  assert.equal(inNote, "Sektör: Çimento. Medyan: universe.json sektör medyanları (medyana şirketin kendisi de dahildir; n = medyanın dayandığı şirket sayısı). Çubuk = şirket, dikey çizgi ▾ = sektör medyanı. Bir çarpanın medyanı kaynakta yoksa yalnızca şirket değeri gösterilir. Yüksek/düşük değer bir yargı taşımaz.");
+  const outNote = valuationNote("Çimento", false);
+  assert.match(outNote, /bu şirket medyana dahil değildir/);
+  assert.doesNotMatch(outNote, /kendisi de dahildir/);
+  assert.match(outNote, /veri tutarsızlığı bayrağı taşıyan, izleme pazarındaki ve verisi bayat şirketler medyana girmez/);
+  assert.equal(outNote.replace(/\(.*?\)/, "()"), inNote.replace(/\(.*?\)/, "()")); // notun geri kalanı aynı
+  // kart notu sabit metin değil, satırlarla aynı bayraktan (selfInMedian) kurulur
+  const src = readFileSync(new URL("../components/stock/StockSections.tsx", import.meta.url), "utf8");
+  assert.match(src, /<Note>\{valuationNote\(d\.sector, selfInMedian \?\? true, inUniverse \?\? true\)\}<\/Note>/);
+  // şirket evren dosyasında hiç yoksa gerekçe bilinmez: bayrak/izleme/bayat denmez, yalnız "dahil değildir"
+  const absent = valuationNote("Çimento", false, false);
+  assert.match(absent, /\(bu şirket medyana dahil değildir; n = medyanın dayandığı şirket sayısı\)/);
+  assert.doesNotMatch(absent, /bayrağı|izleme|bayat|kendisi de dahildir/);
+  assert.equal(valuationNote("Çimento", true, true), inNote);
+  assert.equal(valuationNote("Çimento", false, true), outNote);
+  const page = readFileSync(new URL("../app/hisse/[ticker]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /selfInMedian=\{stockRow \? medianEligible\(stockRow\) : false\} inUniverse=\{stockRow !== null\}/);
+  assert.doesNotMatch(src, /medyana şirketin kendisi de dahildir/);
+  // hesap değişmedi: medyan ve n şirketin kendisini de sayar (bot `sector_medians` ile aynı; şirket dışarıda bırakılmaz)
+  const peer = (ticker, pe) => ({ ticker, sector: "S", pe, updated_at: "2026-12-31T10:00:00+00:00" });
+  const sum = sectorSummary([peer("A", 10), peer("B", 20), peer("SELF", 90)], Date.parse("2026-12-31T12:00:00+00:00"));
+  assert.deepEqual([sum.median.pe, sum.n.pe], [20, 3]);
+});

@@ -2,7 +2,7 @@ import type { BuybackItem, DividendItem } from "@/lib/kap-events";
 import { footerSourceText, sourceName, stockSources } from "@/lib/source-labels";
 import {
   annualSection, capitalReturns, cashQuality, checklist, currencyLabel, debt, financeNoun, isBank, dividends, dmy, hasValues, historicalBand,
-  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, unusualText, withTag, workingCapital, yields,
+  latestBuybackPrograms, margins, money, monYear, multiples, num, pct, quarterlySection, ratio, seriesHas, unusualText, valuationNote, withTag, workingCapital, yields,
   type BuybackDoc, type DividendDoc, type Price, type StockData,
 } from "@/lib/stock-page";
 import { priceDateText } from "@/lib/data-date";
@@ -66,14 +66,12 @@ function AnnualCard({ d }: { d: StockData }) {
   );
 }
 
-function ValuationCard({ d, median, sectorN, selfInMedian }: { d: StockData; median: Record<string, number> | null | undefined; sectorN?: Record<string, number> | null; selfInMedian?: boolean }) {
+function ValuationCard({ d, median, sectorN, selfInMedian, inUniverse }: { d: StockData; median: Record<string, number> | null | undefined; sectorN?: Record<string, number> | null; selfInMedian?: boolean; inUniverse?: boolean }) {
   const rows = multiples(d, median, sectorN, selfInMedian ?? true);
   return (
     <StockCard id="carpanlar" title="Değerleme çarpanları ve sektör medyanı">
       {rows.map((r) => <MultipleBullet key={r.key} row={r} sector={d.sector} />)}
-      <Note>
-        Sektör: {d.sector}. Medyan: universe.json sektör medyanları (medyana şirketin kendisi de dahildir; n = medyanın dayandığı şirket sayısı). Çubuk = şirket, dikey çizgi ▾ = sektör medyanı. Bir çarpanın medyanı kaynakta yoksa yalnızca şirket değeri gösterilir. Yüksek/düşük değer bir yargı taşımaz.
-      </Note>
+      <Note>{valuationNote(d.sector, selfInMedian ?? true, inUniverse ?? true)}</Note>
     </StockCard>
   );
 }
@@ -331,9 +329,9 @@ function ChecklistCard({ d }: { d: StockData }) {
 
 /** Mock sırası + yeni "Çarpanın kendi geçmişi" kartı. Her kart eksik veride kendi "veri yok" durumuna düşer. */
 export function StockGrid({
-  d, prices, sectorMedian, sectorN, selfInMedian, dividendsDoc, buybacksDoc,
+  d, prices, sectorMedian, sectorN, selfInMedian, inUniverse, dividendsDoc, buybacksDoc,
 }: {
-  d: StockData; prices: Price[] | null; sectorMedian: Record<string, number> | null | undefined; sectorN?: Record<string, number> | null; selfInMedian?: boolean; dividendsDoc: DividendDoc | null; buybacksDoc: BuybackDoc | null;
+  d: StockData; prices: Price[] | null; sectorMedian: Record<string, number> | null | undefined; sectorN?: Record<string, number> | null; selfInMedian?: boolean; inUniverse?: boolean; dividendsDoc: DividendDoc | null; buybacksDoc: BuybackDoc | null;
 }) {
   return (
     <>
@@ -349,7 +347,7 @@ export function StockGrid({
       )}
       <QuarterlyCard d={d} />
       <AnnualCard d={d} />
-      <ValuationCard d={d} median={sectorMedian} sectorN={sectorN} selfInMedian={selfInMedian} />
+      <ValuationCard d={d} median={sectorMedian} sectorN={sectorN} selfInMedian={selfInMedian} inUniverse={inUniverse} />
       <YieldCard d={d} />
       <BandCard d={d} prices={prices} />
       <MarginCard d={d} />

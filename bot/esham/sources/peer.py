@@ -373,10 +373,16 @@ def available_groups() -> list[str]:
 
 
 def sector_for_today() -> str:
-    """Bugünün peer sektörü — ISO haftasına göre döner.
+    """Bugünün peer sektörü — her Pazartesi sıradaki sektöre geçer, hafta boyunca aynı kalır.
 
     Haftalık işler aynı sektörü tekrarlamasın; örneklem zamanla zenginleşsin.
     `scheduler` (uzun süreç) ve GitHub Actions workflow'u bu fonksiyonu paylaşır.
+
+    Sayaç ISO hafta numarası DEĞİL, kesintisiz hafta sayısıdır (0001-01-01 Pazartesi'den beri geçen tam hafta):
+    ISO numarası yıl sonunda 52/53'ten 1'e döner ve 53 haftalı yılda (2026) sektör atlatır
+    (28.12.2026 → indeks 4, 04.01.2027 → indeks 1; 5, 6 ve 0 atlanırdı). 7 sektörde bu sayaç 2026 sonuna
+    kadarki ISO sırasıyla aynı sektörü verir; yani geçişte tekrar ya da atlama olmaz.
     """
     keys = sorted(PEER_GROUPS)
-    return keys[today_tr().isocalendar().week % len(keys)]
+    weeks = (today_tr().toordinal() - 1) // 7
+    return keys[weeks % len(keys)]

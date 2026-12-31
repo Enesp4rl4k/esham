@@ -240,9 +240,10 @@ test("liste satırı ayrıntıdan büyük ayrışıyorsa ayrıntıdaki getiriler
   const d = { returns: { "1m": 2.3334, "3m": -10.2226, "6m": -3.6909, ytd: 11.4457, "1y": 12.3351, "3y": null, "5y": null }, real_1y: -13.6394, category_rank: { rank: 231, of: 376, by: "1y" } };
   assert.equal(ROW_DETAIL_MAX_GAP, 25);
   const fix = rowDetailFix(btj, d);
-  assert.deepEqual(fix, { real_1y: -13.6394, rank: 231, rank_of: 376, r1m: 2.3334, r3m: -10.2226, r6m: -3.6909, ytd: 11.4457, r1y: 12.3351, r3y: null, r5y: null });
+  // kategori sırası uydurulmaz: evren satırındaki sıra bot tarafından zaten temiz getirilerden hesaplanır (ayrıntıdaki kopya eski günün paydasını taşır)
+  assert.deepEqual(fix, { real_1y: -13.6394, r1m: 2.3334, r3m: -10.2226, r6m: -3.6909, ytd: 11.4457, r1y: 12.3351, r3y: null, r5y: null });
   const [b] = cleanFundRows([btj], { breaks: {}, fixes: { BTJ: fix } });
-  assert.deepEqual([b.r1m, b.r1y, b.real_1y, b.rank, b.vol, b.mdd], [2.3334, 12.3351, -13.6394, 231, 20.17, -19.39]);
+  assert.deepEqual([b.r1m, b.r1y, b.real_1y, b.rank, b.rank_of, b.vol, b.mdd], [2.3334, 12.3351, -13.6394, 347, 376, 20.17, -19.39]);
   // kategori sayfasındaki "en düşük getiri" seçimi artık BTJ değil
   const cat = cleanFundRows([btj, row({ code: "A", r1y: 40 }), row({ code: "C", r1y: -30 })], { breaks: {}, fixes: { BTJ: fix } });
   assert.equal(sortBy(cat.filter((f) => f.r1y !== null && !isTefasClosed(f)), "r1y", 1)[0].code, "C");
@@ -266,4 +267,66 @@ test("kırık serili fon sayfasında tek açıklama cümlesi, yalnız kırılma 
   const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
   assert.equal(PRICE_BREAK_NOTE, "Fiyat serisinde açıklanamayan bir sıçrama olduğu için bu sıçramayı içeren dönemlerin getirileri gösterilmiyor.");
   assert.match(read("../app/fon/[kod]/page.tsx"), /\{priceBreak !== null && <p [^>]*data-price-break-note>\{PRICE_BREAK_NOTE\}<\/p>\}/);
+});
+
+// ─── Bot ile ortak kural ───────────────────────────────────────────────────
+// Bot kategori medyanını bu temizlikten geçen satırlardan hesaplar (bot/esham/fund_clean.py). Aynı vektörler iki tarafta
+// koşar (bot/tests/test_fund_clean.py): kural bir tarafta değişirse diğer tarafın testi kırılır.
+import { MIN_CATEGORY_FUNDS, buildFundRowCleanup } from "./funds.ts";
+const VECTORS = JSON.parse(fs.readFileSync(new URL("./fund-clean-vectors.json", import.meta.url), "utf8"));
+
+test("ortak vektörler: sabitler, kırılma günü ve dönem ölçütü bot ile aynı", () => {
+  assert.deepEqual(VECTORS.constants, { price_break_low: PRICE_BREAK_LOW, price_break_high: PRICE_BREAK_HIGH, row_detail_max_gap: ROW_DETAIL_MAX_GAP, min_category_funds: MIN_CATEGORY_FUNDS });
+  for (const v of VECTORS.last_price_break) assert.equal(lastPriceBreak(v.prices), v.want, JSON.stringify(v.prices));
+  for (const v of VECTORS.last_implied_price_break) assert.equal(lastImpliedPriceBreak(v.dates, v.aum ?? undefined, v.shares ?? undefined), v.want, JSON.stringify(v));
+  for (const v of VECTORS.period_broken) assert.equal(periodBroken(v.as_of, v.key, v.break), v.want, JSON.stringify(v));
+  assert.ok(VECTORS.last_price_break.length >= 10 && VECTORS.period_broken.length >= 20);
+});
+
+test("ortak vektörler: temizlenen satırlar ve onlardan çıkan kategori medyanı bot ile aynı", () => {
+  assert.ok(VECTORS.clean_and_median.length >= 5);
+  for (const v of VECTORS.clean_and_median) {
+    const cleanup = buildFundRowCleanup(v.rows, (code) => v.details[code] ?? null, v.series);
+    assert.deepEqual(cleanup, { breaks: v.want.breaks, fixes: v.want.fixes }, v.name);
+    const clean = cleanFundRows(v.rows, cleanup);
+    assert.deepEqual(clean, v.want.rows, v.name);
+    assert.deepEqual(Object.fromEntries(clean.map((f) => [f.code, f.r1y])), v.want.r1y, v.name);
+    // botun medyan ölçütü: yalnız YAT, TEFAS'ta işlem görmeyen hariç, kategoride en az MIN_CATEGORY_FUNDS değer
+    const by = {};
+    for (const f of clean) if (f.fund_type === "YAT" && f.tefas_open !== false && f.r1y !== null) (by[f.category] ??= []).push(f.r1y);
+    const med = {};
+    for (const [cat, a] of Object.entries(by)) {
+      if (a.length < MIN_CATEGORY_FUNDS) continue;
+      a.sort((x, y) => x - y);
+      med[cat] = Math.round((a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) * 100) / 100;
+    }
+    assert.deepEqual(med, v.want.category_median_1y, v.name);
+  }
+});
+
+test("fon okuyucusu temizlik girdisini ortak kuraldan kurar (ayrı bir kopya yok)", () => {
+  const data = fs.readFileSync(new URL("./funds-data.ts", import.meta.url), "utf8");
+  assert.match(data, /cleanupCache = buildFundRowCleanup\(readUniverse\(\)\?\.funds \?\? \[\], readFund, loadFundSeriesDoc\(\)\);/);
+  assert.doesNotMatch(data, /lastImpliedPriceBreak|rowDetailFix/);
+});
+
+// ─── Fon sayfası: getiri, medyan ve sıra aynı günün verisinden ──────────────
+test("fon sayfası cümlesinin üç sayısı (getiri, kategori medyanı, sıra) aynı ayrıntı dosyasından gelir; evrendeki bugünkü değerlerle karıştırılmaz", () => {
+  // IIH sınıfı: ayrıntı dosyası eski gün (getiri %5,82, o günün medyanı %4, sıra 60/171); evrende bugünkü medyan %7,64 ve satır getirisi %10,44.
+  // Eski günün getirisini bugünün medyanıyla kıyaslamak fonu medyanın yanlış tarafında gösterirdi.
+  const d = detail({ code: "IIH", as_of: "2026-12-22", returns: { "1m": 1, "3m": 2, "6m": 3, ytd: 4, "1y": 5.82, "3y": null, "5y": null }, category_median_1y: 4, category_rank: { rank: 60, of: 171, by: "1y" } });
+  const text = describeFund(blankBrokenDetail(d, lastPriceBreak(d.prices))).join(" ");
+  assert.match(text, /Son 1 yılda nominal getirisi %5,82\./);
+  assert.match(text, /medyan 1 yıllık getirisi %4,00; fon bu medyanın 1,82 puan üzerinde/);
+  assert.match(text, /kategorideki 171 fon arasında 1 yıllık getiriye göre 60\. sırada/); // medyanın üstünde ve üst yarıda: çelişmez
+  // okuyucu ayrıntıyı evrenle harmanlamaz; sayfa medyanı ve sırayı ayrıntıdan yazar
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
+  const loader = read("./funds-data.ts").split("export function loadFund(")[1].split("\n}")[0];
+  assert.match(loader, /return raw \? blankBrokenDetail\(raw, lastPriceBreak\(raw\.prices\)\) : null;/);
+  assert.doesNotMatch(loader, /[Uu]niverse/);
+  assert.doesNotMatch(read("./funds.ts"), /withUniverseCategory/);
+  const page = read("../app/fon/[kod]/page.tsx");
+  assert.match(page, /const medianByPeriod = f\.category_median_1y;/);
+  assert.match(page, /f\.category_rank \? `\$\{f\.category_rank\.rank\} \/ \$\{f\.category_rank\.of\}` : "—"/);
+  assert.doesNotMatch(page, /loadFundUniverse\(\)\??\.category_median_1y/);
 });

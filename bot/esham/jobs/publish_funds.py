@@ -26,6 +26,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .. import fund_clean
 from ..config import get_logger
 from ..freshness import FUND_DETAIL_KEEP_HOURS
 from ..sources import tefas as T
@@ -129,7 +130,12 @@ def build_fund(
     }
 
 
+#: Bir kategoride en az bu kadar fonun 1 yıllık getirisi yoksa medyan yazılmaz (web ``MIN_CATEGORY_FUNDS`` ile aynı).
+MIN_CATEGORY_FUNDS = 3
+
+
 def _category_medians(rows: list[dict[str, Any]], key: str = "1y") -> dict[str, float]:
+    """Getiri tablosu satırlarından (``returns``) kategori medyanı. Yayınlanan medyan için ``clean_category_medians``."""
     import statistics
 
     by: dict[str, list[float]] = {}
@@ -139,7 +145,31 @@ def _category_medians(rows: list[dict[str, Any]], key: str = "1y") -> dict[str, 
         v = r["returns"].get(key)
         if v is not None:
             by.setdefault(r["category"], []).append(v)
-    return {c: round(statistics.median(v), 2) for c, v in by.items() if len(v) >= 3}
+    return {c: round(statistics.median(v), 2) for c, v in by.items() if len(v) >= MIN_CATEGORY_FUNDS}
+
+
+def clean_view(
+    rows: list[dict[str, Any]],
+    detail_of: Any,
+    series: dict[str, Any] | None,
+) -> tuple[dict[str, float], dict[str, tuple[int, int]]]:
+    """Yayınlanan kategori medyanı ve kategori sırası (1 yıl): web'in GÖSTERDİĞİ getirilerden, yani liste temizliğinden
+    geçen satırlardan. Dönüş: ``(kategori → medyan, kod → (sıra, kaç fon arasında))``.
+
+    ``rows``: liste satırları (``build_list_rows`` + ``apply_detail``). Fiyat serisi kırık fonun getirisi (sitede "—")
+    medyana ve sıraya girmez, kendi sırası da olmaz; ayrıntıdan büyük ayrışan satır ayrıntıdaki getirisiyle girer (bkz.
+    ``fund_clean``). Medyan ve sıra AYNI kümeden hesaplanır: "N fon arasında K." ile "medyanın altında/üstünde" çelişmez.
+    Diğer ölçütler değişmedi: yalnız YAT; TEFAS'ta işlem görmeyen fon medyana girmez ama sıralanır; medyan için
+    kategoride en az ``MIN_CATEGORY_FUNDS`` değer."""
+    cleaned = fund_clean.clean_fund_rows(rows, fund_clean.build_cleanup(rows, detail_of, series))
+    table = [{"code": r["code"], "category": r["category"], "tefas_open": r.get("tefas_open"), "returns": {"1y": r.get("r1y")}}
+             for r in cleaned if r.get("fund_type", "YAT") == "YAT"]
+    return _category_medians(table), T.rank_in_categories(table)
+
+
+def clean_category_medians(rows: list[dict[str, Any]], detail_of: Any, series: dict[str, Any] | None) -> dict[str, float]:
+    """``clean_view``'in medyan kısmı."""
+    return clean_view(rows, detail_of, series)[0]
 
 
 #: Satırdaki, fon başına fiyat serisi/bilgi çağrısından gelen (dönen) alanlar
@@ -171,8 +201,9 @@ def build_list_rows(
 ) -> list[dict[str, Any]]:
     """TOPLU çağrılardan TÜM fonların liste satırı (fon başına istek yok). ``tables``: {fon tipi: getiri tablosu}.
 
-    Kategori sırası/medyanı YAT tablosunun TÜMÜ üzerinden (yalnız yayınlananlar değil); ``rank_of`` = kategoride
-    1 yıllık getirisi olan TÜM TEFAS fonlarının sayısı. BYF'nin büyüklük verisi yoktur (``aum`` boş) ve YAT
+    Kategori sırası YAT tablosunun TÜMÜ üzerinden (yalnız yayınlananlar değil); ``rank_of`` = kategoride
+    1 yıllık getirisi olan TÜM TEFAS fonlarının sayısı. Buradaki sıra ham tablodandır; ``run_funds`` yayınlamadan önce
+    sırayı ve medyanı temizlenmiş getirilerden yeniden yazar (``clean_view``). BYF'nin büyüklük verisi yoktur (``aum`` boş) ve YAT
     kategorileriyle karıştırılmamak için BYF sıralanmaz. Fon başına gelen alanlar (fiyat, oynaklık…) ``None``."""
     ranks = T.rank_in_categories(tables.get("YAT", []))
     rows: dict[str, dict[str, Any]] = {}
@@ -361,7 +392,6 @@ def run_funds(
     rows = build_list_rows(tables, sizes, fees, now_iso)
     if not byf_ok:
         rows += [{**r, "stale": True} for c, r in prev_rows.items() if r.get("fund_type") == "BYF"]
-    medians = _category_medians(tables["YAT"])
     top = top_detail_codes(rows, top_n)
     top_set = set(top)
     by_code = {r["code"]: r for r in rows}
@@ -383,6 +413,25 @@ def run_funds(
                 f.unlink()  # fon evrenden çıktı ya da ilk N'den düşüp süresi doldu: dosya bütçesi + bayat veri
                 report.dropped.append(c)
     report.list_rows = len(merged)
+
+    medians: dict[str, float] = {}
+    ranks: dict[str, tuple[int, int]] = {}
+
+    def refresh_clean() -> None:
+        """Medyanı ve kategori sıralarını temiz satırlardan yeniden kurar, sıraları satırlara yazar.
+        Web derlemede AYNI dosyaları okur (evren satırları + funds/<KOD>.json + funds-series.json) ve aynı temizliği uygular."""
+        nonlocal medians, ranks
+        medians, ranks = clean_view(list(merged.values()), lambda c: _read_json(d / "funds" / f"{c}.json"),
+                                    _read_json(d / fund_series.SERIES_FILE))
+        for c, row in merged.items():
+            if row.get("fund_type") != "YAT":
+                continue
+            rk = ranks.get(c) or (None, None)
+            for target in (row, by_code.get(c)):  # by_code: ayrıntısı yenilenen fonun satırı ondan yeniden kurulur
+                if target is not None:
+                    target["rank"], target["rank_of"] = rk
+
+    refresh_clean()
 
     def checkpoint() -> None:
         _write_universe(list(merged.values()), medians, top_n, d, now_iso)
@@ -419,7 +468,6 @@ def run_funds(
             log.warning("Kıyas getirileri alınamadı, önceki ayrıntıdan alınacak: %s", exc)
         if todo and not bench:
             bench = next(((dd.get("benchmarks") or {}) for dd in details.values() if dd.get("benchmarks")), {})
-    ranks = T.rank_in_categories(tables["YAT"])
     since_ckpt = 0
     consecutive_fails = 0
     unanswered: list[str] = []  # TEFAS'ın son yanıtından beri zaman aşımına düşen fonlar
@@ -486,6 +534,10 @@ def run_funds(
             log.info("Fon serisi: %d fon, %d akışlı, %d istek", st["funds"], st["with_flow"], st["requests"])
         except T.TefasError as exc:  # seri zorunlu değil; önceki dosya korunur
             log.warning("Fon serisi yazılamadı: %s", exc)
+    # Bu koşuda yazılan ayrıntı dosyaları ve aylık seri yeni bir kırılma/ayrışma getirmiş olabilir: evren dosyasındaki
+    # medyan ve sıralar koşunun SONUNDAKİ dosyalara göre yazılır (web derlemesi de o dosyaları okur).
+    refresh_clean()
+    checkpoint()
     report.seconds = time.monotonic() - t0
     _print_summary(report, len(top), sum(1 for r in merged.values() if r.get("detail")))
     log.info("Fon listesi yazıldı: %d satır; ayrıntı yenilenen: %d", len(merged), len(report.refreshed))

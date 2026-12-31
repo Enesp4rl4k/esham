@@ -5,7 +5,7 @@ GitHub Actions UTC çalışır: 00:00-03:00 TSİ arasında ``date.today()`` bir 
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -106,12 +106,36 @@ def test_stock_flags_and_annual_cutoff_use_the_turkish_day(tr_day):
     assert ratios.build_ttm_snapshot([], annual)["_fiscal_years"] == annual
 
 
-def test_peer_rotation_reads_the_iso_week_of_the_turkish_day(tr_day):
+def test_peer_rotation_continues_across_the_year_boundary(tr_day):
+    # Eski kural (ISO hafta no % sektör sayısı) 53 haftalık yılın sonunda atlıyordu: 28.12.2026 (H53) → indeks 4,
+    # 04.01.2027 (H1) → indeks 1; 5, 6 ve 0 sırası gelmeden geçiliyordu.
     keys = sorted(peer.PEER_GROUPS)
-    tr_day(date(2027, 1, 4))  # ISO 2027-H1
-    assert peer.sector_for_today() == keys[1 % len(keys)]
-    tr_day(date(2027, 1, 3))  # Pazar: hâlâ ISO 2026-H53
-    assert peer.sector_for_today() == keys[53 % len(keys)]
+    assert len(keys) == 7
+    tr_day(date(2026, 12, 28))  # Pazartesi, ISO 2026-H53
+    assert peer.sector_for_today() == keys[4] == "perakende_gida"
+    tr_day(date(2027, 1, 3))  # Pazar: hâlâ aynı hafta, aynı sektör
+    assert peer.sector_for_today() == keys[4]
+    tr_day(date(2027, 1, 4))  # Pazartesi, ISO 2027-H1: sıradaki sektör
+    assert peer.sector_for_today() == keys[5] == "sanayi"
+    tr_day(date(2027, 1, 11))
+    assert peer.sector_for_today() == keys[6]
+
+
+def test_peer_rotation_never_skips_or_repeats_a_sector(tr_day):
+    """Her Pazartesi bir sonraki sektör; hafta içinde değişmez. 2024-2040 arası tüm yıl sınırları (53 haftalı yıllar dahil)."""
+    keys = sorted(peer.PEER_GROUPS)
+    day = date(2024, 1, 1)  # Pazartesi
+    assert day.weekday() == 0
+    tr_day(day)
+    prev = keys.index(peer.sector_for_today())
+    while day < date(2040, 12, 31):
+        day += timedelta(days=7)
+        tr_day(day)
+        cur = keys.index(peer.sector_for_today())
+        assert cur == (prev + 1) % len(keys), day
+        tr_day(day + timedelta(days=6))  # aynı haftanın Pazar'ı
+        assert keys.index(peer.sector_for_today()) == cur, day
+        prev = cur
 
 
 def test_tbb_dataset_is_stamped_with_the_turkish_day(tr_day, monkeypatch, tmp_path):
