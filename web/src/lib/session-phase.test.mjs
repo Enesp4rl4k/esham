@@ -43,8 +43,10 @@ test("gün Türkiye saatine göre belirlenir (UTC gün sınırı yanıltmaz)", (
 });
 
 test("yarım günde (28 Ekim) kapanıştan sonra 'aktif' denmez", () => {
-  assert.equal(phaseLabel(at("2027-10-28T11:00:00+03:00")), ACTIVE); // perşembe, öğleden önce seans var
-  assert.equal(phaseLabel(at("2027-10-28T12:39:00+03:00")), ACTIVE);
+  const HALF = "Sürekli Müzayede Seansı Aktif (10:00 - 12:40)"; // yarım günde saat aralığı da yarım gün
+  assert.equal(phaseLabel(at("2027-10-28T11:00:00+03:00")), HALF); // perşembe, öğleden önce seans var
+  assert.equal(phaseLabel(at("2027-10-28T12:39:00+03:00")), HALF);
+  assert.equal(phaseLabel(at("2027-10-27T11:00:00+03:00")), ACTIVE);
   assert.equal(phaseLabel(at("2027-10-28T12:40:00+03:00")), MARKET_CLOSED_LABEL);
   assert.equal(phaseLabel(at("2027-10-28T15:00:00+03:00")), MARKET_CLOSED_LABEL);
   assert.equal(phaseLabel(at("2027-10-28T20:00:00+03:00")), MARKET_CLOSED_LABEL);

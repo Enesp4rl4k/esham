@@ -33,6 +33,7 @@ const PRESET_LABELS: Record<string, string> = {
   temettu: "Temettü verimi %3'ün üzerinde",
   borc: "Net borç/FAVÖK 1'in altında",
   iskonto: "PD/DD 1'in altında",
+  marj: "Net marj %20'nin üzerinde",
 };
 const PRESETS: Preset[] = SCANS.map((sc) => ({ id: sc.id, label: PRESET_LABELS[sc.id] ?? sc.hint, scan: sc }));
 
@@ -205,7 +206,7 @@ export function StockScreener({ stocks, sectors }: { stocks: UniverseStock[]; se
             {rows.length === 0 && (
               <tr>
                 <td colSpan={COLS.length + 3} className="px-3 py-10 text-center text-zinc-400">
-                  Filtrelere uyan hisse yok (bayat satırlar filtre sonuçlarına girmez).
+                  Filtrelere uyan hisse yok (veri tutarsızlığı bayrağı taşıyan, izleme pazarındaki ve bayat satırlar filtre sonuçlarına girmez).
                 </td>
               </tr>
             )}

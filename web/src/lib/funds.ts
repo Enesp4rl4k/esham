@@ -148,6 +148,8 @@ export function topBy(funds: FundRow[], key: ReturnKey, n = 10): FundRow[] {
 /** Ardışık iki birim fiyatın oranı bu aralığın dışındaysa adım "kırılma" sayılır (tek adımda yarıdan fazla düşüş ya da iki katı aşan artış). */
 export const PRICE_BREAK_LOW = 0.5;
 export const PRICE_BREAK_HIGH = 2;
+/** Fon sayfasında, serisinde kırılma olan fonun getiri tablosunun altındaki açıklama. */
+export const PRICE_BREAK_NOTE = "Fiyat serisinde açıklanamayan bir sıçrama olduğu için bu sıçramayı içeren dönemlerin getirileri gösterilmiyor.";
 
 const isBreak = (prev: number, next: number): boolean => prev > 0 && next > 0 && (next / prev < PRICE_BREAK_LOW || next / prev > PRICE_BREAK_HIGH);
 
@@ -227,6 +229,40 @@ export function blankBrokenDetail(f: FundDetail, breakDate: string | null | unde
 /** Kod → son kırılma günü eşlemesiyle bir fon listesini temizler (istemcide tam liste yüklenince de aynı kural uygulanır). */
 export function blankBrokenRows<T extends FundRow>(funds: T[], breaks: Record<string, string>): T[] {
   return funds.map((f) => blankBrokenRow(f, breaks[f.code]));
+}
+
+// ─── Liste satırı ile ayrıntı dosyası ayrışması ────────────────────────────
+// Ayrıntı sayfası olan fonda liste satırının getirisi (toplu çağrıdan) ile ayrıntı dosyasının getirisi (fonun kendi
+// günlük fiyat serisinden) aynı dönemde çok farklıysa satırdaki değer güvenilmez: satırın getirileri ayrıntıdakilerle
+// değiştirilir, böylece liste, kategori sayfası ve fon sayfası aynı sayıyı yazar.
+
+/** 1 yıla kadarki bir dönemde satır ile ayrıntı getirisi arasındaki mutlak fark (yüzde puanı) bunu aşarsa satır ayrıntıya uydurulur. */
+export const ROW_DETAIL_MAX_GAP = 25;
+/** Karşılaştırılan dönemler: 3 ve 5 yıllık getiriler yüzlerce puan olduğundan mutlak fark orada ölçüt değildir. */
+const GAP_PERIODS: [ReturnKey, DetailPeriod][] = [["r1m", "1m"], ["r3m", "3m"], ["r6m", "6m"], ["ytd", "ytd"], ["r1y", "1y"]];
+
+/** Satır ayrıntıdan büyük ayrışıyorsa satıra yazılacak alanlar (ayrıntı dosyasındaki değerler); ayrışmıyorsa null. */
+export function rowDetailFix(row: FundRow, d: Pick<FundDetail, "returns" | "real_1y" | "category_rank">): Partial<FundRow> | null {
+  const apart = GAP_PERIODS.some(([rk, dk]) => {
+    const a = row[rk], b = d.returns?.[dk];
+    return typeof a === "number" && typeof b === "number" && Math.abs(a - b) > ROW_DETAIL_MAX_GAP;
+  });
+  if (!apart) return null;
+  const fix: Partial<FundRow> = { real_1y: d.real_1y ?? null, rank: d.category_rank?.rank ?? null, rank_of: d.category_rank?.of ?? null };
+  for (const [rk, dk] of ROW_PERIODS) fix[rk] = d.returns[dk] ?? null;
+  return fix;
+}
+
+/** Fon listesi temizliği: önce ayrıntıya uydurma (`fixes`), sonra kırık seri boşaltması (`breaks`). Sunucu ve istemci aynı girdiyi kullanır. */
+export interface FundRowCleanup {
+  /** kod → son kırılma günü */
+  breaks: Record<string, string>;
+  /** kod → ayrıntı dosyasından alınan getiri alanları */
+  fixes: Record<string, Partial<FundRow>>;
+}
+
+export function cleanFundRows<T extends FundRow>(funds: T[], c: FundRowCleanup): T[] {
+  return funds.map((f) => blankBrokenRow(c.fixes[f.code] ? { ...f, ...c.fixes[f.code] } : f, c.breaks[f.code]));
 }
 
 /** Ortalama ± getiri tablosunda gösterilen dönemler. */

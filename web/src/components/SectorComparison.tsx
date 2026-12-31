@@ -36,7 +36,7 @@ export function SectorComparison({ stock, universe }: { stock: UniverseStock; un
       </ul>
 
       <p className="mt-5 text-xs text-zinc-400 leading-relaxed">
-        Sıra ve medyan, sektördeki {usable} hisse üzerinden hesaplanır; uç değerli ya da veri tutarsızlığı bayrağı taşıyan hisseler dâhil edilmez.
+        Sıra ve medyan, sektördeki {usable} hisse üzerinden hesaplanır; uç değerli ya da veri tutarsızlığı bayrağı taşıyan, izleme pazarındaki ve verisi bayat hisseler dâhil edilmez.
         Çubuk, sektörün %10–%90 aralığını gösterir (en uçtaki değerler kırpılır). Sektörde en az 3 geçerli değer yoksa medyan ve sıra gösterilmez.
         Zarar eden şirketlerde F/K hesaplanmaz. Paydası çok küçük (olağan dışı) oranlar sıraya ve medyana girmez.
       </p>
