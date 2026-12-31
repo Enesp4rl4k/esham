@@ -18,7 +18,9 @@ import re
 import requests
 
 from ..config import default_headers, get_logger, settings
+from ..formatting import is_number
 from ..http import retry_get
+from .bars import previous_session_close
 
 log = get_logger(__name__)
 
@@ -29,7 +31,7 @@ CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 class KeyLevelsResult:
     ticker: str
     last_price: float
-    change_pct: float
+    change_pct: float | None  # önceki seans kapanışı bilinmiyorsa None (0 DEĞİL)
     pivot: float
     r1: float
     r2: float
@@ -83,13 +85,13 @@ class KeyLevelsResult:
         }
 
     def format_table(self) -> str:
-        sign = "+" if self.change_pct >= 0 else ""
+        change = "bilinmiyor" if self.change_pct is None else f"%{'+' if self.change_pct >= 0 else ''}{self.change_pct:.2f}"
         dist_sign = "+" if self.dist_to_high_pct >= 0 else ""
         return (
             f"### Kurumsal Key Level & Teknik Eşikler (${self.ticker})\n"
             f"| Metrik | Seviye | Teknik Anlam / Sinyal |\n"
             f"| :--- | :--- | :--- |\n"
-            f"| **Son Fiyat** | **{self.last_price:.2f} TL** | Seans Değişimi: %{sign}{self.change_pct:.2f} |\n"
+            f"| **Son Fiyat** | **{self.last_price:.2f} TL** | Seans Değişimi: {change} |\n"
             f"| **Günlük Pivot Eşiği** | **{self.pivot:.2f} TL** | Pivot Üstü: Boğa / Altı: Ayı |\n"
             f"| **Kritik Direnç (R1 / 20G)** | {self.r1:.2f} TL / {self.resistance_20d:.2f} TL | İlk Kar Satışı Bölgesi |\n"
             f"| **Kritik Destek (S1 / 20G)** | {self.s1:.2f} TL / {self.support_20d:.2f} TL | Olası Tepki Alım Tabanı |\n"
@@ -367,7 +369,13 @@ class BistQuantAnalyzer:
 
             last = closes[-1]
             prev = closes[-2] if len(closes) >= 2 else last
-            change_pct = ((last - prev) / prev * 100) if prev else 0.0
+            # Günlük değişim sıradaki konumla DEĞİL tarihle: son işlem / son işlem gününden önceki seansın kapanışı
+            # (bugünün barı seride yokken closes[-1]/closes[-2] dünün değişimini "bugün" diye verirdi). Bilinmiyorsa None.
+            base = previous_session_close(res)
+            price_now = meta.get("regularMarketPrice")
+            if is_number(price_now):
+                last = float(price_now)
+            change_pct: float | None = (last - base[1]) / base[1] * 100 if base is not None else None
 
             # 20 günlük uçlar
             n_20 = min(20, len(closes))
@@ -422,7 +430,7 @@ class BistQuantAnalyzer:
             return KeyLevelsResult(
                 ticker=clean,
                 last_price=round(last, 2),
-                change_pct=round(change_pct, 2),
+                change_pct=round(change_pct, 2) if change_pct is not None else None,
                 pivot=round(pivot, 2),
                 r1=round(r1, 2),
                 r2=round(r2, 2),
