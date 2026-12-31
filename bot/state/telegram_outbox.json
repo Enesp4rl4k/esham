@@ -2,30 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "key": "rapor:viop-piyasa-teminat-stresi-raporu-2026-12-17",
-      "status": "skipped",
-      "kind": "post",
-      "slug": "viop-piyasa-teminat-stresi-raporu-2026-12-17",
-      "kap_index": "",
-      "source_key": "",
-      "text": "VİOP piyasa görünümü: BIST 30 (XU030) 13.780,93, önceki kapanışa göre +%2,40. Teminat stresi (16.12.2026): Yükseliyor.\nhttps://esham.pages.dev/rapor/viop-piyasa-teminat-stresi-raporu-2026-12-17\n#VİOP #BIST100\n\nBu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "disclaimer": "Bu içerik, kamuya açık verilerin otomatik özetidir; yatırım tavsiyesi değildir.",
-      "verbatim": [],
-      "image": "rapor_viop-piyasa-teminat-stresi-raporu-2026-12-17.png",
-      "image_card": "web/public/cards/viop-piyasa-teminat-stresi-raporu-2026-12-17.png",
-      "created_at": 1797514693.6582136,
-      "created_run": "50065750693-1",
-      "claim_run": "50065750693-1",
-      "attempts": 0,
-      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
-      "sent_at": null,
-      "message_id": "",
-      "needs_deploy": true,
-      "deployed_at": 1797514961.9825761,
-      "deployed_sha": "6a6d7b604edd3257ed869ced1f06e9d65c6088d2",
-      "claimed_at": 1797514961.9850354
-    },
-    {
       "key": "rapor:bist-seans-acilisi-17-12-2026-xu100-0-63-2026-12-17",
       "status": "skipped",
       "kind": "post",
@@ -3385,7 +3361,7 @@
     },
     {
       "key": "rapor:kuresel-makro-gorunumu-2026-12-31",
-      "status": "pending",
+      "status": "in_flight",
       "kind": "post",
       "slug": "kuresel-makro-gorunumu-2026-12-31",
       "kap_index": "",
@@ -3397,14 +3373,15 @@
       "image_card": "web/public/cards/kuresel-makro-gorunumu-2026-12-31.png",
       "created_at": 1798724095.4085088,
       "created_run": "52973345003-1",
-      "claim_run": "",
+      "claim_run": "52973345003-1",
       "attempts": 0,
       "last_error": "",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
-      "deployed_at": null,
-      "deployed_sha": ""
+      "deployed_at": 1798724362.937035,
+      "deployed_sha": "4faa1300faac76f77397bcf639d9bdeabb451e93",
+      "claimed_at": 1798724362.9402204
     }
   ]
 }
