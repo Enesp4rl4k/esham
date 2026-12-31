@@ -18,7 +18,7 @@ from ..sources.kap_filter import is_significant as _kap_significant
 from ..sources.viop import ViopSource, assess_margin_stress
 from ..sources.sector import SectorSource
 from ..sources.peer import PeerSource
-from ..sources.turib import TuribSource, ENDEKS_KODLARI, VARSAYILAN_URUNLER, urun_adi
+from ..sources.turib import TuribSource, ENDEKS_KODLARI, VARSAYILAN_URUNLER, latest_day_products, urun_adi
 from ..sources.agri_bist import AgriBistAnalyzer
 from ..sources.tmo import TmoSource
 from ..sources.real_returns import RealReturnsCalculator
@@ -51,7 +51,11 @@ def turib_piyasa_ozeti() -> dict[str, Any]:
     source = TuribSource()
     snap = source.snapshot()
     # Sıfır toplam "veri yok"tur (çekim başarısız); eksik toplam kapsadığı ürün sayısıyla verilir.
-    has_total = snap.total_volume_tons > 0 and snap.total_volume_tl > 0
+    # Toplam TEK güne aittir: yalnız en yeni işlem gününün ürünleri (ürün satırları kendi tarihleriyle listelenir).
+    total_day, total_rows = latest_day_products(snap.products)
+    total_tons = sum(p.volume_kg for p in total_rows) / 1000.0
+    total_tl = sum(p.volume_tl for p in total_rows)
+    has_total = total_tons > 0 and total_tl > 0
     return {
         "tarih": snap.date or "veri tarihi bilinmiyor",
         "ozet_metin": snap.summary_text,
@@ -70,12 +74,14 @@ def turib_piyasa_ozeti() -> dict[str, Any]:
                 "hacim_tl": p.volume_tl,
                 "en_yuksek": p.high,
                 "en_dusuk": p.low,
+                "tarih": p.date or None,
             }
             for p in snap.products
         ],
-        "toplam_hacim_ton": round(snap.total_volume_tons, 1) if has_total else None,
-        "toplam_hacim_tl": snap.total_volume_tl if has_total else None,
-        "toplam_kapsami": f"{len(snap.products)}/{len(VARSAYILAN_URUNLER)} ürün",
+        "toplam_hacim_ton": round(total_tons, 1) if has_total else None,
+        "toplam_hacim_tl": total_tl if has_total else None,
+        "toplam_hacim_tarihi": (total_day or None) if has_total else None,
+        "toplam_kapsami": f"{len(total_rows)}/{len(VARSAYILAN_URUNLER)} ürün",
     }
 
 

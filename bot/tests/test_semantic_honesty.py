@@ -378,8 +378,11 @@ def test_weekly_summary_skipped_when_week_is_stale(monkeypatch, fakes):
 def _yahoo_payload(price=10977.01, prev=10742.84, open_=10737.18, ts=T(2026, 11, 27, 18, 10)):
     return {"chart": {"result": [{
         "meta": {"symbol": "XU100.IS", "regularMarketPrice": price, "regularMarketTime": int(ts.timestamp()),
+                 "gmtoffset": 10800,
                  "currentTradingPeriod": {"regular": {"start": int(T(2026, 11, 27, 10, 0).timestamp()),
                                                       "end": int(T(2026, 11, 27, 18, 0).timestamp())}}},
+        # Gerçek yanıtta her barın zaman damgası vardır; önceki kapanış tarihle bulunur (sıradaki konumla değil).
+        "timestamp": [int(T(2026, 11, 26, 10, 0).timestamp()), int(T(2026, 11, 27, 10, 0).timestamp())],
         "indicators": {"quote": [{"close": [prev, price], "open": [10600.0, open_]}]},
     }]}}
 
