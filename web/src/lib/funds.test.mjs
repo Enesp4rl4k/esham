@@ -221,7 +221,7 @@ test("fon okuyucuları kırık seriyi kaynakta temizler; istemci tam listeye ayn
   const read = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
   const data = read("./funds-data.ts");
   assert.match(data, /uniCache = raw \? \{ \.\.\.raw, funds: cleanFundRows\(raw\.funds, fundRowCleanup\(\)\) \}/);
-  assert.match(data, /blankBrokenDetail\(raw, lastPriceBreak\(raw\.prices\)\)/);
+  assert.match(data, /blankBrokenDetail\(withUniverseCategory\(raw, loadFundUniverse\(\)\), lastPriceBreak\(raw\.prices\)\)/);
   assert.match(read("../components/FundScreenerClient.tsx"), /setAll\(cleanFundRows\(d\.funds, cleanup\)\)/);
   assert.match(read("../app/fonlar/page.tsx"), /cleanup=\{fundRowCleanup\(\)\}/);
 });
@@ -307,4 +307,25 @@ test("fon okuyucusu temizlik girdisini ortak kuraldan kurar (ayrı bir kopya yok
   const data = fs.readFileSync(new URL("./funds-data.ts", import.meta.url), "utf8");
   assert.match(data, /cleanupCache = buildFundRowCleanup\(readUniverse\(\)\?\.funds \?\? \[\], readFund, loadFundSeriesDoc\(\)\);/);
   assert.doesNotMatch(data, /lastImpliedPriceBreak|rowDetailFix/);
+});
+
+// ─── Fon sayfası kategori medyanı/sırası: evren dosyasındaki güncel değer ───
+import { withUniverseCategory } from "./funds.ts";
+
+test("fon sayfası kategori medyanını ve sırasını evren dosyasından alır (kategori sayfasıyla aynı sayı); evrende yoksa ayrıntıdaki kopyaya düşer", () => {
+  const d = detail({ code: "KTT", category: "Serbest", category_median_1y: 19.8, category_rank: { rank: 174, of: 376, by: "1y" }, returns: { "1m": 1, "3m": 2, "6m": 3, ytd: 4, "1y": 22.37, "3y": null, "5y": null } });
+  const u = { category_median_1y: { Serbest: 22.49 }, funds: [row({ code: "KTT", category: "Serbest", rank: 174, rank_of: 344 }), row({ code: "ZZZ", category: "Serbest", rank: 1, rank_of: 344 })] };
+  const f = withUniverseCategory(d, u);
+  assert.deepEqual([f.category_median_1y, f.category_rank], [22.49, { rank: 174, of: 344, by: "1y" }]);
+  assert.equal(d.category_median_1y, 19.8); // girdi değişmez
+  const text = describeFund(f).join(" ");
+  assert.match(text, /medyan 1 yıllık getirisi %22,49; fon bu medyanın 0,12 puan altında/);
+  assert.match(text, /kategorideki 344 fon arasında 1 yıllık getiriye göre 174\. sırada/);
+  // evrende kategori medyanı yok / satır yok / satırın sırası boş: ayrıntıdaki kopya kalır
+  const g = withUniverseCategory(d, { category_median_1y: {}, funds: [row({ code: "KTT", rank: null, rank_of: null })] });
+  assert.deepEqual([g.category_median_1y, g.category_rank], [19.8, { rank: 174, of: 376, by: "1y" }]);
+  assert.equal(withUniverseCategory(d, { category_median_1y: { Serbest: 22.49 }, funds: [] }).category_rank.of, 376);
+  assert.equal(withUniverseCategory(d, null), d);
+  // kırık serili fonda sıra, evrenden gelse de boşaltılır (boşaltma sonra uygulanır)
+  assert.equal(blankBrokenDetail(withUniverseCategory({ ...d, as_of: "2026-12-28" }, u), "2026-12-02").category_rank, null);
 });
