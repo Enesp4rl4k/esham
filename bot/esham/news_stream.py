@@ -254,9 +254,9 @@ class NewsStream:
         - MarketEvent  → run_news_report(event=...) — makro/sektör özeti
         - Disclosure   → IPO ise tam analiz, değilse run_news_report(disclosure=...)
 
-        "Yayınlandı" logu yalnız gerçekten yayınlanınca yazılır. KAP bildirimi yalnız yayın veya kalıcı
-        karar (mükerrer) sonrası "görüldü" işaretlenir; hata/duraklatma/engel durumunda sonraki taramada
-        yeniden denenir.
+        "Yayınlandı" logu yalnız gerçekten yayınlanınca yazılır. KAP bildirimi de makro/haber olayı da yalnız
+        yayın veya kalıcı karar (mükerrer) sonrası "görüldü" işaretlenir; hata/duraklatma/engel durumunda
+        sonraki taramada yeniden denenir.
         """
         item = self.queue.dequeue()
         if item is None:
@@ -265,13 +265,20 @@ class NewsStream:
         # ---- makro/sektör olayı ------------------------------------------------
         if isinstance(item, MarketEvent):
             slug = None
+            status = "error"
             try:
                 with outbox_context(kind="event"):
                     slug = run_news_report(event=item, publish_social=True)
+                status = last_news_status()
             except Exception as exc:
                 log.error("Makro olay yayın hatası (%s): %s", item.label, exc)
+                # Rapor siteye yazıldıktan SONRA (ör. sosyal paylaşımda) hata olduysa olay yayınlanmıştır:
+                # yeniden denemek çift yayın üretir.
+                if last_news_status() == "published":
+                    status = "published"
             if slug:
                 log.info("Makro olay yayınlandı (kalan kuyruk: %d).", len(self.queue))
+            self._settle_event(item, status)
             return True
 
         # ---- KAP bildirimi (Disclosure) ----------------------------------------
@@ -285,6 +292,40 @@ class NewsStream:
 
         self._publish_disclosure(item)
         return True
+
+    def _settle_event(self, item: MarketEvent, status: str) -> None:
+        """Olayın "görüldü" işaretini yayın sonucuna göre koyar (KAP bildirimindeki desenle aynı).
+
+        published/duplicate → kalıcı işaret; paused → işaret yok, deneme sayılmaz; diğer (hata/engel) → işaret
+        yok, sonraki tarama yeniden bulur; ``MAX_PUBLISH_ATTEMPTS`` denemeden sonra bırakılır (işaretlenir).
+        """
+        confirm = getattr(self.detector, "confirm", None)
+        release = getattr(self.detector, "release", None)
+        if confirm is None or release is None or not item.key:
+            return
+        key = f"event:{item.key}"
+        if status in ("published", "duplicate"):
+            self._clear_attempts(key)
+            confirm(item)
+        elif status == "paused":
+            release(item)
+        else:
+            attempts = self._bump_attempts(key)
+            if attempts >= MAX_PUBLISH_ATTEMPTS:
+                log.error(
+                    "Olay %d denemede yayınlanamadı (son durum=%s); deneme sınırı aşıldı, bir daha "
+                    "denenmeyecek: %s", attempts, status, item.headline[:120],
+                )
+                print(f"::warning title=Olay yayınlanamadı::{attempts} denemede yayınlanamadı (son durum={status}); "
+                      f"bırakıldı: {item.headline[:120]}")
+                self._clear_attempts(key)
+                confirm(item)
+            else:
+                release(item)
+                log.warning(
+                    "Olay yayınlanamadı (durum=%s, deneme %d/%d); görüldü işaretlenmedi, sonraki taramada "
+                    "yeniden denenecek: %s", status, attempts, MAX_PUBLISH_ATTEMPTS, item.headline[:80],
+                )
 
     def _publish_disclosure(self, item: Disclosure) -> str | None:
         """KAP bildirimini rapora dönüştürür; görüldü işaretini sonuca göre koyar."""
@@ -326,29 +367,22 @@ class NewsStream:
 
     # ---- yeniden deneme sayacı (kalıcı) ------------------------------------------
 
-    def _attempts(self) -> dict:
-        try:
-            return dict(self._state.get("publish_attempts", {}) or {})
-        except Exception:  # noqa: BLE001 — test durum nesneleri get() taşımayabilir
-            return dict(getattr(self, "_mem_attempts", {}))
-
-    def _save_attempts(self, data: dict) -> None:
-        try:
-            self._state.set("publish_attempts", data)
-        except Exception:  # noqa: BLE001
-            self._mem_attempts = data
+    # Sayaç durum dosyasındadır (``StateStore.bump_attempt``: saklama süresiyle birlikte budanır). Sayaç
+    # taşımayan test durum nesnelerinde bellekte tutulur.
 
     def _bump_attempts(self, key: str) -> int:
-        data = self._attempts()
-        data[key] = int(data.get(key, 0)) + 1
-        self._save_attempts(data)
-        return data[key]
+        try:
+            return int(self._state.bump_attempt(key))
+        except Exception:  # noqa: BLE001 — test durum nesneleri sayaç taşımayabilir
+            mem = self.__dict__.setdefault("_mem_attempts", {})
+            mem[key] = int(mem.get(key, 0)) + 1
+            return mem[key]
 
     def _clear_attempts(self, key: str) -> None:
-        data = self._attempts()
-        if key in data:
-            data.pop(key)
-            self._save_attempts(data)
+        try:
+            self._state.clear_attempt(key)
+        except Exception:  # noqa: BLE001
+            self.__dict__.setdefault("_mem_attempts", {}).pop(key, None)
 
     def _record_publication(self, item: Disclosure, slug: str) -> None:
         """Bu koşuda rapora dönüşen bildirim: yayın kapısı kırılırsa `publish_gate` geri alır."""
@@ -427,6 +461,9 @@ class NewsStream:
         published = 0
         while published < max_publish and self.publish_next():
             published += 1
+        drops = getattr(self.detector, "translation_drops", 0)
+        if isinstance(drops, int) and drops:
+            print(f"Çeviri özeti: bu koşuda {drops} haber çevrilemediği için yayınlanmadı.")
         if len(self.queue) > 0:
             log.info(
                 "check_once: %d haber yayınlandı, %d haber kuyruкta kaldı (max_publish=%d).",

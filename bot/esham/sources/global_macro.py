@@ -16,9 +16,9 @@ from dataclasses import dataclass, field
 import requests
 
 from ..config import default_headers, get_logger, sample_data_allowed, settings
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
-from ..formatting import from_epoch, is_number, tr_bp, tr_datetime, tr_pct
+from ..formatting import TR_TZ, from_epoch, is_number, tr_bp, tr_datetime, tr_pct
 from ..formatting import tr_number as _tr_number
 from ..freshness import market_as_of_status
 from ..http import retry_get
@@ -52,6 +52,7 @@ class MacroTicker:
     change_pct — ``price``'ın önceki kapanışa göre yüzde değişimi; ölçülemiyorsa None (0 DEĞİL)
     prev       — karşılaştırılan önceki kapanış (biliniyorsa)
     as_of      — son fiyatın zamanı (``regularMarketTime``, Türkiye saati); bilinmiyorsa None
+    utc_offset — borsanın UTC farkı, saniye (Yahoo ``gmtoffset``); bilinmiyorsa None
     """
     label: str
     price: float
@@ -59,6 +60,20 @@ class MacroTicker:
     suffix: str = ""
     prev: float | None = None
     as_of: datetime | None = None
+    utc_offset: int | None = None
+
+    @property
+    def session_day(self) -> str | None:
+        """Son işlemin BORSANIN yerel takvim günü (YYYY-AA-GG); zaman bilinmiyorsa None.
+
+        Türkiye günü değil: ABD seansı kışın TSİ gece yarısını aşar (16:00 New York = 00:00 TSİ) ve aynı seans
+        iki Türkiye gününe düşer. Borsanın UTC farkı bilinmiyorsa Türkiye günü kullanılır.
+        """
+        if self.as_of is None:
+            return None
+        aware = self.as_of if self.as_of.tzinfo else self.as_of.replace(tzinfo=timezone.utc)
+        tz = timezone(timedelta(seconds=self.utc_offset)) if self.utc_offset is not None else TR_TZ
+        return aware.astimezone(tz).date().isoformat()
 
     @property
     def arrow(self) -> str:
@@ -205,6 +220,7 @@ class GlobalMacroSource:
                 log.debug("Sembol %s için önceki kapanış yok; atlanıyor.", symbol)
                 return None
             as_of_ts = meta.get("regularMarketTime")
+            offset = meta.get("gmtoffset")
             change_pct = (price - prev) / prev * 100 if traded_in_chart(result, as_of_ts) else None
             return MacroTicker(
                 label=label,
@@ -213,6 +229,7 @@ class GlobalMacroSource:
                 suffix=suffix,
                 prev=float(prev),
                 as_of=from_epoch(as_of_ts),
+                utc_offset=int(offset) if is_number(offset) and abs(offset) <= 14 * 3600 else None,
             )
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
             log.warning("Makro sembol alınamadı (%s): %s", symbol, exc)

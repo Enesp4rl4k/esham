@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from ..config import get_logger
-from ..formatting import parse_tr_pct, tr_date, tr_datetime, tr_number, tr_pct
-from ..translation import ensure_turkish, translate_to_turkish, is_mostly_english
+from ..formatting import TR_TZ, parse_tr_pct, tr_date, tr_datetime, tr_number, tr_pct
+from ..translation import ensure_turkish, is_mostly_english, looks_untranslated, translate_to_turkish
 from .global_macro import GlobalMacroSource, MacroTicker
 from .sector import SectorMove, SectorSource
 
@@ -58,6 +59,25 @@ THRESHOLDS: dict[str, float] = {
 SECTOR_THRESHOLD: float = _env_float("ESHAM_THRESH_SECTOR", 2.0)   # %2.0
 # BIST XU100 endeks günlük hareket eşiği
 BIST_THRESHOLD: float = _env_float("ESHAM_THRESH_BIST", 1.5)       # %1.5
+
+# Makro (yabancı borsa) verisinin "olay" sayılabileceği en büyük yaş (saat). Koşular 09:05–18:50 TSİ arasındadır;
+# DAX ~19:30, ABD borsaları 23:00/00:00 TSİ'de kapanır. 18 saat, son kapanışın ertesi sabahki ilk koşuda BİR KEZ
+# (veri zamanıyla) raporlanmasına izin verir; tatil/hafta sonu boyunca aynı kapanış yeniden "olay" olmaz.
+MACRO_EVENT_MAX_AGE_HOURS: float = _env_float("ESHAM_EVENT_MAX_AGE_HOURS", 18.0)
+
+# İçeriği Türkçe olan RSS kaynakları: başlık/gövde çevrilmez. Listede OLMAYAN her kaynak yabancı dilde sayılır ve
+# başlığı her zaman çevrilir (bkz. NewsDetector._turkish_headline).
+TURKISH_SOURCES = frozenset({"AA Ekonomi", "Sabah Ekonomi", "Hürriyet Ekonomi", "Investing.com TR"})
+
+# Çevrilemeyen haber (başlık ya da gövde) en çok bu kadar koşuda yeniden denenir, sonra bırakılır.
+MAX_TRANSLATION_ATTEMPTS = 3
+# Çeviriye gönderilen açıklamanın üst sınırı (karakter): RSS açıklaması makalenin tamamı olabilir; çok uzun
+# istek servis tarafından reddedilir ve haber hiç yayınlanamaz.
+MAX_DETAILS_CHARS = 1500
+
+_NEWS_KEY_PREFIXES = ("news:", "cryptonews:", "tech:")
+_DATA_TIME_RE = re.compile(r"veri zamanı:\s*(\d{2})\.(\d{2})\.(\d{4})")
+_SOURCE_LINK_RE = re.compile(r"\*\*Kaynak:\*\*\s*\[[^\]]*\]\((https?://[^)\s]+)\)")
 
 EventKind = Literal["MAKRO_HAREKET", "SEKTÖR_HAREKET", "BIST_HAREKET", "SON_DAKIKA", "KRIPTO_HAREKET", "TEKNOLOJI_HAREKET"]
 
@@ -130,13 +150,66 @@ def _fmt_pct(pct: float) -> str:
     return tr_pct(pct)
 
 
-def _dedup_key(prefix: str, label: str, pct: float = 0.0) -> str:
-    """Aynı enstrüman için günde en fazla bir kez tetikleme anahtarı.
+def _now() -> datetime:
+    return datetime.now(TR_TZ)
+
+
+def _data_day(as_of: object) -> str | None:
+    """Verinin ait olduğu Türkiye takvim günü (YYYY-AA-GG); bilinmiyorsa None.
+
+    ``as_of``: datetime (son işlem zamanı), date (son barın günü) ya da hazır gün metni olabilir.
+    """
+    if as_of is None or as_of == "":
+        return None
+    if isinstance(as_of, str):
+        return as_of[:10]
+    if hasattr(as_of, "hour"):  # datetime
+        aware = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone.utc)  # type: ignore[union-attr]
+        return aware.astimezone(TR_TZ).date().isoformat()
+    return as_of.isoformat()  # type: ignore[attr-defined]
+
+
+def _weekday_age(as_of: datetime, now: datetime) -> timedelta:
+    """``as_of``'tan ``now``'a geçen süre; hafta sonu (Cumartesi 00:00 – Pazartesi 00:00 TSİ) SAYILMAZ.
+
+    Koşular yalnız hafta içidir: Cuma akşamı kapanan borsanın (DAX, ABD) kapanışı Pazartesi sabahı 57 saatlik
+    olur ve düz yaş kuralıyla hiç raporlanmazdı. Resmî tatiller sayılır (tatilde eskiyen veri eski kalır).
+    """
+    start, end = as_of.astimezone(TR_TZ), now.astimezone(TR_TZ)
+    if end <= start:
+        return end - start
+    skipped = timedelta(0)
+    day = start.replace(hour=0, minute=0, second=0, microsecond=0)
+    while day < end:
+        nxt = day + timedelta(days=1)
+        if day.weekday() >= 5:
+            skipped += min(nxt, end) - max(day, start)
+        day = nxt
+    return (end - start) - skipped
+
+
+def _is_recent(as_of: datetime | None, now: datetime) -> bool:
+    """Makro veri hâlâ "yeni" mi: zamanı biliniyor ve hafta sonu sayılmadan MACRO_EVENT_MAX_AGE_HOURS'tan eski
+    (ya da gelecekte) değil."""
+    if as_of is None:
+        return False
+    aware = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone.utc)
+    age = _weekday_age(aware, now)
+    return timedelta(hours=-1) <= age <= timedelta(hours=MACRO_EVENT_MAX_AGE_HOURS)
+
+
+def _dedup_key(prefix: str, label: str, day: str | None = None) -> str:
+    """Aynı enstrüman için VERİ GÜNÜ başına en fazla bir kez tetikleme anahtarı.
 
     Kullanıcı kuralı: Gün içi aynı varlık hakkında (yön değişse dahi) tek bir
     kaliteli paylaşım yeterlidir; mükerrer paylaşım ASLA yapılmaz.
+
+    ``day`` verinin günüdür (``_data_day``), koşunun günü DEĞİL: eskiden koşunun UTC günü kullanılıyordu ve
+    borsa kapalıyken aynı son kapanış her yeni günde yeni bir anahtarla yeniden yayınlanıyordu. Yalnız veri
+    zamanı taşımayan kaynakta (7/24 işlem gören kripto) ``day`` verilmez ve koşunun UTC günü kullanılır.
     """
-    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if day is None:
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     return f"{prefix}:{label}:{day}"
 
 
@@ -169,7 +242,7 @@ def _macro_event(ticker: MacroTicker) -> MarketEvent:
         value_str=ticker.value_str,
         change_str=change,
         headline=headline,
-        key=_dedup_key("macro", ticker.label, ticker.change_pct),
+        key=_dedup_key("macro", ticker.label, ticker.session_day),
         tags=tags,
         details=details,
     )
@@ -186,7 +259,7 @@ def _sector_event(move: SectorMove) -> MarketEvent:
         value_str=move.change_str,
         change_str=move.change_str,
         headline=headline,
-        key=_dedup_key("sector", move.code, move.change_pct),
+        key=_dedup_key("sector", move.code, _data_day(move.as_of)),
         tags=tags,
     )
 
@@ -196,11 +269,15 @@ def _sector_event(move: SectorMove) -> MarketEvent:
 class NewsDetector:
     """Her `scan()` çağrısında yeni tetikleyici olayları döner.
 
-    `_seen_keys` ile aynı olay ikinci kez döndürülmez.
-    - Makro/sektör/BIST olayları: bellekte tutulur (restart'ta değerler değişmiş
-      olduğundan yeniden tetikleme zararsız, hatta istenir).
-    - SON_DAKIKA (global haber) olayları: state dosyasında kalıcı tutulur —
-      restart'ta aynı haber tekrar tweetlenmez. 24 saatlik TTL uygulanır.
+    Aynı olay ikinci kez döndürülmez:
+    - Makro/sektör/BIST/hisse olayları VERİ GÜNÜNE göre anahtarlanır, durum dosyasında 7 gün tutulur.
+    - Haber olayları bağlantıya göre anahtarlanır, durum dosyasında 14 gün tutulur.
+
+    "Görüldü" işareti (KAP tarafındaki desenle aynı): `scan()` bir olayı döndürdüğünde anahtar yalnız BELLEKTE
+    "beklemede" tutulur (aynı süreçte ikinci kez kuyruğa girmesin). Kalıcı işaret yayın sonucuna göre konur:
+    yayınlandı/mükerrer → `confirm()`; yayınlanamadı → `release()` (sonraki tarama yeniden bulur). Eskiden işaret
+    yayından ÖNCE yazılıyordu: kuyrukta kalan ya da yayını hata veren olay sessizce kayboluyordu.
+    Kalıcı karar olan elemeler (önemsiz haber) ise hemen işaretlenir.
     """
 
     def __init__(self) -> None:
@@ -210,8 +287,15 @@ class NewsDetector:
         # Bellekte tutulduğunda GitHub Actions her çalıştırmasında sıfırlanıyor ve
         # aynı sektör/makro olay günde onlarca kez paylaşılıyordu.
         self._seen_keys: set[str] = self._state.load_seen_market_events()
-        # SON_DAKIKA haberleri için kalıcı seen set (24 saatlik TTL)
+        # Haberler için kalıcı seen set (14 günlük TTL)
         self._seen_news_keys: set[str] = self._state.load_seen_news()
+        # scan()'in döndürdüğü, yayın sonucu henüz belli olmayan olaylar (yalnız bellekte).
+        self._pending: set[str] = set()
+        # Disk korumasından (bugünün rapor dosyaları) türetilen anahtarlar: yalnız bu süreçte geçerli, durum
+        # dosyasına YAZILMAZ (yazılırsa tahmini anahtarlar 7 gün kalır ve sonraki günün verisini yutar).
+        self._guard_keys: set[str] = set()
+        # Bu koşuda çevrilemediği için yayınlanmayan haber sayısı (koşu sonu özeti için).
+        self.translation_drops: int = 0
         # Disk üzerindeki bugün yayınlanmış raporları seen set'e ekle (CI/stateless konteyner koruması)
         self._populate_seen_from_disk_reports()
 
@@ -234,26 +318,82 @@ class NewsDetector:
         self._watchlist_threshold = STOCK_ALERT_THRESHOLD
 
 
+    # ---- "görüldü" işareti ----------------------------------------------------------
+
+    def _known(self, key: str) -> bool:
+        return (key in self._seen_keys or key in self._seen_news_keys
+                or key in getattr(self, "_pending", ()) or key in getattr(self, "_guard_keys", ()))
+
+    def _hold(self, key: str) -> None:
+        """Olay kuyruğa gidiyor: yayın sonucu gelene kadar yalnız bellekte beklemede."""
+        self._pending.add(key)
+
+    def _mark(self, key: str) -> None:
+        """Kalıcı karar: anahtar durum dosyasına yazılır, bir daha olay üretilmez."""
+        self._pending.discard(key)
+        self._seen_keys.add(key)
+        if key.startswith(_NEWS_KEY_PREFIXES):
+            self._seen_news_keys.add(key)
+            self._state.save_seen_news(self._seen_news_keys)
+        else:
+            self._state.save_seen_market_events(self._seen_keys)
+
+    def confirm(self, event: MarketEvent) -> None:
+        """Olay yayınlandı (ya da kalıcı olarak bırakıldı): bir daha üretilmez."""
+        if event.key:
+            self._mark(event.key)
+
+    def release(self, event: MarketEvent) -> None:
+        """Olay yayınlanamadı: işaret konmaz, sonraki tarama yeniden bulur."""
+        self._pending.discard(event.key)
+
     def _populate_seen_from_disk_reports(self) -> None:
         """Disk üzerindeki bugün yayınlanmış raporları tarayarak seen set'e ekler.
-        
+
         Bu koruma sayesinde:
         - GitHub Actions yeni/temiz bir container'da başlasa dahi,
         - veya state dosyası silinse dahi,
         bugün web sitesine commit edilmiş hiçbir varlık/haber ikinci kez paylaşılmaz.
+
+        Rapor dosyası YAYIN gününü taşır; makro anahtarı ise VERİ gününe göredir (bugün yayınlanan rapor dünkü
+        kapanışı anlatıyor olabilir). Veri günü rapor gövdesindeki "veri zamanı" satırından okunur (borsanın
+        yerel günü TSİ gününden bir gün geride olabilir: o gün ve bir öncesi); satır yoksa bugün ve dün
+        varsayılır. Bu anahtarlar TAHMİNDİR: yalnız bellekte (`_guard_keys`) tutulur, durum dosyasına yazılmaz.
+        Haberin bağlantısı raporda ayrı bir alan olarak DEĞİL, gövdedeki "**Kaynak:** [ad](bağlantı)" satırında
+        durur; bağlantı kesin bilgidir ve kalıcı kümeye eklenir.
         """
         try:
-            today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            now = _now()
+            days = sorted({now.date().isoformat(), (now.date() - timedelta(days=1)).isoformat(),
+                           now.astimezone(timezone.utc).date().isoformat()})
+            file_days = sorted({now.date().isoformat(), now.astimezone(timezone.utc).date().isoformat()})
             from ..config import settings
             reports_dir = settings.content_dir
             if not reports_dir.exists():
                 return
-            for report_file in reports_dir.glob(f"{today_str}-*.json"):
+            guard = self._guard_keys
+            report_files = [f for day in file_days for f in reports_dir.glob(f"{day}-*.json")]
+            for report_file in report_files:
                 fname = report_file.stem.lower()
+                try:
+                    data = json.loads(report_file.read_text(encoding="utf-8"))
+                except Exception:
+                    data = {}
+                if not isinstance(data, dict):
+                    data = {}
+                macro_days = days
+                if m := _DATA_TIME_RE.search(data.get("body") or ""):
+                    try:
+                        data_day = datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).date()
+                        macro_days = [data_day.isoformat(), (data_day - timedelta(days=1)).isoformat()]
+                    except ValueError:
+                        pass
                 for macro_name, macro_lbl in (
                     ("nasdaq", "NASDAQ"),
                     ("s-p-500", "S&P 500"),
                     ("dow-jones", "Dow Jones"),
+                    ("dax", "DAX"),
+                    ("sanghay", "ŞANGHAY"),
                     ("vix", "VIX"),
                     ("altin", "ALTIN"),
                     ("brent", "BRENT"),
@@ -261,10 +401,11 @@ class NewsDetector:
                     ("usd-try", "USD/TRY"),
                     ("eur-usd", "EUR/USD"),
                     ("abd-10y", "ABD 10Y"),
+                    ("abd-10-yillik", "ABD 10Y"),
                 ):
                     if macro_name in fname:
-                        self._seen_keys.add(f"macro:{macro_lbl}:{today_str}")
-                        self._seen_keys.add(f"macro:{macro_name}:{today_str}")
+                        for day in macro_days:
+                            guard.add(f"macro:{macro_lbl}:{day}")
 
                 for crypto_label, crypto_sym in (
                     ("bitcoin", "BTC-USD"),
@@ -273,21 +414,23 @@ class NewsDetector:
                     ("ripple", "XRP-USD"),
                 ):
                     if crypto_label in fname:
-                        self._seen_keys.add(f"crypto:{crypto_sym}:{today_str}")
-                        self._seen_keys.add(f"crypto:{crypto_label}:{today_str}")
+                        for day in file_days:
+                            guard.add(f"crypto:{crypto_sym}:{day}")
 
                 if "bist-seans-acilisi" in fname or "xu100" in fname:
-                    self._seen_keys.add(f"bist:XU100:{today_str}")
+                    for day in file_days:
+                        guard.add(f"bist:XU100:{day}")
 
                 try:
-                    with open(report_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
                     for tag in data.get("tags", []):
                         if len(tag) in (4, 5) and tag.isupper():
-                            self._seen_keys.add(f"hisse:{tag}:{today_str}")
-                            self._seen_keys.add(f"sector:{tag}:{today_str}")
-                    src_url = data.get("source_url") or ""
-                    if src_url:
+                            for day in file_days:
+                                guard.add(f"hisse:{tag}:{day}")
+                                guard.add(f"sector:{tag}:{day}")
+                    links = _SOURCE_LINK_RE.findall(data.get("body") or "")
+                    if data.get("source_url"):
+                        links.append(data["source_url"])
+                    for src_url in links:
                         norm = src_url.split("?")[0].rstrip("/")
                         self._seen_news_keys.add(f"news:{norm}")
                         self._seen_news_keys.add(f"tech:{norm}")
@@ -320,15 +463,20 @@ class NewsDetector:
             log.warning("Makro tarama hatası: %s", exc)
             return events
 
+        now = _now()
         for ticker in snap.tickers:
             threshold = THRESHOLDS.get(ticker.label, 1.0)
             if macro_move_size(ticker) < threshold:
                 continue
-            event = _macro_event(ticker)
-            if event.key in self._seen_keys:
+            # Veri zamanı bilinmeyen ya da eski (borsa kapalı: tatil/hafta sonu) hareket "yeni olay" değildir.
+            if not _is_recent(ticker.as_of, now):
+                log.info("Makro hareket var ama veri güncel değil (%s, veri zamanı: %s); olay üretilmedi.",
+                         ticker.label, ticker.as_of_str)
                 continue
-            self._seen_keys.add(event.key)
-            self._state.save_seen_market_events(self._seen_keys)
+            event = _macro_event(ticker)
+            if self._known(event.key):
+                continue
+            self._hold(event.key)
             events.append(event)
             log.info(
                 "Makro olay tespit edildi: %s %s (eşik: ±%.2f%%)",
@@ -361,16 +509,20 @@ class NewsDetector:
         if summary.as_of is None:
             log.info("BIST hareketi var ama son işlem zamanı bilinmiyor; olay üretilmedi.")
             return events
+        # Son işlem bugünün seansına ait değilse (seans öncesi, tatil) dünkü kapanış "yeni olay" değildir.
+        day = _data_day(summary.as_of)
+        if day != _now().date().isoformat():
+            log.info("BIST hareketi bugünün seansına ait değil (veri günü: %s); olay üretilmedi.", day)
+            return events
+        key = _dedup_key("bist", summary.index, day)
+        if self._known(key):
+            return events
+        self._hold(key)
+
         headline = (
             f"BIST {summary.index} endeksi önceki kapanışa göre {_fmt_pct(pct)}; "
             f"son işlem {summary.price} ({tr_datetime(summary.as_of)})."
         )
-        key = _dedup_key("bist", summary.index, pct)
-        if key in self._seen_keys:
-            return events
-        self._seen_keys.add(key)
-        self._state.save_seen_market_events(self._seen_keys)
-
         event = MarketEvent(
             kind="BIST_HAREKET",
             label=summary.index,
@@ -400,16 +552,21 @@ class NewsDetector:
             log.warning("Watchlist tarama hatası: %s", exc)
             return events
 
+        today = _now().date().isoformat()
         for move in moves:
+            # Fiyatın işlem günü bilinmiyorsa ya da bugün değilse (seans öncesi, tatil) olay üretilmez.
+            if move.price_date != today:
+                log.info("Hisse hareketi bugünün seansına ait değil (%s, işlem günü: %s); olay üretilmedi.",
+                         move.ticker, move.price_date or "bilinmiyor")
+                continue
             # "hacim" alanı 3 aylık ORTALAMA hacimdir; günün hacmi gibi yazılmaz (başlıktan çıkarıldı).
             headline = (
                 f"{move.ticker} hissesi önceki kapanışa göre {move.change_str}; son fiyat {move.price_str}."
             )
-            key = _dedup_key("hisse", move.ticker, move.change_pct)
-            if key in self._seen_keys:
+            key = _dedup_key("hisse", move.ticker, move.price_date)
+            if self._known(key):
                 continue
-            self._seen_keys.add(key)
-            self._state.save_seen_market_events(self._seen_keys)
+            self._hold(key)
 
             event = MarketEvent(
                 kind="HISSE_HAREKET",
@@ -439,14 +596,17 @@ class NewsDetector:
             log.warning("Sektör tarama hatası: %s", exc)
             return events
 
+        today = _now().date().isoformat()
         for move in moves:
-            if abs(move.change_pct) < SECTOR_THRESHOLD:
+            if move.change_pct is None or abs(move.change_pct) < SECTOR_THRESHOLD:
+                continue
+            # Son barı bugüne ait olmayan (seans öncesi, tatil) sektör hareketi "yeni olay" değildir.
+            if _data_day(move.as_of) != today:
                 continue
             event = _sector_event(move)
-            if event.key in self._seen_keys:
+            if self._known(event.key):
                 continue
-            self._seen_keys.add(event.key)
-            self._state.save_seen_market_events(self._seen_keys)
+            self._hold(event.key)
             events.append(event)
             log.info(
                 "Sektör olayı tespit edildi: %s %s (eşik: ±%.2f%%)",
@@ -469,7 +629,7 @@ class NewsDetector:
             norm_link = item.link.split("?")[0].rstrip("/")
             key = f"news:{norm_link}"
 
-            if key in self._seen_news_keys or key in self._seen_keys:
+            if self._known(key):
                 continue
 
             is_domestic = item.source in ("AA Ekonomi", "Sabah Ekonomi", "Hürriyet Ekonomi")
@@ -497,23 +657,15 @@ class NewsDetector:
                         "gdp", "recession", "war", "iran", "israel", "russia", "ukraine",
                         "sanction", "jobs", "payrolls", "cpi", "ppi", "central bank", "faiz",
                     ))
-                if is_major:
-                    translated = translate_to_turkish(item.title)
-                    if not translated or is_mostly_english(translated):
-                        continue
-                else:
-                    self._seen_keys.add(key)
-                    self._seen_news_keys.add(key)
-                    self._state.save_seen_news(self._seen_news_keys)
+                if not is_major:
+                    self._mark(key)  # kalıcı karar: önemsiz haber
                     continue
 
-            headline = ensure_turkish(translated.removeprefix("SON DAKİKA: ").strip())
+            headline, details = self._turkish_texts(key, item, translated)
             if not headline:
                 continue
 
-            self._seen_keys.add(key)
-            self._seen_news_keys.add(key)
-            self._state.save_seen_news(self._seen_news_keys)
+            self._hold(key)
             target_category = "gundem" if is_domestic else "global"
             label = "Ekonomi Gündemi" if is_domestic else "Küresel Piyasalar"
             tags = ["Gündem", "Ekonomi", "Türkiye"] if is_domestic else ["Küresel", "Makro", "Piyasalar"]
@@ -527,7 +679,7 @@ class NewsDetector:
                 headline=headline,
                 key=key,
                 tags=tags,
-                details=translate_to_turkish(item.description) if (item.description and is_mostly_english(item.description)) else (item.description or ""),
+                details=details,
                 source_url=item.link,
                 source_name=item.source or "",
                 custom_category=target_category,
@@ -537,7 +689,7 @@ class NewsDetector:
                 "Haber tespit edildi [%s | %s]: %s",
                 target_category,
                 item.source or "?",
-                translated[:80],
+                headline[:80],
             )
 
         return events
@@ -569,11 +721,12 @@ class NewsDetector:
                 f"{ticker.label} ({ticker.symbol}) son fiyatı ${tr_number(ticker.price, 2)}; "
                 f"önceki günlük kapanışa (UTC) göre değişim {_fmt_pct(ticker.change_pct)}."
             )
-            key = _dedup_key("crypto", ticker.symbol, ticker.change_pct)
-            if key in self._seen_keys:
+            # Kripto 7/24 işlem görür ve kaynak veri zamanı taşımaz: anahtar koşunun UTC günüdür ("önceki
+            # günlük kapanış (UTC)" ile aynı gün tanımı).
+            key = _dedup_key("crypto", ticker.symbol)
+            if self._known(key):
                 continue
-            self._seen_keys.add(key)
-            self._state.save_seen_market_events(self._seen_keys)
+            self._hold(key)
 
             event = MarketEvent(
                 kind="KRIPTO_HAREKET",
@@ -612,12 +765,8 @@ class NewsDetector:
             norm_link = item.link.split("?")[0].rstrip("/")
             key = f"cryptonews:{norm_link}"
 
-            if key in self._seen_news_keys or key in self._seen_keys:
+            if self._known(key):
                 continue
-
-            self._seen_keys.add(key)
-            self._seen_news_keys.add(key)
-            self._state.save_seen_news(self._seen_news_keys)
 
             # AI ile önem filtresi — sadece piyasayı etkileyen haberler geçer
             context_hint = f"{item.title} — {item.description[:200]}" if item.description else item.title
@@ -629,16 +778,14 @@ class NewsDetector:
                     "etf", "binance", "coinbase", "tether", "stablecoin", "fed", "rate",
                     "rally", "crash", "ath", "record", "hack", "whale", "halving", "inflow",
                 ))
-                if is_major:
-                    translated = translate_to_turkish(item.title)
-                    if not translated or is_mostly_english(translated):
-                        continue
-                else:
+                if not is_major:
+                    self._mark(key)  # kalıcı karar: önemsiz haber
                     continue
 
-            headline = ensure_turkish(translated.removeprefix("SON DAKİKA: ").strip())
+            headline, details = self._turkish_texts(key, item, translated)
             if not headline:
                 continue
+            self._hold(key)
             event = MarketEvent(
                 kind="KRIPTO_HAREKET",
                 label="Kripto Haber",
@@ -648,7 +795,7 @@ class NewsDetector:
                 headline=headline,
                 key=key,
                 tags=["Kripto", "DijitalVarlıklar"],
-                details=translate_to_turkish(item.description) if (item.description and is_mostly_english(item.description)) else (item.description or ""),
+                details=details,
                 source_url=item.link,
                 source_name=item.source or "",
                 custom_category="kripto",
@@ -657,7 +804,7 @@ class NewsDetector:
             log.info(
                 "Kripto haber tespit edildi [%s]: %s",
                 item.source or "?",
-                translated[:80],
+                headline[:80],
             )
 
         return events
@@ -685,12 +832,8 @@ class NewsDetector:
             norm_link = item.link.split("?")[0].rstrip("/")
             key = f"tech:{norm_link}"
 
-            if key in self._seen_news_keys or key in self._seen_keys:
+            if self._known(key):
                 continue
-
-            self._seen_keys.add(key)
-            self._seen_news_keys.add(key)
-            self._state.save_seen_news(self._seen_news_keys)
 
             # AI filtresi: sadece ekonomi/piyasa etkisi olan teknoloji haberlerini geçir
             context_hint = f"{item.title} — {item.description[:200]}" if item.description else item.title
@@ -703,16 +846,14 @@ class NewsDetector:
                     "intel", "amd", "apple", "microsoft", "google", "meta", "blackwell",
                     "acquisition", "buys", "deal", "billion", "data center", "robot",
                 ))
-                if is_major_tech:
-                    translated = translate_to_turkish(item.title)
-                    if not translated or is_mostly_english(translated):
-                        continue
-                else:
+                if not is_major_tech:
+                    self._mark(key)  # kalıcı karar: önemsiz haber
                     continue
 
-            headline = ensure_turkish(translated.removeprefix("SON DAKİKA: ").strip())
+            headline, details = self._turkish_texts(key, item, translated)
             if not headline:
                 continue
+            self._hold(key)
             event = MarketEvent(
                 kind="TEKNOLOJI_HAREKET",
                 label="Teknoloji & AI",
@@ -722,7 +863,7 @@ class NewsDetector:
                 headline=headline,
                 key=key,
                 tags=["Teknoloji", "YapayZeka", "AI"],
-                details=translate_to_turkish(item.description) if (item.description and is_mostly_english(item.description)) else (item.description or ""),
+                details=details,
                 source_url=item.link,
                 source_name=item.source or "",
                 custom_category="teknoloji",
@@ -731,13 +872,86 @@ class NewsDetector:
             log.info(
                 "Teknoloji haberi tespit edildi [%s]: %s",
                 item.source or "?",
-                translated[:80],
+                headline[:80],
             )
 
         return events
 
+    # ---- dil: yabancı kaynak her zaman çevrilir ------------------------------------
+
+    @staticmethod
+    def _turkish_headline(item: object, ai_title: str | None) -> str:
+        """Yayınlanacak TÜRKÇE başlık; üretilemiyorsa "" (haber yayınlanmaz).
+
+        Yabancı kaynakta "İngilizce mi?" ön kontrolüne GÜVENİLMEZ (stop-word sayımı "Coinbase confirms exploit on
+        Christmas, says user funds safe" gibi başlıkları kaçırıyor ve metin aynen yayınlanıyordu): modelin
+        başlığı kaynak başlıkla aynıysa/İngilizceyse atılır ve özgün başlık her zaman çeviriye gönderilir;
+        çeviri başarısızsa ya da girdiyle aynıysa boş döner. Türkçe kaynağın başlığı çevrilmez.
+        """
+        title = getattr(item, "title", "") or ""
+        candidate = (ai_title or "").strip().removeprefix("SON DAKİKA:").strip()
+        if getattr(item, "source", "") in TURKISH_SOURCES:
+            candidate = candidate or translate_to_turkish(title)
+        else:
+            if candidate and (looks_untranslated(candidate, title) or is_mostly_english(candidate)):
+                log.warning("Model başlığı çevirmeden geri verdi; çeviri servisine gönderiliyor: %s", title[:60])
+                candidate = ""
+            candidate = candidate or translate_to_turkish(title, force=True)
+        if not candidate or is_mostly_english(candidate):
+            return ""
+        return ensure_turkish(candidate)
+
+    @staticmethod
+    def _turkish_details(item: object) -> str | None:
+        """Haber açıklaması Türkçe olarak; açıklama yoksa "", yabancı kaynakta çevrilemiyorsa None."""
+        desc = (getattr(item, "description", "") or "").strip()
+        if not desc:
+            return ""
+        if getattr(item, "source", "") in TURKISH_SOURCES:
+            return translate_to_turkish(desc) if is_mostly_english(desc) else desc
+        if len(desc) > MAX_DETAILS_CHARS:
+            cut = desc[:MAX_DETAILS_CHARS]
+            end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "), cut.rfind("\n"))
+            desc = cut[:end + 1].strip() if end > MAX_DETAILS_CHARS // 2 else cut.rsplit(" ", 1)[0]
+        return translate_to_turkish(desc, force=True) or None
+
+    def _turkish_texts(self, key: str, item: object, ai_title: str | None) -> tuple[str, str]:
+        """(Türkçe başlık, Türkçe gövde). Biri üretilemiyorsa ("", "") döner ve haber YAYINLANMAZ: İngilizce ya
+        da gövdesiz yayın yerine sonraki koşuda yeniden denenir; MAX_TRANSLATION_ATTEMPTS koşudan sonra
+        bırakılır (kalıcı işaret). Her düşen haber Actions'ta uyarı olarak görünür."""
+        attempt_key = f"translate:{key}"
+        headline = self._turkish_headline(item, ai_title)
+        details = self._turkish_details(item) if headline else None
+        if headline and details is not None:
+            try:
+                self._state.clear_attempt(attempt_key)
+            except Exception:  # noqa: BLE001 — sayaç temizliği yayını engellemez
+                pass
+            return headline, details
+        part = "gövde" if headline else "başlık"
+        self.translation_drops = getattr(self, "translation_drops", 0) + 1
+        try:
+            attempts = int(self._state.bump_attempt(attempt_key))
+        except Exception:  # noqa: BLE001 — sayaç tutulamıyorsa sonsuz deneme yerine hemen bırak
+            attempts = MAX_TRANSLATION_ATTEMPTS
+        title = (getattr(item, "title", "") or "")[:120]
+        source = getattr(item, "source", "") or "?"
+        if attempts >= MAX_TRANSLATION_ATTEMPTS:
+            self._mark(key)
+            try:
+                self._state.clear_attempt(attempt_key)
+            except Exception:  # noqa: BLE001
+                pass
+            print(f"::warning title=Haber çevrilemedi::{part} {attempts} koşuda Türkçeye çevrilemedi; haber "
+                  f"yayınlanmadı ve bırakıldı [{source}]: {title}")
+        else:
+            print(f"::warning title=Haber çevrilemedi::{part} Türkçeye çevrilemedi (deneme {attempts}/"
+                  f"{MAX_TRANSLATION_ATTEMPTS}); haber yayınlanmadı, sonraki koşuda yeniden denenecek [{source}]: {title}")
+        return "", ""
+
     def reset(self) -> None:
         """Görülmüş anahtarları sıfırlar — test veya günlük reset için."""
+        self._pending.clear()
         self._seen_keys.clear()
         self._seen_news_keys.clear()
         self._state.save_seen_market_events(set())
