@@ -1,80 +1,59 @@
 {
-  "updated_at": "2026-12-30T23:37:30+03:00",
+  "updated_at": "2026-12-31T16:24:31+03:00",
   "events": [
     {
-      "time": "00:30",
-      "country": "ABD",
-      "event": "API Crude Oil Stock Change",
-      "importance": "Orta",
-      "forecast": "-0,45"
-    },
-    {
       "time": "10:00",
       "country": "Türkiye",
-      "event": "Labour Underutilization Rate",
+      "event": "Balance of Trade Final",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "10:00",
+      "time": "14:30",
       "country": "Türkiye",
-      "event": "Unemployment Rate",
+      "event": "Net Foreign Exchange Reserves",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "12:00",
-      "country": "Euro Bölgesi",
-      "event": "M3 Money Supply Annual Growth",
-      "importance": "Orta",
-      "forecast": "3,4"
-    },
-    {
-      "time": "17:45",
+      "time": "16:30",
       "country": "ABD",
-      "event": "Chicago PMI",
-      "importance": "Orta",
-      "forecast": "56"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Ethanol Production",
+      "event": "USDA Pork Net Export Sales",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "18:30",
+      "time": "16:30",
       "country": "ABD",
-      "event": "EIA Ethanol Stocks",
+      "event": "USDA Pork Gross Export Sales",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "18:30",
+      "time": "16:30",
       "country": "ABD",
-      "event": "EIA Crude Oil Stocks Change",
+      "event": "Initial Jobless Claims",
       "importance": "Orta",
-      "forecast": "-0,45"
+      "forecast": "190"
     },
     {
-      "time": "18:30",
+      "time": "18:00",
       "country": "ABD",
-      "event": "EIA Gasoline Stocks Change",
-      "importance": "Orta",
-      "forecast": "3,085"
-    },
-    {
-      "time": "18:30",
-      "country": "ABD",
-      "event": "EIA Crude Oil Exports Change",
+      "event": "4-Week Bill Auction Allotted at High",
       "importance": "Orta",
       "forecast": ""
     },
     {
-      "time": "22:00",
+      "time": "18:00",
       "country": "ABD",
-      "event": "Baker Hughes Gas Rig Count",
+      "event": "4-Week Bill Auction Bid-to-Cover",
+      "importance": "Orta",
+      "forecast": ""
+    },
+    {
+      "time": "18:00",
+      "country": "ABD",
+      "event": "4-Week Bill Auction Total Accepted",
       "importance": "Orta",
       "forecast": ""
     }
