@@ -95,6 +95,9 @@ class TuribSnapshot:
     total_volume_tl: float = 0.0
     total_volume_tons: float = 0.0
     summary_text: str = ""
+    #: Toplamın ait olduğu TEK işlem günü ve o gün işlem gören (toplama giren) ürün sayısı (``latest_day_products``).
+    total_volume_date: str = ""
+    total_volume_products: int = 0
 
 
 def _change_pct(current: float, previous: float | None) -> float | None:
@@ -115,6 +118,16 @@ def _oldest_date(rows: list) -> str:
     """Satırların en eski veri tarihi; satır yoksa ya da birinin tarihi yoksa "" (bilinmiyor)."""
     dates = [r.date for r in rows]
     return min(dates) if dates and all(dates) else ""
+
+
+def latest_day_products(products: list[TuribProductPrice]) -> tuple[str, list[TuribProductPrice]]:
+    """(en yeni veri tarihi, o tarihli ürünler). "Günlük" toplam yalnız bunlardan alınır.
+
+    Her ürünün son satırı kendi son İŞLEM günüdür; ürünler farklı günlerde kalmış olabilir. Hepsini toplamak farklı
+    günlerin hacmini tek tarihle damgalar. Hiçbir ürünün tarihi yoksa tarih "" ve tüm ürünler döner (tek çekim).
+    """
+    day = max((p.date for p in products if p.date), default="")
+    return day, [p for p in products if p.date == day] if day else list(products)
 
 
 class TuribSource:
@@ -314,9 +327,10 @@ class TuribSource:
 
         hububat = next((i for i in indices if i.code == "TRBHUB"), None)
 
-        # Toplam hacim hesapla
-        total_tl = sum(p.volume_tl for p in products)
-        total_kg = sum(p.volume_kg for p in products)
+        # Toplam hacim: yalnız EN YENİ işlem gününün ürünleri (farklı günlerin hacmi toplanmaz)
+        total_day, total_rows = latest_day_products(products)
+        total_tl = sum(p.volume_tl for p in total_rows)
+        total_kg = sum(p.volume_kg for p in total_rows)
         total_tons = total_kg / 1000.0
 
         # Özet metin oluştur
@@ -331,7 +345,13 @@ class TuribSource:
             lines.append(" | ".join(prod_summaries))
 
         if total_tons > 0:
-            lines.append(f"İşlem Hacmi ({len(products)}/{len(VARSAYILAN_URUNLER)} ürün): {_tr_number(total_tons, 1)} Ton ({_tr_money(total_tl)})")
+            # Ürünler farklı günlerde kalmışsa toplamın hangi güne ait olduğu yazılır.
+            mixed = len(total_rows) < len(products) and len(total_day) == 10
+            day_label = f"{total_day[8:10]}.{total_day[5:7]}.{total_day[:4]}, " if mixed else ""
+            lines.append(
+                f"İşlem Hacmi ({day_label}{len(total_rows)}/{len(VARSAYILAN_URUNLER)} ürün): "
+                f"{_tr_number(total_tons, 1)} Ton ({_tr_money(total_tl)})"
+            )
 
         summary_text = "\n".join(lines)
 
@@ -345,4 +365,6 @@ class TuribSource:
             total_volume_tl=total_tl,
             total_volume_tons=total_tons,
             summary_text=summary_text,
+            total_volume_date=total_day,
+            total_volume_products=len(total_rows),
         )

@@ -18,7 +18,7 @@ from ..formatting import tr_number as _tr_number
 from ..formatting import tr_pct
 from ..http import retry_get, retry_post
 from . import MarketSummary
-from .bars import PeriodChange, daily_bars, period_change, session_info
+from .bars import PeriodChange, daily_bars, period_change, previous_session_close, session_info, session_open
 
 log = get_logger(__name__)
 
@@ -99,7 +99,7 @@ class BistSource:
     def market_summary(self) -> MarketSummary | None:
         """Endeks özeti. Fiyat ve zaman damgası AYNI kaynaktan gelir (kaynak karışımı yok):
 
-        1. Yahoo chart (5 gün/günlük): değer, açılış, önceki kapanış (``closes[-2]``), son işlem zamanı
+        1. Yahoo chart (5 gün/günlük): değer, açılış, önceki kapanış (son işlem gününden önceki son seansın barı), son işlem zamanı
            (``regularMarketTime``) ve seans durumu aynı yanıttan. Ücretsiz BIST verisi ~15 dk gecikmelidir;
            şablonlar bunu yazar (``market_text.DELAY_NOTE``).
         2. Yahoo yoksa TradingView taraması: değerler var ama yanıt işlem zamanı VERMEZ → ``as_of=None``;
@@ -214,7 +214,6 @@ class BistSource:
         try:
             res = payload["chart"]["result"][0]
             meta = res["meta"]
-            quotes = res.get("indicators", {}).get("quote", [{}])[0]
         except (KeyError, IndexError, TypeError):
             return None
 
@@ -222,22 +221,20 @@ class BistSource:
         if not _finite(price):
             return None
 
-        # Yahoo'nun bayat 'previousClose' meta alanı yerine 5 günlük mumların sondan bir öncekini (closes[-2]) kullan
-        raw_closes = quotes.get("close", [])
-        valid_closes = [float(c) for c in raw_closes if _finite(c)]
-        prev = None
-        if len(valid_closes) >= 2:
-            prev = valid_closes[-2]
-        if prev is None or prev <= 0:
-            prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+        # Önceki kapanış sıradaki konumdan (closes[-2]) DEĞİL, tarihten bulunur: son işlem gününden önceki son seans.
+        # Bulunamazsa değişim bilinmez (None). Meta alanları yedek olmaz: 'chartPreviousClose' istek aralığının
+        # (5 gün) öncesindeki kapanıştır, 'previousClose' bayattır.
+        base = previous_session_close(res)
+        prev = base[1] if base else None
 
         pct: float | None = None
         if prev and prev > 0:
             pct = (float(price) - float(prev)) / float(prev) * 100
 
-        raw_opens = quotes.get("open", [])
-        valid_opens = [float(o) for o in raw_opens if _finite(o)]
-        open_val = valid_opens[-1] if valid_opens else meta.get("regularMarketOpen")
+        # Açılış yalnız son işlem gününün kendi barından; o günün barı yoksa dünün açılışı "açılış" diye yazılmaz.
+        open_val = session_open(res)
+        if open_val is None and _finite(meta.get("regularMarketOpen")):
+            open_val = float(meta["regularMarketOpen"])
         open_pct: float | None = None
         if open_val is not None and prev and prev > 0:
             open_pct = (float(open_val) - float(prev)) / float(prev) * 100
