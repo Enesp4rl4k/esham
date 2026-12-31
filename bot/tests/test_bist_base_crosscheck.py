@@ -97,12 +97,36 @@ def test_monday_after_a_weekend_is_not_a_warning(capsys):
     assert "::warning" not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("published,uses_published", [(10929.59 * 1.0004, False), (10929.59 * 1.001, True)])
-def test_same_day_disagreement_beyond_tolerance_prefers_the_published_close(monkeypatch, capsys, published, uses_published):
+@pytest.mark.parametrize("published,warns", [(10929.59 * 1.0004, False), (10929.59 * 1.001, True)])
+def test_same_day_disagreement_keeps_the_yahoo_close_and_only_warns(monkeypatch, capsys, published, warns):
+    """Yahoo'nun kapanmış barı resmî kapanıştır; bülten müzayede öncesi fiyat taşıyabilir (29.12: 11.461,89 ↔ 11.475,90)."""
     _own(monkeypatch, close=published)
-    base = published if uses_published else 10929.59
-    assert _pct(S1) == pytest.approx((10949.43 - base) / base * 100)
-    assert ("iki kaynakta ayrışıyor" in capsys.readouterr().out) is uses_published
+    assert _pct(S1) == pytest.approx(REAL, abs=0.005)
+    out = capsys.readouterr().out
+    assert ("iki kaynakta ayrışıyor" in out and "Yahoo kapanışı kullanıldı" in out) is warns
+
+
+def test_real_29_december_bulletin_does_not_override_the_official_close(monkeypatch):
+    _own(monkeypatch, day=date(2026, 12, 29), close=11461.89)
+    bars = [((2026, 12, 28), 11043.34), ((2026, 12, 29), 11475.90), ((2026, 12, 30), 11516.90)]
+    pct = _pct(bars, price=11516.90, last_trade=(2026, 12, 30, 18, 10))
+    assert pct == pytest.approx((11516.90 - 11475.90) / 11475.90 * 100)
+
+
+def test_older_bulletin_is_not_a_base_when_a_session_may_lie_between(monkeypatch, capsys):
+    """Bülten 21.12, Yahoo tabanı 18.12, son işlem 23.12: 22.12 seansının bülteni çıkmamış olabilir → Yahoo + uyarı."""
+    _own(monkeypatch, day=date(2026, 12, 21), close=11098.00)
+    bars = [((2026, 12, 18), 11000.00), (D23, 10949.43)]
+    assert _pct(bars) == pytest.approx((10949.43 - 11000.00) / 11000.00 * 100)
+    out = capsys.readouterr().out
+    assert "bülten taban alınmadı" in out and "taban günü 18.12.2026" in out
+
+
+def test_older_bulletin_and_no_yahoo_base_stays_unknown(monkeypatch, capsys):
+    _own(monkeypatch, day=date(2026, 12, 21), close=11098.00)
+    assert _pct([(D22, None), (D23, 10949.43)]) is None
+    out = capsys.readouterr().out
+    assert "bülten taban alınmadı" in out and "önceki seans kapanışı bilinmiyor" in out
 
 
 def test_other_symbols_log_but_do_not_annotate_the_workflow(caplog, capsys):

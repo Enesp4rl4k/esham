@@ -258,16 +258,16 @@ class BistSource:
             source="Yahoo Finance",
         )
 
-    #: Yahoo tabanı ile botun yayınladığı kapanış bu orandan (%) fazla ayrışırsa uyarılır ve yayınlanan değer kullanılır.
+    #: Yahoo tabanı ile botun yayınladığı kapanış aynı seansta bu orandan (%) fazla ayrışırsa uyarılır (Yahoo kullanılır).
     BASE_TOLERANCE_PCT = 0.05
 
     def _daily_base(self, res: dict, index: str) -> float | None:
         """Günlük değişimin tabanı (önceki seans kapanışı) + teşhis logu; bilinmiyorsa None.
 
         Yahoo serisinden tarihle bulunan taban (``previous_session_close``), botun KENDİ yayınladığı son kapanış
-        bülteniyle sağlanır (``own_close``): bülten Yahoo tabanından YENİ bir seansa aitse Yahoo serisinde o seans
-        eksik/boştur ve taban bültenden alınır; aynı seansa aitse ve değerler ayrışıyorsa yine bülten kullanılır.
-        Bülten daha eskiyse ya da yoksa (gerçek tatil, yayınlanmamış gün) Yahoo tabanı geçerlidir.
+        bülteniyle sağlanır (``own_close``). Bülten YALNIZ Yahoo o seansı hiç vermediğinde ya da boş verdiğinde ve
+        bir önceki hafta içi gününe aitse taban olur. Aynı seansta iki değer ayrışırsa Yahoo'nun kapanmış barı
+        kullanılır (resmî kapanış; bülten müzayede öncesi fiyat taşıyabilir), ayrışma yalnız uyarılır.
         Her çağrı son barları tek satır INFO yazar; taban bilinmiyorsa ya da bir önceki hafta içi günü değilse WARNING.
         """
         yahoo = previous_session_close(res)
@@ -280,18 +280,25 @@ class BistSource:
                 log.warning("Yayınlanmış kapanış okunamadı (%s): %s", index, exc)
         base, origin, warnings = yahoo, "Yahoo", []
         if own is not None and (yahoo is None or own[0] > yahoo[0]):
-            base, origin = own, "yayınlanan kapanış bülteni"
-            warnings.append(
-                f"Yahoo serisinde {own[0]:%d.%m.%Y} seansının kapanışı yok ya da boş "
-                f"(Yahoo tabanı: {self._base_text(yahoo)}); taban yayınlanan kapanış bülteninden alındı"
-            )
-        elif own is not None and yahoo is not None and own[0] == yahoo[0]:
-            diff = abs(own[1] - yahoo[1]) / yahoo[1] * 100
-            if diff > self.BASE_TOLERANCE_PCT:
+            if price_day is not None and own[0] == previous_weekday(price_day):
                 base, origin = own, "yayınlanan kapanış bülteni"
                 warnings.append(
+                    f"Yahoo serisinde {own[0]:%d.%m.%Y} seansının kapanışı yok ya da boş "
+                    f"(Yahoo tabanı: {self._base_text(yahoo)}); taban yayınlanan kapanış bülteninden alındı"
+                )
+            else:  # bülten ile son işlem günü arasında bülteni çıkmamış bir seans olabilir: bülten taban OLMAZ
+                warnings.append(
+                    f"Yahoo serisinde {own[0]:%d.%m.%Y} seansının kapanışı yok ya da boş, ama yayınlanan bülten de bir "
+                    "önceki hafta içi gününe ait değil; bülten taban alınmadı"
+                )
+        elif own is not None and yahoo is not None and own[0] == yahoo[0]:
+            # Aynı seans: Yahoo'nun kapanmış günlük barı resmî kapanıştır; bülten gecikmeli veriyle müzayede öncesi
+            # fiyat taşıyabilir. Yahoo kullanılır, ayrışma yalnız yazılır.
+            diff = abs(own[1] - yahoo[1]) / yahoo[1] * 100
+            if diff > self.BASE_TOLERANCE_PCT:
+                warnings.append(
                     f"{own[0]:%d.%m.%Y} kapanışı iki kaynakta ayrışıyor ({tr_pct(diff, signed=False)}): Yahoo {yahoo[1]:.2f}, "
-                    f"yayınlanan bülten {own[1]:.2f}; yayınlanan değer kullanıldı"
+                    f"yayınlanan bülten {own[1]:.2f}; Yahoo kapanışı kullanıldı"
                 )
         if base is None:
             warnings.append("önceki seans kapanışı bilinmiyor; günlük değişim hesaplanmadı")
