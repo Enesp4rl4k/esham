@@ -162,7 +162,7 @@ def fakes(monkeypatch):
     monkeypatch.setattr(pipeline, "KapSource", _Kap)
     monkeypatch.setattr(pipeline, "_now", lambda: NOW)
     monkeypatch.setattr(pipeline, "update_ticker_data", lambda: None)
-    monkeypatch.setattr(pipeline, "update_turib_market_data", lambda: None)
+    monkeypatch.setattr(pipeline, "update_turib_market_data", lambda **_: None)
     monkeypatch.setattr(pipeline, "generate_pdf", lambda **k: None)
     monkeypatch.setattr(pipeline, "_PhotoSource", lambda: type("P", (), {"fetch_photo": lambda s, *a: None})())
     monkeypatch.setattr("esham.state.get_state", lambda: _State())
@@ -261,6 +261,25 @@ def test_template_kap_report_shape_matches_what_the_web_accepts():
     assert doc["summary"].strip(), "özet boş olamaz (feed/meta/arama)"
     assert doc["title"] in doc["body"], "olgu bloğu resmî başlığı aynen taşır"
     assert not find_banned(doc["body"].replace(doc["title"], ""))
+
+
+def test_morning_report_skips_turib_json_when_turib_timed_out(monkeypatch):
+    """Veri toplamada TÜRİB zaman aşımına uğradıysa rapor yine yayınlanır ama TÜRİB JSON derlemesi yeniden denenmez."""
+    calls = []
+    monkeypatch.setattr(pipeline, "update_turib_market_data", lambda **k: calls.append(k))
+    monkeypatch.setattr(pipeline, "gather_snapshot", lambda: MarketSnapshot(
+        bist=SUMMARY, disclosures=list(DISCLOSURES), sector=list(SECTORS), macro=MACRO, timed_out={"turib"}))
+    assert pipeline.run_morning_report(publish_social=True)
+    assert _Store.drafts and calls == []
+
+
+@pytest.mark.parametrize("name", ["sabah bülteni", "kapanış bülteni"])
+def test_turib_json_refresh_is_time_bounded(name, monkeypatch):
+    """TÜRİB zaman aşımına uğramadıysa derleme koşar, ama toplam süre sınırıyla."""
+    calls = []
+    monkeypatch.setattr(pipeline, "update_turib_market_data", lambda **k: calls.append(k))
+    PRODUCERS[name]()
+    assert calls == [{"timeout": pipeline._TURIB_JSON_TIMEOUT}]
 
 
 def test_every_publishing_producer_is_covered():

@@ -92,3 +92,5 @@ class MarketSnapshot:
     viop_margin: "ViopMarginSnapshot | None" = None
     sector: "list[SectorMove]" = field(default_factory=list)
     turib: "TuribSnapshot | None" = None
+    #: Veri toplamada zaman aşımına uğrayıp atlanan alan adları (ör. {"turib"}); rapor içeriğine girmez.
+    timed_out: set[str] = field(default_factory=set)

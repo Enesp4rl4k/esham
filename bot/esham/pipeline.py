@@ -10,7 +10,6 @@ hem tweet'e hem web hero/OG'ye gider (tek üretim, tek kaynak, marka tutarlılı
 """
 from __future__ import annotations
 
-import threading
 from concurrent.futures import Future, as_completed, TimeoutError as FuturesTimeout
 from pathlib import Path
 
@@ -18,6 +17,7 @@ import requests
 
 from .ai import MarketAIAnalyzer
 from .ai.analyzer import NEUTRAL_RULES
+from .background import run_in_daemon
 from .config import get_logger, settings
 from datetime import datetime, timezone
 
@@ -75,13 +75,20 @@ def _cleanup(path: Path | None) -> None:
 # Kaynakların TOPLAM paralel bekleme süresi (sn). Dolduğunda bitmemiş kaynaklar atlanır.
 _FETCH_TIMEOUT = 35
 
+# Rapor yayınlandıktan SONRA koşan TÜRİB Piyasa JSON derlemesinin toplam süre sınırı (sn). Derleme TÜRİB'e art arda
+# ~19 istek atar; site yanıt vermezken sınırsız beklemek koşuyu dakikalarca uzatırdı.
+_TURIB_JSON_TIMEOUT = 120
 
-def _run_source(future: Future, fn) -> None:
-    """Bir kaynağı kendi iş parçacığında koşturur; sonucu ya da hatayı ``future``'a yazar."""
+
+def _refresh_turib_json(skip_reason: str | None = None) -> None:
+    """TÜRİB Piyasa JSON'unu süre sınırıyla günceller; atlanırsa ya da süre dolarsa mevcut dosya olduğu gibi kalır."""
+    if skip_reason:
+        log.warning("TÜRİB Piyasa JSON güncellenmedi (%s); mevcut dosya olduğu gibi bırakıldı.", skip_reason)
+        return
     try:
-        future.set_result(fn())
-    except BaseException as exc:  # hata ana iş parçacığında, alan adıyla birlikte loglanır
-        future.set_exception(exc)
+        update_turib_market_data(timeout=_TURIB_JSON_TIMEOUT)
+    except Exception as exc:
+        log.warning("TÜRİB Piyasa JSON güncellenemedi: %s", exc)
 
 
 def gather_snapshot() -> MarketSnapshot:
@@ -141,9 +148,7 @@ def gather_snapshot() -> MarketSnapshot:
     # yanıt vermeyen tek bir site bütün raporu düşürür ya da koşuyu kilitlerdi).
     future_to_field: dict[Future, str] = {}
     for field, fn in tasks:
-        future: Future = Future()
-        future_to_field[future] = field
-        threading.Thread(target=_run_source, args=(future, fn), name=f"kaynak-{field}", daemon=True).start()
+        future_to_field[run_in_daemon(fn, name=f"kaynak-{field}")] = field
 
     try:
         for future in as_completed(future_to_field, timeout=_FETCH_TIMEOUT):
@@ -156,6 +161,7 @@ def gather_snapshot() -> MarketSnapshot:
         # Süresi dolan kaynak "çekilemedi" sayılır: alan boş kalır, rapor kalan kaynaklarla sürer.
         for future, field in future_to_field.items():
             if not future.done():
+                snapshot.timed_out.add(field)
                 log.warning("%s kaynağı zaman aşımına uğradı (%s sn); atlanıyor.", field, _FETCH_TIMEOUT)
 
     log.info(
@@ -306,10 +312,9 @@ def run_morning_report(publish_social: bool = True, now: datetime | None = None)
     except Exception as exc:
         log.warning("Ticker JSON güncellenemedi (sabah raporu): %s", exc)
 
-    try:
-        update_turib_market_data()
-    except Exception as exc:
-        log.warning("TÜRİB Piyasa JSON güncellenemedi: %s", exc)
+    # TÜRİB az önce veri toplamada zaman aşımına uğradıysa aynı siteye yeniden gidilmez.
+    turib_timed_out = "turib" in getattr(snapshot, "timed_out", ())
+    _refresh_turib_json("TÜRİB veri toplamada zaman aşımına uğradı" if turib_timed_out else None)
 
     log.info("=== Süreç tamamlandı: %s ===", slug)
     return slug
@@ -613,10 +618,7 @@ def run_closing_report(publish_social: bool = True, now: datetime | None = None)
     except Exception as exc:
         log.warning("Ticker JSON güncellenemedi (kapanış): %s", exc)
 
-    try:
-        update_turib_market_data()
-    except Exception as exc:
-        log.warning("TÜRİB Piyasa JSON güncellenemedi: %s", exc)
+    _refresh_turib_json()
 
     return slug
 
