@@ -17,6 +17,26 @@ load_dotenv()
 # bot/esham/config.py -> proje kökü iki üst dizin
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+# ── Gemini model adları: TEK tanım yeri ──────────────────────────────────────
+# Google model adlarını emekliye ayırıyor (2.0-flash 1 Haziran 2026'da kapandı, 1.5-flash yok).
+# Ad değişince yalnız burası güncellenir; `ai/client.py` listeyi buradan alır.
+# Kaynak (1 Ocak 2027'de okundu): ai.google.dev/gemini-api/docs/models ve .../deprecations
+GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"          # analiz/rapor (kararlı, kapanış tarihi duyurulmamış)
+GEMINI_TWEET_DEFAULT_MODEL = "gemini-3.5-flash-lite"  # kısa özetler için ucuz/hızlı model
+# Yapılandırılan model 429/hata verirse sırayla denenecek yedekler (emekli ad OLMAMALI).
+GEMINI_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+)
+
+
+def _gemini_fallback_models() -> tuple[str, ...]:
+    """Yedek listesi; `ESHAM_GEMINI_FALLBACK_MODELS` (virgüllü) ile koda dokunmadan değiştirilebilir."""
+    raw = os.getenv("ESHAM_GEMINI_FALLBACK_MODELS", "")
+    names = tuple(n.strip() for n in raw.split(",") if n.strip())
+    return names or GEMINI_FALLBACK_MODELS
+
 
 def _default_content_dir() -> Path:
     """Web'in okuduğu rapor klasörü. Bot ile web arasındaki tek sözleşme burası."""
@@ -63,12 +83,14 @@ class Settings:
     gemini_api_key: str | None = field(default_factory=lambda: os.getenv("GEMINI_API_KEY"))
     # Derin analiz/sabah raporu modeli.
     gemini_model: str = field(
-        default_factory=lambda: os.getenv("ESHAM_GEMINI_MODEL", "gemini-2.0-flash")
+        default_factory=lambda: os.getenv("ESHAM_GEMINI_MODEL") or GEMINI_DEFAULT_MODEL
     )
     # Anlık tweet özetleri için ucuz/hızlı model.
     tweet_model: str = field(
-        default_factory=lambda: os.getenv("ESHAM_TWEET_MODEL", "gemini-2.0-flash")
+        default_factory=lambda: os.getenv("ESHAM_TWEET_MODEL") or GEMINI_TWEET_DEFAULT_MODEL
     )
+    # Gemini yedek model sırası (yapılandırılan modelden sonra denenir).
+    gemini_fallback_models: tuple[str, ...] = field(default_factory=_gemini_fallback_models)
 
     # DeepSeek — primary AI provider (ucuz + yuksek kalite, OpenAI uyumlu API)
     # platform.deepseek.com → API Keys
