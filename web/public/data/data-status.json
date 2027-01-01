@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T23:31:48+03:00",
+  "generated_at": "2027-01-02T00:00:31+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2027-01-01T15:15:15+00:00",
       "fetched_at": "2027-01-01T15:15:15+00:00",
       "status": "fresh",
-      "detail": "5.3 saat önce (sınır 26 saat)"
+      "detail": "5.8 saat önce (sınır 74 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2027-01-01T18:55:37+03:00",
       "fetched_at": "2027-01-01T18:55:37+03:00",
       "status": "fresh",
-      "detail": "4.6 saat önce (sınır 26 saat)"
+      "detail": "5.1 saat önce (sınır 74 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,7 +29,7 @@
       "as_of": "2027-01-01T18:55:37+03:00",
       "fetched_at": "2027-01-01T18:55:37+03:00",
       "status": "fresh",
-      "detail": "4.6 saat önce (sınır 26 saat)"
+      "detail": "5.1 saat önce (sınır 74 saat)"
     },
     {
       "id": "stocks",
@@ -39,14 +39,14 @@
       "as_of": "2026-12-31T21:36:27+00:00",
       "fetched_at": "2026-12-31T21:36:27+00:00",
       "status": "fresh",
-      "detail": "22.9 saat önce (sınır 120 saat)"
+      "detail": "23.4 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
       "label": "KAP finansal kapsamı",
       "source": "KAP finansal rapor bildirimleri (IFRS/XBRL)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": "2027-01-01T23:31:48+03:00",
+      "as_of": "2027-01-02T00:00:31+03:00",
       "fetched_at": null,
       "status": "fresh",
       "detail": "320/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"
@@ -59,7 +59,7 @@
       "as_of": "2027-01-01T16:42:46+00:00",
       "fetched_at": "2027-01-01T16:42:46+00:00",
       "status": "fresh",
-      "detail": "3.8 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 92 saat önce (sınır 240 saat)"
+      "detail": "4.3 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 92 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-31T22:20:00+00:00",
       "status": "fresh",
-      "detail": "22.2 saat önce (sınır 52 saat); 626 hisseden 91'inde bildirim, 86 işlendi, 0 bekliyor"
+      "detail": "22.7 saat önce (sınır 100 saat); 626 hisseden 91'inde bildirim, 86 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-31",
       "fetched_at": "2026-12-31T22:20:02+00:00",
       "status": "fresh",
-      "detail": "22.2 saat önce (sınır 52 saat); 626 hisseden 113'inde bildirim, 751 işlendi, 0 bekliyor"
+      "detail": "22.7 saat önce (sınır 100 saat); 626 hisseden 113'inde bildirim, 751 işlendi, 0 bekliyor"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-10-23",
       "fetched_at": "2027-01-01T20:31:41+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 52 saat); 5 gösterge"
+      "detail": "0.5 saat önce (sınır 100 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
@@ -97,9 +97,9 @@
       "source": "TÜRİB ELÜS bülteni",
       "source_url": "https://www.turib.com.tr",
       "as_of": "2026-12-29",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 3 gün önceki; en eski: TRBBGD, TRBARP 2026-12-29"
+      "detail": "veri 4 gün önceki; en eski: TRBBGD, TRBARP 2026-12-29"
     },
     {
       "id": "turib:spotCommodities",
@@ -107,9 +107,9 @@
       "source": "TÜRİB ELÜS bülteni",
       "source_url": "https://www.turib.com.tr",
       "as_of": "2026-12-29",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 3 gün önceki; en eski: BUĞDAY MAKARNALIK 2026-12-29"
+      "detail": "veri 4 gün önceki; en eski: BUĞDAY MAKARNALIK 2026-12-29"
     },
     {
       "id": "turib:tmoComparison",
@@ -117,9 +117,9 @@
       "source": "Tarım ve Orman Bakanlığı / TMO duyuruları",
       "source_url": "https://www.tmo.gov.tr",
       "as_of": "2026-12-29",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
-      "status": "fresh",
-      "detail": "veri 3 gün önceki; en eski: BUĞDAY MAKARNALIK 2026-12-29"
+      "fetched_at": "2027-01-01T23:58:48+03:00",
+      "status": "stale",
+      "detail": "veri 4 gün önceki (son iyi değer taşındı); en eski: BUĞDAY MAKARNALIK 2026-12-29"
     },
     {
       "id": "turib:storageBacktest",
@@ -127,9 +127,9 @@
       "source": "TÜRİB tarihsel seri (varsayımlı maliyet modeli)",
       "source_url": "https://www.turib.com.tr",
       "as_of": "2026-12-30",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 2 gün önceki"
+      "detail": "veri 3 gün önceki"
     },
     {
       "id": "turib:regionalArbitrage",
@@ -137,9 +137,9 @@
       "source": "TÜRİB ELÜS bülteni",
       "source_url": "https://www.turib.com.tr",
       "as_of": "2026-12-28",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "stale",
-      "detail": "veri 4 gün önceki (son iyi değer taşındı)"
+      "detail": "veri 5 gün önceki (son iyi değer taşındı); sınır 4 gün"
     },
     {
       "id": "turib:agriBist",
@@ -147,9 +147,9 @@
       "source": "Yahoo Finance (XGIDA/hisseler) + TÜRİB",
       "source_url": "https://finance.yahoo.com",
       "as_of": "2026-12-29",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 3 gün önceki"
+      "detail": "veri 4 gün önceki"
     },
     {
       "id": "turib:realReturns",
@@ -157,9 +157,9 @@
       "source": "TCMB döviz kurları + TÜRİB",
       "source_url": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "as_of": "2026-12-29",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 3 gün önceki; en eski: BUĞDAY MAKARNALIK 2026-12-29"
+      "detail": "veri 4 gün önceki; en eski: BUĞDAY MAKARNALIK 2026-12-29"
     },
     {
       "id": "turib:petrolTanker",
@@ -167,9 +167,9 @@
       "source": "Yahoo Finance (Brent vadeli)",
       "source_url": "https://finance.yahoo.com",
       "as_of": "2027-01-01",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 0 gün önceki"
+      "detail": "veri 1 gün önceki"
     },
     {
       "id": "turib:straits",
@@ -177,9 +177,9 @@
       "source": "IMF PortWatch (BM Global Platform AIS)",
       "source_url": "https://portwatch.imf.org/",
       "as_of": "2026-12-27",
-      "fetched_at": "2027-01-01T19:41:24+03:00",
+      "fetched_at": "2027-01-01T23:58:48+03:00",
       "status": "fresh",
-      "detail": "veri 5 gün önceki"
+      "detail": "veri 6 gün önceki"
     }
   ]
 }
