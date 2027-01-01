@@ -1,33 +1,174 @@
-"""Ortak LLM istemcisi — görev bazlı provider seçimi.
+"""Ortak LLM istemcisi — ücretsiz-öncelikli sağlayıcı zinciri.
 
-Öncelik sırası: DeepSeek primary → Groq fallback → Gemini son fallback.
+Sıra TEK yerde tanımlıdır: `config.LLM_DEFAULT_ORDER` (varsayılan Gemini → Groq), `ESHAM_LLM_ORDER`
+ile değiştirilir. DeepSeek ücretlidir: anahtarı tanımlı olsa bile varsayılan sırada YOKTUR; yalnız
+`ESHAM_LLM_ORDER` içinde açıkça yazılırsa kullanılır.
 
-- DeepSeek (api.deepseek.com): primary provider — ucuz, yüksek kalite, OpenAI uyumlu
-  deepseek-chat  : hızlı/ucuz, genel analiz + tweet
-  deepseek-reasoner: R1 modeli, derin akıl yürütme (ESHAM_DEEPSEEK_MODEL ile seçilir)
-- Groq: ikinci fallback — ücretsiz tier (dakikada 30 req), llama-3.3-70b-versatile
-- Gemini: son fallback — her ikisi de başarısız/yoksa devreye girer
+- Gemini: ücretsiz katman; model adları ve yedek model sırası `config.py`'de.
+- Groq: ücretsiz katman yedeği; "filter" görevinde hızlı model.
+- DeepSeek (api.deepseek.com, OpenAI uyumlu): yalnız açıkça istenirse.
 
-DeepSeek key yoksa Groq primary olur (eski davranış korunur).
-Her üçü de yoksa None döner, pipeline şablona düşer.
+Sıradaki hiçbir sağlayıcı yanıt vermezse None döner, çağıran şablona/yalın veriye düşer.
 
-Bağımlılıklar:
-    pip install openai>=1.0.0   # DeepSeek OpenAI-uyumlu SDK kullanır
-    pip install groq==0.13.1    # Groq için
-
-Rate-limit (429) yönetimi:
-- DeepSeek 429 → Groq fallback
-- Groq 429 → Gemini fallback
-- Hepsi başarısız → None
+Hata yönetimi (süreç boyunca hatırlanır, günlükte TEK satır):
+- 401/403 "geçersiz/süresi dolmuş anahtar" → o sağlayıcı bu süreçte bir daha denenmez.
+- DeepSeek 402 (bakiye bitti) → DeepSeek devre dışı.
+- Gemini 404 (model yok) → o model bir daha denenmez; günlük kota (429, "PerDay") → o model bir daha denenmez.
+- 429: sunucu bekleme süresi önerdiyse ve bekleme bütçesi yetiyorsa beklenip BİR kez daha denenir;
+  yoksa sıradaki modele/sağlayıcıya geçilir.
+- Gemini istekleri arasında en az `settings.gemini_min_interval_seconds` sn bırakılır (ücretsiz katman
+  dakikalık sınırı). Hız düzeni + 429 beklemelerinin toplamı `settings.llm_max_total_wait_seconds`'i aşamaz.
 """
 from __future__ import annotations
 
 import json
 import re
+import threading
+import time
 
-from ..config import get_logger, settings
+from ..config import LLM_MAX_SINGLE_WAIT_SECONDS, get_logger, settings
 
 log = get_logger(__name__)
+
+
+# ── Süreç durumu: geçersiz anahtar, bekleme bütçesi, hız düzeni ───────────────
+
+# Testlerde sahte saat/uyku ile değiştirilir.
+_clock = time.monotonic
+_sleep = time.sleep
+
+# Bu süreçte 401/403 (geçersiz/süresi dolmuş anahtar) vermiş sağlayıcılar: bir daha denenmez.
+_AUTH_FAILED: set[str] = set()
+
+_wait_lock = threading.Lock()
+_wait_spent = 0.0                 # bu süreçte hız düzeni + 429 için beklenen toplam süre (sn)
+_wait_budget_logged = False
+
+_gemini_pace_lock = threading.Lock()
+_gemini_last_request: float | None = None
+
+
+def _status_code(exc: Exception) -> int | None:
+    for attr in ("status_code", "code"):
+        value = getattr(exc, attr, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return None
+
+
+def _is_rate_limit(exc: Exception) -> bool:
+    msg = str(exc)
+    low = msg.lower()
+    return (
+        _status_code(exc) == 429 or "429" in msg or "RESOURCE_EXHAUSTED" in msg
+        or "rate_limit" in low or "rate limit" in low
+    )
+
+
+_AUTH_MARKERS = (
+    "invalid api key", "invalid_api_key", "api key not valid", "api_key_invalid", "api key expired",
+    "unauthenticated", "permission_denied", "authentication fails", "authentication_error",
+    "error code: 401", "error code: 403",
+)
+
+
+def _is_auth_error(exc: Exception) -> bool:
+    """Anahtar geçersiz/süresi dolmuş/yetkisiz (401/403). Kota (429) DEĞİL."""
+    if _is_rate_limit(exc):
+        return False
+    if _status_code(exc) in (401, 403):
+        return True
+    msg = str(exc)
+    low = msg.lower()
+    return msg.startswith(("401", "403")) or any(marker in low for marker in _AUTH_MARKERS)
+
+
+def _mark_auth_failed(provider: str, exc: Exception) -> None:
+    if provider in _AUTH_FAILED:
+        return
+    _AUTH_FAILED.add(provider)
+    log.error(
+        "%s anahtarı geçersiz ya da süresi dolmuş (401/403): anahtarı yenile. "
+        "Bu süreçte %s bir daha denenmeyecek. Sunucu yanıtı: %s",
+        provider, provider, exc,
+    )
+
+
+_RETRY_PATTERNS = (
+    re.compile(r"retryDelay['\"]?\s*[:=]\s*['\"]?(?P<s>\d+(?:\.\d+)?)s"),          # Gemini RetryInfo
+    re.compile(r"retry in (?P<s>\d+(?:\.\d+)?)\s*s", re.IGNORECASE),                # Gemini ileti metni
+    re.compile(r"try again in (?:(?P<m>\d+)m)?(?P<s>\d+(?:\.\d+)?)s", re.IGNORECASE),  # Groq ileti metni
+)
+
+
+def _retry_after_seconds(exc: Exception) -> float | None:
+    """429 yanıtında sunucunun önerdiği bekleme (sn); önerilmediyse None."""
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    if headers is not None:
+        try:
+            raw = headers.get("retry-after")
+            if raw is not None:
+                value = float(str(raw).strip())
+                if value >= 0:
+                    return value
+        except (ValueError, TypeError, AttributeError):
+            pass
+    msg = str(exc)
+    for pattern in _RETRY_PATTERNS:
+        m = pattern.search(msg)
+        if m:
+            minutes = m.groupdict().get("m")
+            return float(m.group("s")) + (60.0 * int(minutes) if minutes else 0.0)
+    return None
+
+
+def _budgeted_wait(seconds: float, *, single_cap: float | None = None) -> bool:
+    """`seconds` kadar bekler; tek bekleme üst sınırını ya da süreç bütçesini aşacaksa BEKLEMEZ.
+
+    True: beklendi (ya da beklemeye gerek yoktu). False: beklenmedi (üst sınır).
+    """
+    global _wait_spent, _wait_budget_logged
+    if seconds <= 0:
+        return True
+    if single_cap is not None and seconds > single_cap:
+        return False
+    with _wait_lock:
+        budget = settings.llm_max_total_wait_seconds
+        if _wait_spent + seconds > budget:
+            if not _wait_budget_logged:
+                _wait_budget_logged = True
+                log.warning(
+                    "LLM bekleme bütçesi doldu (%.0f/%.0f sn); bu süreçte artık beklenmeyecek, "
+                    "hız sınırına takılan istek sıradaki sağlayıcıya/şablona düşecek.",
+                    _wait_spent, budget,
+                )
+            return False
+        _wait_spent += seconds
+    _sleep(seconds)
+    return True
+
+
+def _wait_for_retry(provider: str, exc: Exception) -> bool:
+    """429 sonrası sunucunun önerdiği süre kadar (üst sınırlar içinde) bekler. True: yeniden dene."""
+    delay = _retry_after_seconds(exc)
+    if delay is None:
+        return False
+    if not _budgeted_wait(delay, single_cap=LLM_MAX_SINGLE_WAIT_SECONDS):
+        return False
+    log.info("%s rate-limit (429); sunucunun önerdiği %.1f sn beklendi, bir kez daha deneniyor.", provider, delay)
+    return True
+
+
+def _gemini_pace() -> None:
+    """Gemini istekleri arasında en az `gemini_min_interval_seconds` bırakır (bütçe yettiği sürece)."""
+    global _gemini_last_request
+    interval = settings.gemini_min_interval_seconds
+    if interval <= 0:
+        return
+    with _gemini_pace_lock:
+        if _gemini_last_request is not None:
+            _budgeted_wait(_gemini_last_request + interval - _clock())
+        _gemini_last_request = _clock()
 
 
 # ── DeepSeek backend ──────────────────────────────────────────────────────────
@@ -52,10 +193,10 @@ class _DeepSeekBackend:
 
     @property
     def enabled(self) -> bool:
-        return self._client is not None
+        return self._client is not None and "DeepSeek" not in _AUTH_FAILED
 
     def generate(self, prompt: str, *, max_tokens: int = 8192, temperature: float = 0.4) -> str | None:
-        if not self._client:
+        if not self.enabled:
             return None
         try:
             resp = self._client.chat.completions.create(
@@ -68,13 +209,16 @@ class _DeepSeekBackend:
             return text.strip() or None
         except Exception as exc:
             msg = str(exc)
+            if _is_auth_error(exc):
+                _mark_auth_failed("DeepSeek", exc)
+                return None
             if "402" in msg or "insufficient_balance" in msg.lower():
                 log.warning("DeepSeek bakiyesi bitti (402); DeepSeek devre dışı bırakılıyor, fallback'e geçiliyor.")
                 self._client = None
                 return None
             is_rate = "429" in msg or "rate_limit" in msg.lower() or "rate limit" in msg.lower()
             if is_rate:
-                log.warning("DeepSeek rate-limit (429); Groq fallback'e geçiliyor.")
+                log.warning("DeepSeek rate-limit (429); sıradaki sağlayıcıya geçiliyor.")
             else:
                 log.error("DeepSeek üretim hatası: %s", exc)
             return None
@@ -99,45 +243,52 @@ class _GroqBackend:
 
     @property
     def enabled(self) -> bool:
-        return self._client is not None
+        return self._client is not None and "Groq" not in _AUTH_FAILED
 
     def generate(self, prompt: str, *, max_tokens: int = 8192, temperature: float = 0.4) -> str | None:
-        if not self._client:
-            return None
-        try:
-            resp = self._client.chat.completions.create(
-                model=self.model,
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=max_tokens,
-                temperature=temperature,
-            )
-            text = resp.choices[0].message.content or ""
-            return text.strip() or None
-        except Exception as exc:
-            msg = str(exc)
-            is_rate = "429" in msg or "rate_limit" in msg.lower() or "rate limit" in msg.lower()
-            is_too_large = "413" in msg or "payload too large" in msg.lower()
-            if is_rate:
-                log.warning("Groq rate-limit (429); Gemini fallback'e geçiliyor.")
-            elif is_too_large:
-                # Prompt çok büyük — kısaltarak tek seferlik tekrar dene
-                if len(prompt) > 12000:
-                    log.warning("Groq 413: prompt çok büyük (%d karakter); kısaltılıyor.", len(prompt))
-                    try:
-                        resp = self._client.chat.completions.create(
-                            model=self.model,
-                            messages=[{"role": "user", "content": prompt[:12000]}],
-                            max_tokens=min(max_tokens, 4096),
-                            temperature=temperature,
-                        )
-                        text = resp.choices[0].message.content or ""
-                        return text.strip() or None
-                    except Exception:
-                        pass
-                log.error("Groq 413: payload hatası; Gemini fallback'e geçiliyor.")
-            else:
-                log.error("Groq üretim hatası: %s", exc)
-            return None
+        for attempt in (0, 1):  # 429'da sunucu bekleme önerdiyse bir kez daha denenir
+            if not self.enabled:
+                return None
+            try:
+                resp = self._client.chat.completions.create(
+                    model=self.model,
+                    messages=[{"role": "user", "content": prompt}],
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+                text = resp.choices[0].message.content or ""
+                return text.strip() or None
+            except Exception as exc:
+                msg = str(exc)
+                if _is_auth_error(exc):
+                    _mark_auth_failed("Groq", exc)
+                    return None
+                is_rate = "429" in msg or "rate_limit" in msg.lower() or "rate limit" in msg.lower()
+                is_too_large = "413" in msg or "payload too large" in msg.lower()
+                if is_rate:
+                    if attempt == 0 and _wait_for_retry("Groq", exc):
+                        continue
+                    log.warning("Groq rate-limit (429); sıradaki sağlayıcıya geçiliyor.")
+                elif is_too_large:
+                    # Prompt çok büyük — kısaltarak tek seferlik tekrar dene
+                    if len(prompt) > 12000:
+                        log.warning("Groq 413: prompt çok büyük (%d karakter); kısaltılıyor.", len(prompt))
+                        try:
+                            resp = self._client.chat.completions.create(
+                                model=self.model,
+                                messages=[{"role": "user", "content": prompt[:12000]}],
+                                max_tokens=min(max_tokens, 4096),
+                                temperature=temperature,
+                            )
+                            text = resp.choices[0].message.content or ""
+                            return text.strip() or None
+                        except Exception:
+                            pass
+                    log.error("Groq 413: payload hatası; sıradaki sağlayıcıya geçiliyor.")
+                else:
+                    log.error("Groq üretim hatası: %s", exc)
+                return None
+        return None
 
 
 # ── Gemini backend ────────────────────────────────────────────────────────────
@@ -148,6 +299,14 @@ _GEMINI_UNAVAILABLE_MODELS: set[str] = set()
 # Bu süreçte `thinking_config`'i reddetmiş (400) modeller: bir daha o ayarla denenmez.
 _GEMINI_NO_THINKING_CONFIG: set[str] = set()
 _gemini_exhausted_logged = False
+# Bu süreçte GÜNLÜK kotası dolmuş (429, "PerDay") modeller: gün dönmeden beklemek işe yaramaz, bir daha denenmez.
+_GEMINI_DAILY_EXHAUSTED: set[str] = set()
+
+
+def _gemini_is_daily_quota(exc: Exception) -> bool:
+    """429 günlük kotadan mı? (quotaId içinde "PerDay", ör. GenerateRequestsPerDayPerProjectPerModel-FreeTier)"""
+    msg = str(exc)
+    return _gemini_is_rate_limit(exc) and ("PerDay" in msg or "per day" in msg.lower())
 
 
 def _gemini_is_rate_limit(exc: Exception) -> bool:
@@ -191,7 +350,7 @@ class _GeminiBackend:
 
     @property
     def enabled(self) -> bool:
-        return self._client is not None
+        return self._client is not None and "Gemini" not in _AUTH_FAILED
 
     def _config(self, *, as_json: bool = False, disable_thinking: bool = False,
                 max_output_tokens: int = 8192, temperature: float = 0.4):
@@ -229,6 +388,7 @@ class _GeminiBackend:
         use_thinking = disable_thinking and model not in _GEMINI_NO_THINKING_CONFIG
 
         def _send(thinking: bool):
+            _gemini_pace()
             return self._client.models.generate_content(
                 model=model,
                 contents=prompt,
@@ -255,25 +415,39 @@ class _GeminiBackend:
                  max_output_tokens: int = 8192, temperature: float = 0.4) -> str | None:
         # `max_tokens` eskiden beri yok sayılır (Gemini'de 8192 sabit); davranış korunuyor.
         global _gemini_exhausted_logged
-        if not self._client:
+        if not self.enabled:
             return None
-        candidates = self.models_to_try()
+        candidates = [m for m in self.models_to_try() if m not in _GEMINI_DAILY_EXHAUSTED]
         for m in candidates:
-            try:
-                resp = self._call(
-                    m, prompt, as_json=as_json, disable_thinking=disable_thinking,
-                    max_output_tokens=max_output_tokens, temperature=temperature,
-                )
-                text = (resp.text or "").strip()
-                if text:
-                    return text
-            except Exception as exc:
-                if _gemini_is_rate_limit(exc):
-                    log.warning("Gemini (%s) rate-limit (429); sonraki model veya fallback deneniyor.", m)
-                elif _gemini_is_model_not_found(exc):
-                    self._mark_unavailable(m, exc)
-                else:
-                    log.warning("Gemini (%s) üretim hatası (%s); yedek model deneniyor.", m, exc)
+            for attempt in (0, 1):  # 429'da sunucu bekleme önerdiyse aynı model bir kez daha denenir
+                try:
+                    resp = self._call(
+                        m, prompt, as_json=as_json, disable_thinking=disable_thinking,
+                        max_output_tokens=max_output_tokens, temperature=temperature,
+                    )
+                    text = (resp.text or "").strip()
+                    if text:
+                        return text
+                except Exception as exc:
+                    if _is_auth_error(exc):
+                        _mark_auth_failed("Gemini", exc)
+                        return None
+                    if _gemini_is_daily_quota(exc):
+                        if m not in _GEMINI_DAILY_EXHAUSTED:
+                            _GEMINI_DAILY_EXHAUSTED.add(m)
+                            log.warning(
+                                "Gemini (%s) günlük ücretsiz kotası doldu (429); bu süreçte bir daha "
+                                "denenmeyecek, sonraki model veya sağlayıcı deneniyor.", m,
+                            )
+                    elif _gemini_is_rate_limit(exc):
+                        if attempt == 0 and _wait_for_retry(f"Gemini ({m})", exc):
+                            continue
+                        log.warning("Gemini (%s) rate-limit (429); sonraki model veya fallback deneniyor.", m)
+                    elif _gemini_is_model_not_found(exc):
+                        self._mark_unavailable(m, exc)
+                    else:
+                        log.warning("Gemini (%s) üretim hatası (%s); yedek model deneniyor.", m, exc)
+                break
         if not self.models_to_try() and not _gemini_exhausted_logged:
             _gemini_exhausted_logged = True
             log.error(
@@ -297,20 +471,29 @@ TASK_MODEL_MAP: dict[str, str] = {
 }
 
 
-# Groq primary tüm görevler için — dakikada 30 req ücretsiz kota, Gemini'den çok cömert.
-# Gemini fallback olarak kalır: Groq rate-limit veya hata verirse devreye girer.
-_GEMINI_PRIMARY_TASKS: frozenset[str] = frozenset()  # artık hiçbir görev için Gemini primary değil
+class _DisabledBackend:
+    """Sırada olmayan sağlayıcı: hiç kurulmaz, hiç çağrılmaz."""
+
+    enabled = False
+
+    def generate(self, *args, **kwargs) -> None:
+        return None
+
+
+_PROVIDER_LABELS = {"gemini": "Gemini", "groq": "Groq", "deepseek": "DeepSeek"}
+
+_JSON_ONLY_SUFFIX = (
+    "\n\nÖNEMLİ: Yanıtın sadece geçerli JSON olsun. "
+    "Başka metin, açıklama veya markdown kodu ekleme."
+)
 
 
 class LlmClient:
-    """Görev bazlı provider seçimi: DeepSeek primary → Groq fallback → Gemini son fallback.
+    """Sağlayıcı zinciri `settings.llm_order` sırasıyla denenir (varsayılan: Gemini → Groq).
 
-    task_type bazlı öncelik:
-    - "filter": DeepSeek → Groq fast (llama-3.1-8b-instant) → Groq default → Gemini
-    - diğer tüm görevler: DeepSeek → Groq default → Gemini
-
-    DeepSeek key yoksa Groq primary olur (eski davranış).
-    Her üçü de başarısız/yoksa None döner, pipeline şablona düşer.
+    - DeepSeek yalnız sırada açıkça yazılıysa kurulur; anahtarı tanımlı olsa bile varsayılan sırada yoktur.
+    - "filter" görevinde Groq hızlı modeli (varsa) kullanılır; diğer görevlerde varsayılan Groq modeli.
+    - Sıradaki hiçbir sağlayıcı yanıt vermezse None döner, pipeline şablona düşer.
     """
 
     def __init__(
@@ -322,27 +505,21 @@ class LlmClient:
     ) -> None:
         self.max_output_tokens = max_output_tokens
         self.temperature = temperature
-        self.model_name = model_name or settings.deepseek_model
+        self.model_name = model_name or settings.gemini_model
+        self.order: tuple[str, ...] = tuple(settings.llm_order)
 
-        self._deepseek = _DeepSeekBackend(settings.deepseek_model)
-        self._groq_default = _GroqBackend(settings.groq_model)
-        self._groq_fast = _GroqBackend(settings.groq_tweet_model)
-        self._gemini = _GeminiBackend(model_name or settings.gemini_model)
+        off = _DisabledBackend()
+        self._deepseek = _DeepSeekBackend(settings.deepseek_model) if "deepseek" in self.order else off
+        self._groq_default = _GroqBackend(settings.groq_model) if "groq" in self.order else off
+        self._groq_fast = _GroqBackend(settings.groq_tweet_model) if "groq" in self.order else off
+        self._gemini = _GeminiBackend(model_name or settings.gemini_model) if "gemini" in self.order else off
 
-        if self._deepseek.enabled:
-            log.info(
-                "LLM: DeepSeek primary (%s) + Groq fallback (%s) + Gemini son fallback.",
-                settings.deepseek_model, settings.groq_model,
-            )
-        elif self._groq_default.enabled:
-            log.info(
-                "LLM: Groq primary (%s) + Gemini fallback (%s) — DeepSeek key yok.",
-                settings.groq_model, settings.gemini_model,
-            )
-        elif self._gemini.enabled:
-            log.info("LLM: Gemini only (%s) — DeepSeek ve Groq key yok.", settings.gemini_model)
+        active = [_PROVIDER_LABELS[name] for name in self.order if self._backend(name, "default").enabled]
+        if active:
+            log.info("LLM sırası: %s (anahtarı olan: %s).",
+                     " → ".join(_PROVIDER_LABELS[name] for name in self.order), ", ".join(active))
         else:
-            log.warning("LLM: API key yok; şablon üretimi kullanılacak.")
+            log.warning("LLM: sıradaki sağlayıcılar için API key yok; şablon üretimi kullanılacak.")
 
     def _groq_for_task(self, task_type: str) -> "_GroqBackend":
         """Görev türüne göre uygun Groq backend'ini döner."""
@@ -350,86 +527,68 @@ class LlmClient:
             return self._groq_fast if self._groq_fast.enabled else self._groq_default
         return self._groq_default
 
+    def _backend(self, name: str, task_type: str):
+        if name == "gemini":
+            return self._gemini
+        if name == "groq":
+            return self._groq_for_task(task_type)
+        return self._deepseek
+
     @property
     def enabled(self) -> bool:
-        return self._deepseek.enabled or self._groq_default.enabled or self._gemini.enabled
+        return any(self._backend(name, "default").enabled for name in self.order)
 
     def generate(self, prompt: str, *, disable_thinking: bool = False,
                  task_type: str = "default") -> str | None:
-        """Provider zinciriyle üretim: DeepSeek → Groq → Gemini.
-
-        task_type:
-        - "filter" → DeepSeek → Groq fast → Groq default → Gemini
-        - diğer tüm → DeepSeek → Groq default → Gemini
-        """
-        if not self.enabled:
-            return None
-
-        # 1. DeepSeek primary
-        if self._deepseek.enabled:
-            result = self._deepseek.generate(
-                prompt,
-                max_tokens=self.max_output_tokens,
-                temperature=self.temperature,
-            )
+        """`settings.llm_order` sırasıyla üretim; ilk dolu yanıt döner, hiçbiri yanıt vermezse None."""
+        for name in self.order:
+            backend = self._backend(name, task_type)
+            if not backend.enabled:
+                continue
+            if name == "gemini":
+                result = backend.generate(
+                    prompt,
+                    disable_thinking=disable_thinking,
+                    max_tokens=self.max_output_tokens,
+                )
+            else:
+                result = backend.generate(
+                    prompt,
+                    max_tokens=self.max_output_tokens,
+                    temperature=self.temperature,
+                )
             if result:
                 return result
-            log.info("DeepSeek başarısız/boş [task=%s]; Groq fallback deneniyor.", task_type)
-
-        # 2. Groq fallback
-        groq = self._groq_for_task(task_type)
-        if groq.enabled:
-            result = groq.generate(
-                prompt,
-                max_tokens=self.max_output_tokens,
-                temperature=self.temperature,
-            )
-            if result:
-                return result
-            log.info("Groq başarısız/boş [task=%s]; Gemini fallback deneniyor.", task_type)
-
-        # 3. Gemini son fallback
-        if self._gemini.enabled:
-            return self._gemini.generate(
-                prompt,
-                disable_thinking=disable_thinking,
-                max_tokens=self.max_output_tokens,
-            )
+            log.info("%s başarısız/boş [task=%s]; sıradaki sağlayıcı deneniyor.",
+                     _PROVIDER_LABELS[name], task_type)
         return None
 
     def generate_json(self, prompt: str) -> dict | None:
-        """JSON üretim — Groq önce (text modu), sonra Gemini (native JSON)."""
-        if not self.enabled:
-            return None
-
-        # Groq'ta JSON modu yok, prompt'a ekle
-        if self._groq_default.enabled:
-            json_prompt = (
-                prompt
-                + "\n\nÖNEMLİ: Yanıtın sadece geçerli JSON olsun. "
-                "Başka metin, açıklama veya markdown kodu ekleme."
-            )
-            raw = self._groq_default.generate(
-                json_prompt,
-                max_tokens=self.max_output_tokens,
-                temperature=0.1,
-            )
+        """JSON üretim, aynı sırayla: Gemini native JSON modu; Groq/DeepSeek metin modu (istem sonuna not)."""
+        for name in self.order:
+            backend = self._backend(name, "json")
+            if not backend.enabled:
+                continue
+            if name == "gemini":
+                # Gemini native JSON modu (aynı model sırası ve "model yok" kaydıyla)
+                raw = backend.generate(
+                    prompt,
+                    as_json=True,
+                    max_output_tokens=self.max_output_tokens,
+                    temperature=0.1,
+                )
+            else:
+                # Groq/DeepSeek'te JSON modu kullanılmıyor, prompt'a ekle
+                raw = backend.generate(
+                    prompt + _JSON_ONLY_SUFFIX,
+                    max_tokens=self.max_output_tokens,
+                    temperature=0.1,
+                )
             if raw:
                 result = self._parse_json(raw)
                 if result is not None:
                     return result
-            log.info("Groq JSON parse başarısız; Gemini fallback deneniyor.")
-
-        # Gemini native JSON modu (aynı model sırası ve "model yok" kaydıyla)
-        if self._gemini.enabled:
-            raw = self._gemini.generate(
-                prompt,
-                as_json=True,
-                max_output_tokens=self.max_output_tokens,
-                temperature=0.1,
-            )
-            if raw:
-                return self._parse_json(raw)
+            log.info("%s JSON üretemedi; sıradaki sağlayıcı deneniyor.", _PROVIDER_LABELS[name])
         return None
 
     @staticmethod
