@@ -55,6 +55,8 @@ class FakeModels:
 def _clean_process_state(monkeypatch):
     monkeypatch.setattr(client_mod, "_GEMINI_UNAVAILABLE_MODELS", set())
     monkeypatch.setattr(client_mod, "_GEMINI_NO_THINKING_CONFIG", set())
+    monkeypatch.setattr(client_mod, "_GEMINI_BARE_CONFIG_ONLY", set())
+    monkeypatch.setattr(client_mod, "_GEMINI_BARE_400_PROMPTS", {})
     monkeypatch.setattr(client_mod, "_gemini_exhausted_logged", False)
 
 
