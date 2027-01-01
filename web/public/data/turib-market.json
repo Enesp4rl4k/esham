@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T23:39:21+03:00",
-  "date": "2026-12-31",
+  "updatedAt": "2027-01-01T19:41:24+03:00",
+  "date": "2027-01-01",
   "indices": [
     {
       "code": "TRBHUB",
@@ -149,13 +149,14 @@
     }
   ],
   "storageBacktest": {
+    "asOf": "2026-12-30",
     "productGroup": "BUĞDAY EKMEKLİK",
-    "testedSeasonsCount": 6,
+    "testedSeasonsCount": 7,
     "annualInterestPct": 50.0,
     "avgNetReturn6mPct": -20.83,
-    "winRate3mPct": 16.7,
-    "termSeasons3m": 6,
-    "termWins3m": 1,
+    "winRate3mPct": 28.6,
+    "termSeasons3m": 7,
+    "termWins3m": 2,
     "winRate6mPct": 16.7,
     "termSeasons6m": 6,
     "termWins6m": 1,
@@ -163,7 +164,7 @@
     "termSeasons9m": 6,
     "termWins9m": 1,
     "bestStrategy": "Hiçbir vade sezonların yarısından fazlasında hasat spotunu geçmedi",
-    "strategicAdvice": "6 hasat sezonunda (yıllık %50 finansman faizi varsayımı, depo kirası ve fire düşülerek) hasat spot satışını geçme sayımı: 3 ay: 6 sezonun 1'inde geçti; 6 ay: 6 sezonun 1'inde geçti; 9 ay: 6 sezonun 1'inde geçti. 6 ay depolamanın ortalama net getirisi (6 sezon) %-20,8.",
+    "strategicAdvice": "7 hasat sezonunda (yıllık %50 finansman faizi varsayımı, depo kirası ve fire düşülerek) hasat spot satışını geçme sayımı: 3 ay: 7 sezonun 2'sinde geçti; 6 ay: 6 sezonun 1'inde geçti (1 sezonda 6. ay verisi yok); 9 ay: 6 sezonun 1'inde geçti (1 sezonda 9. ay verisi yok). 6 ay depolamanın ortalama net getirisi (6 sezon) %-20,8.",
     "seasons": [
       {
         "seasonYear": 2020,
@@ -464,11 +465,30 @@
             "beatSpot": false
           }
         ]
+      },
+      {
+        "seasonYear": 2026,
+        "harvestMonth": 7,
+        "harvestSpotPrice": 14.13,
+        "winningStrategy": "3 Ay Depolama Sonrası Satış (yalnız verisi olan vadeler)",
+        "strategies": [
+          {
+            "strategyName": "3 Ay Depolama Sonrası Satış",
+            "termMonths": 3,
+            "saleMonth": 10,
+            "salePrice": 17.95,
+            "grossSpread": 3.82,
+            "storageCost": 0.45,
+            "interestCost": 1.74,
+            "shrinkageCost": 0.05,
+            "totalCost": 2.24,
+            "netProfitTl": 1.58,
+            "netReturnPct": 11.15,
+            "beatSpot": true
+          }
+        ]
       }
-    ],
-    "asOf": "2026-12-30",
-    "carriedSince": "2026-12-31",
-    "stale": true
+    ]
   },
   "regionalArbitrage": {
     "date": "2026-12-28",
@@ -584,58 +604,56 @@
   "realReturns": [
     {
       "commodityGroup": "BUĞDAY EKMEKLİK",
-      "startDate": "2025-12-31",
+      "startDate": "2026-01-02",
       "endDate": "2026-12-30",
       "asOf": "2026-12-30",
-      "tradingDays": 249,
-      "startPriceTl": 13.58,
+      "tradingDays": 248,
+      "startPriceTl": 13.48,
       "endPriceTl": 18.0,
-      "nominalReturnPct": 32.51,
-      "usdReturnPct": 10.01,
-      "eurReturnPct": 21.64,
-      "fxDateStart": "2025-12-31",
+      "nominalReturnPct": 33.53,
+      "usdReturnPct": 10.95,
+      "eurReturnPct": 22.6,
+      "fxDateStart": "2026-01-02",
       "fxDateEnd": "2026-12-30",
-      "usdTryStart": 42.8457,
+      "usdTryStart": 42.881,
       "usdTryEnd": 51.608,
-      "eurTryStart": 50.2859,
+      "eurTryStart": 50.2933,
       "eurTryEnd": 54.7771,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-31T20:42:25+00:00",
-      "commentary": "'BUĞDAY EKMEKLİK' 2025-12-31 - 2026-12-30 döneminde TL bazında %32.5, USD bazında %10.0, EUR bazında %21.6 değişti (TCMB döviz alış kuru; 2025-12-31 ve 2026-12-30 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
+      "fetchedAt": "2027-01-01T16:42:36+00:00",
+      "commentary": "'BUĞDAY EKMEKLİK' 2026-01-02 - 2026-12-30 döneminde TL bazında %33.5, USD bazında %10.9, EUR bazında %22.6 değişti (TCMB döviz alış kuru; 2026-01-02 ve 2026-12-30 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     },
     {
       "commodityGroup": "BUĞDAY MAKARNALIK",
-      "startDate": "2025-12-30",
+      "startDate": "2026-01-06",
       "endDate": "2026-12-29",
-      "tradingDays": 217,
-      "startPriceTl": 12.98,
+      "asOf": "2026-12-29",
+      "tradingDays": 216,
+      "startPriceTl": 12.84,
       "endPriceTl": 16.5,
-      "nominalReturnPct": 27.07,
-      "usdReturnPct": 5.59,
-      "eurReturnPct": 16.46,
-      "fxDateStart": "2025-12-30",
+      "nominalReturnPct": 28.46,
+      "usdReturnPct": 7.0,
+      "eurReturnPct": 17.52,
+      "fxDateStart": "2026-01-06",
       "fxDateEnd": "2026-12-29",
-      "usdTryStart": 42.8623,
+      "usdTryStart": 42.9663,
       "usdTryEnd": 51.5831,
-      "eurTryStart": 50.4532,
+      "eurTryStart": 50.3619,
       "eurTryEnd": 55.0504,
       "source": "Kaynak: T.C. Merkez Bankası (tcmb.gov.tr) döviz kurları; TÜRİB (turib.com.tr) fiyatları.",
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
-      "fetchedAt": "2026-12-30T13:06:26+00:00",
-      "commentary": "'BUĞDAY MAKARNALIK' 2025-12-30 - 2026-12-29 döneminde TL bazında %27.1, USD bazında %5.6, EUR bazında %16.5 değişti (TCMB döviz alış kuru; 2025-12-30 ve 2026-12-29 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur.",
-      "carriedSince": "2026-12-30",
-      "stale": true,
-      "asOf": "2026-12-29"
+      "fetchedAt": "2027-01-01T16:42:45+00:00",
+      "commentary": "'BUĞDAY MAKARNALIK' 2026-01-06 - 2026-12-29 döneminde TL bazında %28.5, USD bazında %7.0, EUR bazında %17.5 değişti (TCMB döviz alış kuru; 2026-01-06 ve 2026-12-29 bültenleri). TÜFE ile arındırılmış getiri bu veri setinde yoktur."
     }
   ],
   "petrolTanker": {
-    "updatedAt": "2026-12-31T23:43:18+03:00",
-    "date": "2026-12-31",
+    "updatedAt": "2027-01-01T19:42:45+03:00",
+    "date": "2027-01-01",
     "oilBenchmarks": {
       "brent": {
-        "price": 90.16,
-        "priceStr": "$90.16",
+        "price": 90.26,
+        "priceStr": "$90.26",
         "changePct": null,
         "changeStr": ""
       }
@@ -681,7 +699,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -691,7 +709,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -701,7 +719,7 @@
       "sourceUrl": "https://www.tmo.gov.tr",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -711,9 +729,9 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-30",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
-      "stale": true,
-      "status": "stale"
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "regionalArbitrage": {
       "label": "Bölgesel depo fiyat farkı",
@@ -721,7 +739,7 @@
       "sourceUrl": "https://www.turib.com.tr",
       "undatedCount": 0,
       "asOf": "2026-12-28",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": true,
       "status": "stale"
     },
@@ -731,7 +749,7 @@
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -741,17 +759,17 @@
       "sourceUrl": "https://www.tcmb.gov.tr/kurlar/kurlar_tr.html",
       "undatedCount": 0,
       "asOf": "2026-12-29",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
-      "stale": true,
-      "status": "stale"
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
+      "stale": false,
+      "status": "fresh"
     },
     "petrolTanker": {
       "label": "Brent petrol",
       "source": "Yahoo Finance (Brent vadeli)",
       "sourceUrl": "https://finance.yahoo.com",
       "undatedCount": 0,
-      "asOf": "2026-12-31",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "asOf": "2027-01-01",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": false,
       "status": "fresh"
     },
@@ -761,7 +779,7 @@
       "sourceUrl": "https://portwatch.imf.org/",
       "undatedCount": 0,
       "asOf": "2026-12-27",
-      "fetchedAt": "2026-12-31T23:39:21+03:00",
+      "fetchedAt": "2027-01-01T19:41:24+03:00",
       "stale": false,
       "status": "fresh"
     }
