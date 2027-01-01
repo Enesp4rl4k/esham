@@ -38,6 +38,57 @@ def _gemini_fallback_models() -> tuple[str, ...]:
     return names or GEMINI_FALLBACK_MODELS
 
 
+# ── Yapay zekâ sağlayıcı sırası: TEK tanım yeri ─────────────────────────────
+# Sahip kararı (1 Ocak 2027): DeepSeek'e bakiye yüklenmeyecek; bot ÜCRETSİZ katmanla çalışır.
+# Varsayılan sıra Gemini → Groq. DeepSeek, anahtarı tanımlı olsa bile varsayılan sırada YOKTUR;
+# yalnız `ESHAM_LLM_ORDER` ile açıkça istenirse kullanılır (ör. `ESHAM_LLM_ORDER=deepseek,gemini,groq`).
+LLM_PROVIDERS: tuple[str, ...] = ("gemini", "groq", "deepseek")
+LLM_DEFAULT_ORDER: tuple[str, ...] = ("gemini", "groq")
+
+# ── Ücretsiz katman hız düzeni ───────────────────────────────────────────────
+# Google, Flash metin modellerinin ücretsiz katman sınırlarını (dakikada/günde istek) belgede
+# YAYINLAMIYOR; "AI Studio'da görülür" diyor (aistudio.google.com/docs/rate-limits, 1 Ocak 2027'de
+# okundu). Belgeden sayı türetilemediği için ihtiyatlı bir varsayılan seçildi: istekler arası en az
+# 6 sn (dakikada en çok 10 istek). Gerçek sınır AI Studio'dan okununca `ESHAM_GEMINI_MIN_INTERVAL_SECONDS`
+# ile ayarlanır (60 / dakikalık sınır); 0 düzenleyiciyi kapatır.
+GEMINI_MIN_INTERVAL_SECONDS_DEFAULT = 6.0
+# Bir süreçte hız düzeni + 429 beklemeleri için harcanabilecek TOPLAM süre (sn). Bütçe bitince
+# beklenmez: istek hemen gider, 429 gelirse sıradaki sağlayıcıya/şablona düşülür. Zamanlanmış iş adımı
+# 22 dk ile sınırlı (esham-schedule.yml); 6 dk bekleme o sınırın içinde kalır.
+LLM_MAX_TOTAL_WAIT_SECONDS_DEFAULT = 360.0
+# Tek bir 429 için sunucunun önerdiği bekleme bundan uzunsa beklenmez (günlük kota gibi).
+LLM_MAX_SINGLE_WAIT_SECONDS = 60.0
+
+
+def parse_llm_order(raw: str | None) -> tuple[str, ...]:
+    """`ESHAM_LLM_ORDER` (virgüllü) → sağlayıcı sırası.
+
+    Boşsa ya da içinde bilinmeyen bir ad varsa TÜM değer yok sayılır ve ücretsiz varsayılana
+    (`LLM_DEFAULT_ORDER`) düşülür: yazım hatası yüzünden sıra sessizce ücretli sağlayıcıya kalmasın.
+    Yinelenen adlar bir kez sayılır; büyük/küçük harf ve boşluk önemsizdir.
+    """
+    names: list[str] = []
+    for part in (raw or "").split(","):
+        name = part.strip().lower()
+        if not name:
+            continue
+        if name not in LLM_PROVIDERS:
+            return LLM_DEFAULT_ORDER
+        if name not in names:
+            names.append(name)
+    return tuple(names) or LLM_DEFAULT_ORDER
+
+
+def _safe_float(env_key: str, default: float) -> float:
+    """Ortam değişkeninden negatif olmayan sayı; boş/bozuk/negatifse varsayılan."""
+    val = (os.getenv(env_key) or "").strip().replace(",", ".")
+    try:
+        num = float(val) if val else default
+    except (ValueError, TypeError):
+        return default
+    return num if num >= 0 and num == num and num != float("inf") else default
+
+
 def _default_content_dir() -> Path:
     """Web'in okuduğu rapor klasörü. Bot ile web arasındaki tek sözleşme burası."""
     override = os.getenv("ESHAM_CONTENT_DIR")
@@ -92,7 +143,22 @@ class Settings:
     # Gemini yedek model sırası (yapılandırılan modelden sonra denenir).
     gemini_fallback_models: tuple[str, ...] = field(default_factory=_gemini_fallback_models)
 
-    # DeepSeek — primary AI provider (ucuz + yuksek kalite, OpenAI uyumlu API)
+    # Sağlayıcı sırası (ücretsiz-öncelikli) ve ücretsiz katman hız düzeni; bkz. dosya başı.
+    llm_order: tuple[str, ...] = field(
+        default_factory=lambda: parse_llm_order(os.getenv("ESHAM_LLM_ORDER"))
+    )
+    gemini_min_interval_seconds: float = field(
+        default_factory=lambda: _safe_float(
+            "ESHAM_GEMINI_MIN_INTERVAL_SECONDS", GEMINI_MIN_INTERVAL_SECONDS_DEFAULT
+        )
+    )
+    llm_max_total_wait_seconds: float = field(
+        default_factory=lambda: _safe_float(
+            "ESHAM_LLM_MAX_WAIT_SECONDS", LLM_MAX_TOTAL_WAIT_SECONDS_DEFAULT
+        )
+    )
+
+    # DeepSeek — ÜCRETLİ; varsayılan sırada yok, yalnız ESHAM_LLM_ORDER ile açıkça istenirse kullanılır.
     # platform.deepseek.com → API Keys
     # Modeller: deepseek-chat (V3, hizli/ucuz), deepseek-reasoner (R1, derin analiz)
     deepseek_api_key: str | None = field(default_factory=lambda: os.getenv("DEEPSEEK_API_KEY"))
@@ -102,7 +168,7 @@ class Settings:
     # deepseek-chat : hizli, ucuz, genel analiz + tweet icin ideal
     # deepseek-reasoner: R1 modeli, derin akil yurutme, uzun rapor analizi icin
 
-    # Groq — ikinci fallback (ucretsiz tier: dakikada 30 istek)
+    # Groq — Gemini'den sonraki yedek (ücretsiz katman; sınırlar console.groq.com/settings/limits)
     # console.groq.com → API Keys → ucretsiz kayit
     groq_api_key: str | None = field(default_factory=lambda: os.getenv("GROQ_API_KEY"))
     # Groq modeli — llama-3.3-70b-versatile kaliteli ve hizli, ücretsiz tier dahil

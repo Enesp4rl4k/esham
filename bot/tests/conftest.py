@@ -34,6 +34,20 @@ def _isolated_outbox(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _llm_process_state(monkeypatch):
+    """LLM istemcisinin süreç durumu (geçersiz anahtar kaydı, bekleme bütçesi, hız düzeni) testler arasında
+    taşınmaz ve hiçbir test gerçekten uyumaz (hız düzeni saniyelerce bekletmesin)."""
+    from esham.ai import client as llm_client
+
+    monkeypatch.setattr(llm_client, "_AUTH_FAILED", set())
+    monkeypatch.setattr(llm_client, "_GEMINI_DAILY_EXHAUSTED", set())
+    monkeypatch.setattr(llm_client, "_wait_spent", 0.0)
+    monkeypatch.setattr(llm_client, "_wait_budget_logged", False)
+    monkeypatch.setattr(llm_client, "_gemini_last_request", None)
+    monkeypatch.setattr(llm_client, "_sleep", lambda seconds: None)
+
+
+@pytest.fixture(autouse=True)
 def _isolated_turib_json(tmp_path_factory, monkeypatch):
     from esham.publishing import turib_data
 
