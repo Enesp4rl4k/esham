@@ -14,6 +14,9 @@ Hata yönetimi (süreç boyunca hatırlanır, günlükte TEK satır):
 - 401/403 "geçersiz/süresi dolmuş anahtar" → o sağlayıcı bu süreçte bir daha denenmez.
 - DeepSeek 402 (bakiye bitti) → DeepSeek devre dışı.
 - Gemini 404 (model yok) → o model bir daha denenmez; günlük kota (429, "PerDay") → o model bir daha denenmez.
+- Gemini 400 INVALID_ARGUMENT → aynı istek YALIN yapılandırmayla (config yok) bir kez daha denenir; tutarsa
+  o model bu süreçte hep yalın gider. Yalın da 400 verirse ve bu art arda 2 FARKLI istemde olursa model
+  bu süreçte bir daha denenmez (tek ERROR satırı).
 - 429: sunucu bekleme süresi önerdiyse ve bekleme bütçesi yetiyorsa beklenip BİR kez daha denenir;
   yoksa sıradaki modele/sağlayıcıya geçilir.
 - Gemini istekleri arasında en az `settings.gemini_min_interval_seconds` sn bırakılır (ücretsiz katman
@@ -298,6 +301,14 @@ class _GroqBackend:
 _GEMINI_UNAVAILABLE_MODELS: set[str] = set()
 # Bu süreçte `thinking_config`'i reddetmiş (400) modeller: bir daha o ayarla denenmez.
 _GEMINI_NO_THINKING_CONFIG: set[str] = set()
+# Bu süreçte olağan yapılandırmayı 400 ile reddedip YALIN (config'siz) isteği kabul etmiş modeller:
+# bir daha olağan yapılandırmayla denenmez (her çağrıda bir boş istek yanmasın).
+_GEMINI_BARE_CONFIG_ONLY: set[str] = set()
+# Yalın yapılandırmayla da 400 vermiş modeller → o 400'ü almış FARKLI istemlerin özetleri. Başarıda silinir.
+_GEMINI_BARE_400_PROMPTS: dict[str, set[int]] = {}
+# Bir modeli "kullanılamaz" saymak için yalın yapılandırmayla art arda 400 almış en az kaç FARKLI istem
+# gerekir. 1 olsaydı tek bir bozuk istem (içerik kaynaklı 400) sağlam modeli bütün koşu için kapatırdı.
+_GEMINI_BARE_400_LIMIT = 2
 _gemini_exhausted_logged = False
 # Bu süreçte GÜNLÜK kotası dolmuş (429, "PerDay") modeller: gün dönmeden beklemek işe yaramaz, bir daha denenmez.
 _GEMINI_DAILY_EXHAUSTED: set[str] = set()
@@ -332,6 +343,30 @@ def _gemini_is_thinking_rejected(exc: Exception) -> bool:
     msg = str(exc)
     is_400 = getattr(exc, "code", None) == 400 or "INVALID_ARGUMENT" in msg or msg.startswith("400")
     return is_400 and "thinking" in msg.lower()
+
+
+def _gemini_is_invalid_argument(exc: Exception) -> bool:
+    """400 INVALID_ARGUMENT (istek gövdesi geçersiz). Geçersiz anahtar da 400 döner; o ayrı ele alınır."""
+    if _is_auth_error(exc) or _gemini_is_rate_limit(exc):
+        return False
+    msg = str(exc)
+    return getattr(exc, "code", None) == 400 or "INVALID_ARGUMENT" in msg or msg.startswith("400")
+
+
+_GEMINI_FLASH_LITE_RE = re.compile(r"^gemini-(\d+)(?:\.\d+)?-flash-lite")
+
+
+def _gemini_rejects_zero_thinking_budget(model: str) -> bool:
+    """Gemini 3+ Flash-Lite: `thinking_budget=0` gönderilmez.
+
+    Belge (aistudio.google.com/docs/thinking, "Controlling thinking" tablosu, 2 Ocak 2027'de okundu):
+    3.5 Flash-Lite'ta düşünme varsayılan olarak zaten en düşük düzeyde ("On (minimal)") ve tablo
+    tam kapatma sunmuyor. Canlıda (1 Ocak 2027) bu modele `thinking_budget=0` ile giden 63 isteğin 63'ü
+    400 INVALID_ARGUMENT döndü; aynı gövde 3.6 ve 3.8 Flash'ta 200 döndü. Ayar gönderilmeyince model kendi
+    varsayılanıyla (minimal) çalışır; istenen de buydu (düşünmeyi kıs).
+    """
+    match = _GEMINI_FLASH_LITE_RE.match(model or "")
+    return bool(match) and int(match.group(1)) >= 3
 
 
 class _GeminiBackend:
@@ -385,10 +420,33 @@ class _GeminiBackend:
             model, exc,
         )
 
+    @staticmethod
+    def _mark_invalid_argument(model: str, exc: Exception) -> None:
+        if model in _GEMINI_UNAVAILABLE_MODELS:
+            return
+        _GEMINI_UNAVAILABLE_MODELS.add(model)
+        log.error(
+            "Gemini modeli '%s' yalın yapılandırmayla bile %d farklı istekte 400 INVALID_ARGUMENT döndü: "
+            "model adını ya da istek biçimini gözden geçir (bot/esham/config.py, bot/esham/ai/client.py). "
+            "Bu süreçte bir daha denenmeyecek. Sunucu yanıtı: %s",
+            model, _GEMINI_BARE_400_LIMIT, exc,
+        )
+
     def _call(self, model: str, prompt: str, *, as_json: bool, disable_thinking: bool,
               max_output_tokens: int, temperature: float):
-        """Tek model çağrısı. Model `thinking_config`'i reddederse o ayar olmadan bir kez daha dener."""
-        use_thinking = disable_thinking and model not in _GEMINI_NO_THINKING_CONFIG
+        """Tek model çağrısı.
+
+        - Model `thinking_config`'i adını anarak reddederse o ayar olmadan bir kez daha dener.
+        - Başka bir 400 INVALID_ARGUMENT'te aynı isteği YALIN (config'siz) bir kez daha dener; tutarsa model
+          bu süreçte hep yalın gider. Yalın da 400 ise ve bu art arda `_GEMINI_BARE_400_LIMIT` farklı
+          istemde olduysa model "kullanılamaz" işaretlenir. Tek istemle işaretlenmez: 400 o istemin
+          içeriğinden de kaynaklanabilir.
+        """
+        use_thinking = (
+            disable_thinking
+            and model not in _GEMINI_NO_THINKING_CONFIG
+            and not _gemini_rejects_zero_thinking_budget(model)
+        )
 
         def _send(thinking: bool):
             _gemini_pace()
@@ -401,17 +459,56 @@ class _GeminiBackend:
                 ),
             )
 
-        try:
-            return _send(use_thinking)
-        except Exception as exc:
-            if not (use_thinking and _gemini_is_thinking_rejected(exc)):
+        def _send_bare():
+            _gemini_pace()
+            try:
+                resp = self._client.models.generate_content(model=model, contents=prompt, config=None)
+            except Exception as exc:
+                if _gemini_is_invalid_argument(exc):
+                    seen = _GEMINI_BARE_400_PROMPTS.setdefault(model, set())
+                    seen.add(hash(prompt))
+                    if len(seen) >= _GEMINI_BARE_400_LIMIT:
+                        self._mark_invalid_argument(model, exc)
                 raise
-            _GEMINI_NO_THINKING_CONFIG.add(model)
-            log.warning(
-                "Gemini (%s) thinking_config ayarını kabul etmedi (%s); bu süreçte o ayar olmadan denenecek.",
-                model, exc,
-            )
-            return _send(False)
+            _GEMINI_BARE_400_PROMPTS.pop(model, None)
+            return resp
+
+        if model in _GEMINI_BARE_CONFIG_ONLY:
+            return _send_bare()
+
+        try:
+            resp = _send(use_thinking)
+        except Exception as exc:
+            first_exc = exc
+            if use_thinking and _gemini_is_thinking_rejected(exc):
+                _GEMINI_NO_THINKING_CONFIG.add(model)
+                log.warning(
+                    "Gemini (%s) thinking_config ayarını kabul etmedi (%s); bu süreçte o ayar olmadan denenecek.",
+                    model, exc,
+                )
+                try:
+                    resp = _send(False)
+                except Exception as exc2:
+                    if not _gemini_is_invalid_argument(exc2):
+                        raise
+                    first_exc = exc2
+                else:
+                    _GEMINI_BARE_400_PROMPTS.pop(model, None)
+                    return resp
+            elif not _gemini_is_invalid_argument(exc):
+                raise
+            resp = _send_bare()
+            if model not in _GEMINI_BARE_CONFIG_ONLY:
+                _GEMINI_BARE_CONFIG_ONLY.add(model)
+                log.warning(
+                    "Gemini (%s) olağan yapılandırmayı 400 INVALID_ARGUMENT ile reddetti (%s) ama yalın "
+                    "isteği kabul etti; bu süreçte yalın yapılandırmayla denenecek. Hangi alanın geçersiz "
+                    "olduğunu bul (bot/esham/ai/client.py, _config).",
+                    model, first_exc,
+                )
+            return resp
+        _GEMINI_BARE_400_PROMPTS.pop(model, None)
+        return resp
 
     def generate(self, prompt: str, *, disable_thinking: bool = False,
                  max_tokens: int = 8192, as_json: bool = False,
@@ -456,7 +553,7 @@ class _GeminiBackend:
         if not self.models_to_try() and not _gemini_exhausted_logged:
             _gemini_exhausted_logged = True
             log.error(
-                "Gemini: denenebilecek model kalmadı (hepsi 'model yok' dedi); "
+                "Gemini: denenebilecek model kalmadı (hepsi 'model yok' dedi ya da isteği reddetti); "
                 "bu süreçte Gemini'ye istek atılmayacak. Model adlarını güncelle."
             )
         return None
