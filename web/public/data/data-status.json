@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T00:54:41+03:00",
+  "generated_at": "2027-01-02T01:03:47+03:00",
   "sections": [
     {
       "id": "reports",
@@ -9,7 +9,7 @@
       "as_of": "2027-01-01T21:53:30+00:00",
       "fetched_at": "2027-01-01T21:53:30+00:00",
       "status": "fresh",
-      "detail": "0.0 saat önce (sınır 74 saat)"
+      "detail": "0.2 saat önce (sınır 74 saat)"
     },
     {
       "id": "market_ticker",
@@ -19,7 +19,7 @@
       "as_of": "2027-01-02T00:42:06+03:00",
       "fetched_at": "2027-01-02T00:42:06+03:00",
       "status": "fresh",
-      "detail": "0.2 saat önce (sınır 74 saat)"
+      "detail": "0.4 saat önce (sınır 74 saat)"
     },
     {
       "id": "economic_calendar",
@@ -29,27 +29,27 @@
       "as_of": "2027-01-01T18:55:37+03:00",
       "fetched_at": "2027-01-01T18:55:37+03:00",
       "status": "fresh",
-      "detail": "6.0 saat önce (sınır 74 saat)"
+      "detail": "6.1 saat önce (sınır 74 saat)"
     },
     {
       "id": "stocks",
       "label": "Hisse oranları",
       "source": "Fiyat/piyasa değeri: Yahoo Finance; finansal tablolar: KAP (birincil) / Yahoo (yedek)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": "2026-12-31T21:36:27+00:00",
-      "fetched_at": "2026-12-31T21:36:27+00:00",
+      "as_of": "2027-01-01T22:01:15+00:00",
+      "fetched_at": "2027-01-01T22:01:15+00:00",
       "status": "fresh",
-      "detail": "24.3 saat önce (sınır 120 saat)"
+      "detail": "0.0 saat önce (sınır 120 saat)"
     },
     {
       "id": "kap_coverage",
       "label": "KAP finansal kapsamı",
       "source": "KAP finansal rapor bildirimleri (IFRS/XBRL)",
       "source_url": "https://www.kap.org.tr",
-      "as_of": "2027-01-02T00:54:41+03:00",
+      "as_of": "2027-01-02T01:03:47+03:00",
       "fetched_at": null,
       "status": "fresh",
-      "detail": "320/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"
+      "detail": "359/594 hissenin finansalı KAP kaynaklı (kalanlar Yahoo yedeği); tarih sayımın yapıldığı gündür"
     },
     {
       "id": "funds",
@@ -59,7 +59,7 @@
       "as_of": "2027-01-01T16:42:46+00:00",
       "fetched_at": "2027-01-01T16:42:46+00:00",
       "status": "fresh",
-      "detail": "5.2 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 93 saat önce (sınır 240 saat)"
+      "detail": "5.4 saat önce (sınır 120 saat); en yaşlı fon ayrıntısı 93 saat önce (sınır 240 saat)"
     },
     {
       "id": "kap_dividends",
@@ -69,7 +69,7 @@
       "as_of": "2026-12-29",
       "fetched_at": "2026-12-31T22:20:00+00:00",
       "status": "fresh",
-      "detail": "23.6 saat önce (sınır 100 saat); 626 hisseden 91'inde bildirim, 86 işlendi, 0 bekliyor"
+      "detail": "23.7 saat önce (sınır 100 saat); 626 hisseden 91'inde bildirim, 86 işlendi, 0 bekliyor"
     },
     {
       "id": "kap_buybacks",
@@ -79,7 +79,7 @@
       "as_of": "2026-12-31",
       "fetched_at": "2026-12-31T22:20:02+00:00",
       "status": "fresh",
-      "detail": "23.6 saat önce (sınır 100 saat); 626 hisseden 113'inde bildirim, 751 işlendi, 0 bekliyor"
+      "detail": "23.7 saat önce (sınır 100 saat); 626 hisseden 113'inde bildirim, 751 işlendi, 0 bekliyor"
     },
     {
       "id": "macro_indicators",
@@ -89,7 +89,7 @@
       "as_of": "2026-10-23",
       "fetched_at": "2027-01-01T20:31:41+00:00",
       "status": "fresh",
-      "detail": "1.4 saat önce (sınır 100 saat); 5 gösterge"
+      "detail": "1.5 saat önce (sınır 100 saat); 5 gösterge"
     },
     {
       "id": "turib:indices",
