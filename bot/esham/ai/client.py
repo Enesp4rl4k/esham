@@ -142,6 +142,39 @@ class _GroqBackend:
 
 # ── Gemini backend ────────────────────────────────────────────────────────────
 
+# Bu süreçte "model yok" (404/NOT_FOUND) yanıtı vermiş Gemini model adları. Emekliye ayrılmış bir ad
+# her çağrıda yeniden denenmesin (koşu başına onlarca boş istek) ve günlükte TEK bir ERROR satırı çıksın.
+_GEMINI_UNAVAILABLE_MODELS: set[str] = set()
+# Bu süreçte `thinking_config`'i reddetmiş (400) modeller: bir daha o ayarla denenmez.
+_GEMINI_NO_THINKING_CONFIG: set[str] = set()
+_gemini_exhausted_logged = False
+
+
+def _gemini_is_rate_limit(exc: Exception) -> bool:
+    msg = str(exc)
+    return "429" in msg or "RESOURCE_EXHAUSTED" in msg
+
+
+def _gemini_is_model_not_found(exc: Exception) -> bool:
+    """Model adı artık yok/emekli: 404 NOT_FOUND. Geçici hata ya da kota (429) DEĞİL."""
+    if _gemini_is_rate_limit(exc):
+        return False
+    msg = str(exc)
+    return (
+        getattr(exc, "code", None) == 404
+        or "NOT_FOUND" in msg
+        or "is no longer available" in msg
+        or "is not found for API version" in msg
+    )
+
+
+def _gemini_is_thinking_rejected(exc: Exception) -> bool:
+    """Model `thinking_config` ayarını kabul etmedi (400 INVALID_ARGUMENT, metinde "thinking")."""
+    msg = str(exc)
+    is_400 = getattr(exc, "code", None) == 400 or "INVALID_ARGUMENT" in msg or msg.startswith("400")
+    return is_400 and "thinking" in msg.lower()
+
+
 class _GeminiBackend:
     """Gemini API wrapper — fallback provider."""
 
@@ -160,42 +193,93 @@ class _GeminiBackend:
     def enabled(self) -> bool:
         return self._client is not None
 
-    def _config(self, *, as_json: bool = False, disable_thinking: bool = False):
+    def _config(self, *, as_json: bool = False, disable_thinking: bool = False,
+                max_output_tokens: int = 8192, temperature: float = 0.4):
         from google.genai import types
-        kwargs: dict = {"max_output_tokens": 8192, "temperature": 0.4}
+        kwargs: dict = {"max_output_tokens": max_output_tokens, "temperature": temperature}
         if as_json:
             kwargs["response_mime_type"] = "application/json"
         if disable_thinking:
             kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
         return types.GenerateContentConfig(**kwargs)
 
+    def models_to_try(self) -> list[str]:
+        """Deneme sırası: yapılandırılan model, sonra config'teki yedekler; "model yok" demiş olanlar hariç."""
+        names = [self.model]
+        for fallback_m in settings.gemini_fallback_models:
+            if fallback_m not in names:
+                names.append(fallback_m)
+        return [m for m in names if m not in _GEMINI_UNAVAILABLE_MODELS]
+
+    @staticmethod
+    def _mark_unavailable(model: str, exc: Exception) -> None:
+        if model in _GEMINI_UNAVAILABLE_MODELS:
+            return
+        _GEMINI_UNAVAILABLE_MODELS.add(model)
+        log.error(
+            "Gemini modeli '%s' artık yok (404/NOT_FOUND): model adını güncelle "
+            "(bot/esham/config.py ya da ESHAM_GEMINI_MODEL / ESHAM_TWEET_MODEL / "
+            "ESHAM_GEMINI_FALLBACK_MODELS). Bu süreçte bir daha denenmeyecek. Sunucu yanıtı: %s",
+            model, exc,
+        )
+
+    def _call(self, model: str, prompt: str, *, as_json: bool, disable_thinking: bool,
+              max_output_tokens: int, temperature: float):
+        """Tek model çağrısı. Model `thinking_config`'i reddederse o ayar olmadan bir kez daha dener."""
+        use_thinking = disable_thinking and model not in _GEMINI_NO_THINKING_CONFIG
+
+        def _send(thinking: bool):
+            return self._client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=self._config(
+                    as_json=as_json, disable_thinking=thinking,
+                    max_output_tokens=max_output_tokens, temperature=temperature,
+                ),
+            )
+
+        try:
+            return _send(use_thinking)
+        except Exception as exc:
+            if not (use_thinking and _gemini_is_thinking_rejected(exc)):
+                raise
+            _GEMINI_NO_THINKING_CONFIG.add(model)
+            log.warning(
+                "Gemini (%s) thinking_config ayarını kabul etmedi (%s); bu süreçte o ayar olmadan denenecek.",
+                model, exc,
+            )
+            return _send(False)
+
     def generate(self, prompt: str, *, disable_thinking: bool = False,
-                 max_tokens: int = 8192) -> str | None:
+                 max_tokens: int = 8192, as_json: bool = False,
+                 max_output_tokens: int = 8192, temperature: float = 0.4) -> str | None:
+        # `max_tokens` eskiden beri yok sayılır (Gemini'de 8192 sabit); davranış korunuyor.
+        global _gemini_exhausted_logged
         if not self._client:
             return None
-        # Model deneme listesi: önce yapılandırılan model, gerekirse gemini-2.0-flash / gemini-1.5-flash
-        models_to_try = [self.model]
-        for fallback_m in ("gemini-2.0-flash", "gemini-1.5-flash"):
-            if fallback_m not in models_to_try:
-                models_to_try.append(fallback_m)
-
-        for m in models_to_try:
+        candidates = self.models_to_try()
+        for m in candidates:
             try:
-                resp = self._client.models.generate_content(
-                    model=m,
-                    contents=prompt,
-                    config=self._config(disable_thinking=disable_thinking),
+                resp = self._call(
+                    m, prompt, as_json=as_json, disable_thinking=disable_thinking,
+                    max_output_tokens=max_output_tokens, temperature=temperature,
                 )
                 text = (resp.text or "").strip()
                 if text:
                     return text
             except Exception as exc:
-                msg = str(exc)
-                is_rate = "429" in msg or "RESOURCE_EXHAUSTED" in msg
-                if is_rate:
+                if _gemini_is_rate_limit(exc):
                     log.warning("Gemini (%s) rate-limit (429); sonraki model veya fallback deneniyor.", m)
+                elif _gemini_is_model_not_found(exc):
+                    self._mark_unavailable(m, exc)
                 else:
                     log.warning("Gemini (%s) üretim hatası (%s); yedek model deneniyor.", m, exc)
+        if not self.models_to_try() and not _gemini_exhausted_logged:
+            _gemini_exhausted_logged = True
+            log.error(
+                "Gemini: denenebilecek model kalmadı (hepsi 'model yok' dedi); "
+                "bu süreçte Gemini'ye istek atılmayacak. Model adlarını güncelle."
+            )
         return None
 
 
@@ -336,22 +420,16 @@ class LlmClient:
                     return result
             log.info("Groq JSON parse başarısız; Gemini fallback deneniyor.")
 
-        # Gemini native JSON modu
-        if self._gemini.enabled and self._gemini._client:
-            try:
-                from google.genai import types
-                resp = self._gemini._client.models.generate_content(
-                    model=self._gemini.model,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        max_output_tokens=self.max_output_tokens,
-                        temperature=0.1,
-                        response_mime_type="application/json",
-                    ),
-                )
-                return self._parse_json((resp.text or "").strip())
-            except Exception as exc:
-                log.error("Gemini JSON üretim hatası: %s", exc)
+        # Gemini native JSON modu (aynı model sırası ve "model yok" kaydıyla)
+        if self._gemini.enabled:
+            raw = self._gemini.generate(
+                prompt,
+                as_json=True,
+                max_output_tokens=self.max_output_tokens,
+                temperature=0.1,
+            )
+            if raw:
+                return self._parse_json(raw)
         return None
 
     @staticmethod

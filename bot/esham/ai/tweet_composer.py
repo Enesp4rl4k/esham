@@ -1,7 +1,7 @@
 """Haberi tweet'e çeviren ucuz AI aracı.
 
 Maliyet ilkeleri:
-- En küçük/hızlı model (varsayılan `gemini-2.5-flash-lite`).
+- En küçük/hızlı model (varsayılan: `config.GEMINI_TWEET_DEFAULT_MODEL`).
 - Kısa prompt + düşük `max_output_tokens` → az token, az para.
 - Anahtar yoksa veya hata olursa AI çağrısı YAPMADAN kural-tabanlı kısaltma (bedava).
 - Çıktı her hâlükârda 280 karaktere sığdırılır (kelime sınırında kırpılır).
