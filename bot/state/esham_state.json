@@ -1,5 +1,5 @@
 {
-  "margin_prev_pct": 0.533,
+  "margin_prev_pct": 0.4639,
   "seen_market_events": {
     "news:https://www.sabah.com.tr/ekonomi/tuik-kasim-ayi-ithalat-ve-ihracat-verilerini-duyurdu-7733645": 1798726022.2622435,
     "news:https://www.aa.com.tr/tr/ekonomi/bazi-mukelleflerin-elektronik-arsiv-fatura-duzenleme-zorunlulugu-ertelendi-/4177309": 1798750691.832169,
@@ -8836,7 +8836,7 @@
   "daily_post_counts": {
     "2026-12-30": 15,
     "2026-12-31": 15,
-    "2027-01-01": 6
+    "2027-01-01": 7
   },
   "run_publications": [
     {
@@ -8848,7 +8848,7 @@
       "slug": "birlesim-muhendislik-isitma-sogutma-havalandirma-sanayi-ve-ticaret-a-s-sirket-genel-bilgi-formu-1720379-2027-01-01"
     }
   ],
-  "margin_prev_date": "2026-12-30",
+  "margin_prev_date": "2026-12-31",
   "publish_attempts": {
     "translate:news:https://investinglive.com/news/us-yields-surge-in-2026-as-the-fed-markets-gets-it-wrong": 2,
     "translate:tech:https://techcrunch.com/2026/12/31/nearly-190-new-unicorns-were-minted-in-2026-here-they-are": 2
