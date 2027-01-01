@@ -362,9 +362,12 @@ class _GeminiBackend:
             kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
         return types.GenerateContentConfig(**kwargs)
 
-    def models_to_try(self) -> list[str]:
-        """Deneme sırası: yapılandırılan model, sonra config'teki yedekler; "model yok" demiş olanlar hariç."""
-        names = [self.model]
+    def models_to_try(self, first: str | None = None) -> list[str]:
+        """Deneme sırası: (varsa) göreve özel `first` modeli, yapılandırılan model, sonra config'teki
+        yedekler; "model yok" demiş olanlar hariç."""
+        names = [first] if first else []
+        if self.model not in names:
+            names.append(self.model)
         for fallback_m in settings.gemini_fallback_models:
             if fallback_m not in names:
                 names.append(fallback_m)
@@ -412,12 +415,14 @@ class _GeminiBackend:
 
     def generate(self, prompt: str, *, disable_thinking: bool = False,
                  max_tokens: int = 8192, as_json: bool = False,
-                 max_output_tokens: int = 8192, temperature: float = 0.4) -> str | None:
+                 max_output_tokens: int = 8192, temperature: float = 0.4,
+                 model: str | None = None) -> str | None:
+        # `model`: göreve özel ilk model (ör. süzgeç); başarısız olursa olağan sıraya düşülür.
         # `max_tokens` eskiden beri yok sayılır (Gemini'de 8192 sabit); davranış korunuyor.
         global _gemini_exhausted_logged
         if not self.enabled:
             return None
-        candidates = [m for m in self.models_to_try() if m not in _GEMINI_DAILY_EXHAUSTED]
+        candidates = [m for m in self.models_to_try(model) if m not in _GEMINI_DAILY_EXHAUSTED]
         for m in candidates:
             for attempt in (0, 1):  # 429'da sunucu bekleme önerdiyse aynı model bir kez daha denenir
                 try:
@@ -550,6 +555,8 @@ class LlmClient:
                     prompt,
                     disable_thinking=disable_thinking,
                     max_tokens=self.max_output_tokens,
+                    # Süzgeç ayrı (ucuz) modelde: analiz modelinin günlük ücretsiz kotasını yemesin.
+                    model=settings.gemini_filter_model if task_type == "filter" else None,
                 )
             else:
                 result = backend.generate(

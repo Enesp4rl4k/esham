@@ -23,6 +23,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Kaynak (1 Ocak 2027'de okundu): ai.google.dev/gemini-api/docs/models ve .../deprecations
 GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"          # analiz/rapor (kararlı, kapanış tarihi duyurulmamış)
 GEMINI_TWEET_DEFAULT_MODEL = "gemini-3.5-flash-lite"  # kısa özetler için ucuz/hızlı model
+# Haber süzgeci (task=filter) koşu başına onlarca kısa evet/hayır çağrısı yapar; analiz modelinin günlük
+# ücretsiz kotasını yemesin diye ayrı (ucuz) modele gider. Ad, tweet modeliyle aynı tanımdan gelir.
+GEMINI_FILTER_DEFAULT_MODEL = GEMINI_TWEET_DEFAULT_MODEL
 # Yapılandırılan model 429/hata verirse sırayla denenecek yedekler (emekli ad OLMAMALI).
 GEMINI_FALLBACK_MODELS: tuple[str, ...] = (
     "gemini-3.8-flash",
@@ -139,6 +142,11 @@ class Settings:
     # Anlık tweet özetleri için ucuz/hızlı model.
     tweet_model: str = field(
         default_factory=lambda: os.getenv("ESHAM_TWEET_MODEL") or GEMINI_TWEET_DEFAULT_MODEL
+    )
+    # Haber süzgeci (task=filter) modeli; 404/kota verirse analiz modeline ve yedek sırasına düşülür.
+    gemini_filter_model: str = field(
+        default_factory=lambda: (os.getenv("ESHAM_GEMINI_FILTER_MODEL") or "").strip()
+        or GEMINI_FILTER_DEFAULT_MODEL
     )
     # Gemini yedek model sırası (yapılandırılan modelden sonra denenir).
     gemini_fallback_models: tuple[str, ...] = field(default_factory=_gemini_fallback_models)

@@ -109,7 +109,7 @@ def clock(monkeypatch) -> FakeClock:
 def _settings(monkeypatch, **changes):
     base = dict(
         gemini_api_key=None, groq_api_key=None, deepseek_api_key=None,
-        gemini_fallback_models=(), llm_order=config.LLM_DEFAULT_ORDER,
+        gemini_fallback_models=(), llm_order=config.LLM_DEFAULT_ORDER, gemini_filter_model="ana",
         gemini_min_interval_seconds=0.0, llm_max_total_wait_seconds=360.0,
     )
     base.update(changes)
@@ -478,3 +478,99 @@ def test_worst_case_run_fits_in_job_time_with_defaults(monkeypatch, clock):
         assert llm.generate("soru", task_type="filter") == "tamam"
     assert len(fakes.gemini.calls) == 69
     assert sum(clock.sleeps) <= config.LLM_MAX_TOTAL_WAIT_SECONDS_DEFAULT < 22 * 60
+
+
+# ── Süzgeç görevi ayrı Gemini modelinde ──────────────────────────────────────
+
+NOT_FOUND = "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/suzgec is not found for API version v1beta', 'status': 'NOT_FOUND'}}"
+
+
+def test_filter_model_default_is_the_cheap_model_defined_once():
+    assert config.GEMINI_FILTER_DEFAULT_MODEL == config.GEMINI_TWEET_DEFAULT_MODEL == "gemini-3.5-flash-lite"
+    assert config.GEMINI_FILTER_DEFAULT_MODEL != config.GEMINI_DEFAULT_MODEL
+    assert config.GEMINI_DEFAULT_MODEL in config.GEMINI_FALLBACK_MODELS  # süzgeç modeli düşerse analiz modeli sırada
+
+
+def test_filter_model_env_parsing(monkeypatch):
+    monkeypatch.delenv("ESHAM_GEMINI_FILTER_MODEL", raising=False)
+    assert config.Settings().gemini_filter_model == config.GEMINI_FILTER_DEFAULT_MODEL
+    monkeypatch.setenv("ESHAM_GEMINI_FILTER_MODEL", "")
+    assert config.Settings().gemini_filter_model == config.GEMINI_FILTER_DEFAULT_MODEL
+    monkeypatch.setenv("ESHAM_GEMINI_FILTER_MODEL", "   ")
+    assert config.Settings().gemini_filter_model == config.GEMINI_FILTER_DEFAULT_MODEL
+    monkeypatch.setenv("ESHAM_GEMINI_FILTER_MODEL", "  ozel-suzgec ")
+    assert config.Settings().gemini_filter_model == "ozel-suzgec"
+    # tweet modelini değiştirmek süzgeç modelini değiştirmez
+    monkeypatch.delenv("ESHAM_GEMINI_FILTER_MODEL")
+    monkeypatch.setenv("ESHAM_TWEET_MODEL", "ozel-tweet")
+    assert config.Settings().gemini_filter_model == config.GEMINI_FILTER_DEFAULT_MODEL
+
+
+def test_filter_task_uses_filter_model_and_other_tasks_use_configured_model(monkeypatch):
+    llm, fakes = _llm(monkeypatch, gemini={}, gemini_filter_model="suzgec",
+                      gemini_fallback_models=("ana", "yedek-a"))
+    assert llm.generate("soru", disable_thinking=True, task_type="filter") == "tamam"
+    assert llm.generate("soru", task_type="analysis") == "tamam"
+    assert llm.generate("soru") == "tamam"
+    assert llm.generate_json("soru") is None  # "tamam" JSON değil; yalnız hangi modele gittiğine bakılıyor
+    assert fakes.gemini.calls == ["suzgec", "ana", "ana", "ana"]
+
+
+def test_real_default_names_filter_goes_to_flash_lite_analysis_to_flash(monkeypatch):
+    _settings(monkeypatch, gemini_filter_model=config.GEMINI_FILTER_DEFAULT_MODEL,
+              gemini_fallback_models=config.GEMINI_FALLBACK_MODELS)
+    llm = LlmClient(config.GEMINI_DEFAULT_MODEL)  # analizci böyle kurar
+    fake = FakeGeminiModels({})
+    llm._gemini._client = SimpleNamespace(models=fake)
+    llm.generate("soru", task_type="filter")
+    llm.generate("soru", task_type="analysis")
+    assert fake.calls == ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+
+
+def test_missing_filter_model_falls_back_to_configured_model_then_fallbacks_once(monkeypatch, caplog):
+    llm, fakes = _llm(monkeypatch, gemini={"suzgec": RuntimeError(NOT_FOUND)}, gemini_filter_model="suzgec",
+                      gemini_fallback_models=("yedek-a",))
+    with caplog.at_level(logging.DEBUG):
+        for _ in range(3):
+            assert llm.generate("soru", task_type="filter") == "tamam"
+    assert fakes.gemini.calls == ["suzgec", "ana", "ana", "ana"]  # 404 bir kez denenir
+    assert len(_records(caplog, logging.ERROR)) == 1
+
+
+def test_filter_fallback_order_is_filter_model_configured_model_then_fallback_list(monkeypatch):
+    boom = RuntimeError("500 INTERNAL")
+    llm, fakes = _llm(monkeypatch, gemini={"suzgec": boom, "ana": boom, "yedek-a": boom},
+                      gemini_filter_model="suzgec", gemini_fallback_models=("yedek-a", "suzgec", "yedek-b"))
+    assert llm.generate("soru", task_type="filter") == "tamam"
+    assert fakes.gemini.calls == ["suzgec", "ana", "yedek-a", "yedek-b"]
+
+
+def test_filter_model_daily_quota_falls_back_and_is_skipped_afterwards(monkeypatch, clock):
+    llm, fakes = _llm(monkeypatch, gemini={"suzgec": RuntimeError(GEMINI_429_DAILY)}, clock=clock,
+                      gemini_filter_model="suzgec")
+    for _ in range(3):
+        assert llm.generate("soru", task_type="filter") == "tamam"
+    assert fakes.gemini.calls == ["suzgec", "ana", "ana", "ana"]
+    assert clock.sleeps == []
+
+
+def test_filter_model_shares_pacer_and_invalid_key_memory(monkeypatch, clock, caplog):
+    llm, fakes = _llm(monkeypatch, gemini={}, clock=clock, gemini_filter_model="suzgec",
+                      gemini_min_interval_seconds=6.0)
+    llm.generate("soru", task_type="filter")
+    llm.generate("soru", task_type="analysis")
+    llm.generate("soru", task_type="filter")
+    assert fakes.gemini.times == [1000.0, 1006.0, 1012.0]  # hız düzeni modelden bağımsız, ortak
+    fakes.gemini.behaviour["suzgec"] = RuntimeError(GEMINI_BAD_KEY)
+    assert llm.generate("soru", task_type="filter") is None
+    assert llm.generate("soru", task_type="analysis") is None  # anahtar geçersiz: hiçbir modele gidilmez
+    assert fakes.gemini.calls.count("suzgec") == 3 and fakes.gemini.calls.count("ana") == 1
+
+
+def test_filter_model_when_gemini_fails_still_reaches_fast_groq(monkeypatch):
+    fast = FakeChat("hızlı")
+    boom = RuntimeError("500 INTERNAL")
+    llm, fakes = _llm(monkeypatch, gemini={"suzgec": boom, "ana": boom}, groq=FakeChat("varsayılan"),
+                      groq_fast=fast, gemini_filter_model="suzgec")
+    assert llm.generate("soru", task_type="filter") == "hızlı"
+    assert fakes.gemini.calls == ["suzgec", "ana"]
