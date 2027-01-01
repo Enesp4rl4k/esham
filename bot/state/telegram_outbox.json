@@ -3523,7 +3523,7 @@
     },
     {
       "key": "rapor:haftalik-piyasa-ozeti-31-aralik-2026-haftasi-2027-01-02",
-      "status": "in_flight",
+      "status": "skipped",
       "kind": "post",
       "slug": "haftalik-piyasa-ozeti-31-aralik-2026-haftasi-2027-01-02",
       "kap_index": "",
@@ -3537,7 +3537,7 @@
       "created_run": "53204522598-1",
       "claim_run": "53204522598-1",
       "attempts": 0,
-      "last_error": "",
+      "last_error": "Telegram kimlik bilgisi yok (dry-run)",
       "sent_at": null,
       "message_id": "",
       "needs_deploy": true,
