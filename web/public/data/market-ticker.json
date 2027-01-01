@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T17:44:59+03:00",
+  "updatedAt": "2027-01-01T18:55:37+03:00",
   "tickers": [
     {
       "label": "XU100",
@@ -79,28 +79,9 @@
       "price_date": "2027-01-01"
     },
     {
-      "label": "TRBHUB",
-      "value": "7.952,60",
-      "change": "-0,25%",
-      "up": false
-    },
-    {
-      "label": "TRBBGD",
-      "value": "8.357,56",
-      "change": "+0,26%",
-      "up": true
-    },
-    {
-      "label": "ELÜS BUĞDAY",
-      "value": "18,00 ₺/kg",
-      "change": "-4,70%",
-      "up": false,
-      "price_date": "2026-12-30"
-    },
-    {
-      "label": "EREGL",
-      "value": "32,50 TL",
-      "change": "+%1,56",
+      "label": "SAHOL",
+      "value": "78,45 TL",
+      "change": "+%2,48",
       "up": true,
       "price_date": "2026-12-31"
     },
@@ -112,16 +93,16 @@
       "price_date": "2026-12-31"
     },
     {
-      "label": "SAHOL",
-      "value": "78,45 TL",
-      "change": "+%2,48",
+      "label": "ASELS",
+      "value": "406,75 TL",
+      "change": "+%2,91",
       "up": true,
       "price_date": "2026-12-31"
     },
     {
-      "label": "AKBNK",
-      "value": "61,05 TL",
-      "change": "+%1,41",
+      "label": "EREGL",
+      "value": "32,50 TL",
+      "change": "+%1,56",
       "up": true,
       "price_date": "2026-12-31"
     },
@@ -133,13 +114,6 @@
       "price_date": "2026-12-31"
     },
     {
-      "label": "BIMAS",
-      "value": "417,00 TL",
-      "change": "+%2,08",
-      "up": true,
-      "price_date": "2026-12-31"
-    },
-    {
       "label": "GARAN",
       "value": "142,00 TL",
       "change": "-%0,14",
@@ -147,9 +121,16 @@
       "price_date": "2026-12-31"
     },
     {
-      "label": "ASELS",
-      "value": "406,75 TL",
-      "change": "+%2,91",
+      "label": "AKBNK",
+      "value": "61,05 TL",
+      "change": "+%1,41",
+      "up": true,
+      "price_date": "2026-12-31"
+    },
+    {
+      "label": "BIMAS",
+      "value": "417,00 TL",
+      "change": "+%2,08",
       "up": true,
       "price_date": "2026-12-31"
     },
@@ -161,9 +142,9 @@
       "price_date": "2026-12-31"
     },
     {
-      "label": "YKBNK",
-      "value": "34,64 TL",
-      "change": "+%0,41",
+      "label": "PGSUS",
+      "value": "170,40 TL",
+      "change": "+%1,13",
       "up": true,
       "price_date": "2026-12-31"
     },
@@ -171,6 +152,13 @@
       "label": "TUPRS",
       "value": "374,50 TL",
       "change": "+%4,68",
+      "up": true,
+      "price_date": "2026-12-31"
+    },
+    {
+      "label": "YKBNK",
+      "value": "34,64 TL",
+      "change": "+%0,41",
       "up": true,
       "price_date": "2026-12-31"
     },
@@ -192,13 +180,6 @@
       "label": "TOASO",
       "value": "306,75 TL",
       "change": "+%1,66",
-      "up": true,
-      "price_date": "2026-12-31"
-    },
-    {
-      "label": "PGSUS",
-      "value": "170,40 TL",
-      "change": "+%1,13",
       "up": true,
       "price_date": "2026-12-31"
     }
