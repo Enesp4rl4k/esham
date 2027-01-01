@@ -22,6 +22,7 @@ from typing import Any
 
 import requests
 
+from ..background import run_in_daemon
 from ..config import default_headers, get_logger, settings
 from ..formatting import today_tr
 from ..formatting import tr_number as _tr_number
@@ -301,26 +302,33 @@ class TuribSource:
 
     def snapshot(self) -> TuribSnapshot:
         """Sabah raporu veya bülten için komple TÜRİB ELÜS piyasa snapshot'ı üretir (paralel)."""
-        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from concurrent.futures import as_completed
 
         indices: list[TuribIndexValue] = []
         products: list[TuribProductPrice] = []
 
         main_indices = ["TRBHUB", "TRBBGD", "TRBMSR", "TRBARP"]
 
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            future_indices = {pool.submit(self.fetch_latest_index, code): code for code in main_indices}
-            future_products = {pool.submit(self.fetch_latest_product_price, prod): prod for prod in VARSAYILAN_URUNLER}
+        # İstekler DAEMON iş parçacıklarında koşar (ThreadPoolExecutor işçileri süreç çıkışında beklenir): bu
+        # snapshot'ı bekleyen zaman aşımıyla vazgeçtiyse, yanıt vermeyen TÜRİB süreç çıkışını askıda bırakmaz.
+        future_indices = {
+            run_in_daemon(lambda c=code: self.fetch_latest_index(c), name=f"turib-{code}"): code
+            for code in main_indices
+        }
+        future_products = {
+            run_in_daemon(lambda p=prod: self.fetch_latest_product_price(p), name=f"turib-{prod}"): prod
+            for prod in VARSAYILAN_URUNLER
+        }
 
-            for f in as_completed(future_indices):
-                res = f.result()
-                if res:
-                    indices.append(res)
+        for f in as_completed(future_indices):
+            res = f.result()
+            if res:
+                indices.append(res)
 
-            for f in as_completed(future_products):
-                res = f.result()
-                if res:
-                    products.append(res)
+        for f in as_completed(future_products):
+            res = f.result()
+            if res:
+                products.append(res)
 
         # Sıralama
         indices.sort(key=lambda x: main_indices.index(x.code) if x.code in main_indices else 99)

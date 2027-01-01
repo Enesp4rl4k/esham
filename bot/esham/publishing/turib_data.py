@@ -7,10 +7,12 @@ kullanıcılar tarafından dinamik incelenir ve doğrudan ham veri olarak indiri
 from __future__ import annotations
 
 import json
+from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from ..background import run_in_daemon
 from ..config import PROJECT_ROOT, get_logger
 from ..freshness import build_section_meta
 from ..sources.turib import VARSAYILAN_URUNLER, TuribSource, change_text, latest_day_products
@@ -560,10 +562,25 @@ def generate_turib_market_data(previous: dict[str, Any] | None = None) -> dict[s
     return data
 
 
-def update_turib_market_data() -> bool:
-    """Tüm TÜRİB ve tarımsal emtia verisini derler ve web/public/data/turib-market.json'a kaydeder."""
+def update_turib_market_data(timeout: float | None = None) -> bool:
+    """Tüm TÜRİB ve tarımsal emtia verisini derler ve web/public/data/turib-market.json'a kaydeder.
+
+    ``timeout`` (sn) verilirse derleme en çok o kadar beklenir; süre dolarsa dosyaya DOKUNULMAZ (mevcut yayın olduğu
+    gibi kalır) ve False döner. Dosyayı yalnız çağıranın iş parçacığı yazar: terk edilen derleme sonradan yazamaz.
+    """
     try:
-        data = generate_turib_market_data(previous=load_previous_market_data())
+        previous = load_previous_market_data()
+        if timeout is None:
+            data = generate_turib_market_data(previous=previous)
+        else:
+            future = run_in_daemon(lambda: generate_turib_market_data(previous=previous), name="turib-piyasa-json")
+            try:
+                data = future.result(timeout=timeout)
+            except FuturesTimeout:
+                log.warning(
+                    "TÜRİB Piyasa JSON %s sn içinde derlenemedi; mevcut dosya olduğu gibi bırakıldı.", timeout
+                )
+                return False
         TURIB_JSON.parent.mkdir(parents=True, exist_ok=True)
         TURIB_JSON.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         log.info("TÜRİB Piyasa JSON güncellendi: %s (%d bayt)", TURIB_JSON, TURIB_JSON.stat().st_size)
