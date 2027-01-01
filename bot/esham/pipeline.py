@@ -10,7 +10,8 @@ hem tweet'e hem web hero/OG'ye gider (tek üretim, tek kaynak, marka tutarlılı
 """
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeout
+import threading
+from concurrent.futures import Future, as_completed, TimeoutError as FuturesTimeout
 from pathlib import Path
 
 import requests
@@ -71,12 +72,25 @@ def _cleanup(path: Path | None) -> None:
             pass
 
 
-def gather_snapshot() -> MarketSnapshot:
-    """Tüm veri kaynaklarından PARALEL olarak veri toplar (ThreadPoolExecutor).
+# Kaynakların TOPLAM paralel bekleme süresi (sn). Dolduğunda bitmemiş kaynaklar atlanır.
+_FETCH_TIMEOUT = 35
 
-    Her kaynak kendi try/except ile sarılır — bir kaynak bozulsa diğerleri
-    etkilenmez (graceful degradation). Toplam bekleme süresi en yavaş kaynakla
-    sınırlıdır (sıralı değil); GitHub Actions timeout riskini minimize eder.
+
+def _run_source(future: Future, fn) -> None:
+    """Bir kaynağı kendi iş parçacığında koşturur; sonucu ya da hatayı ``future``'a yazar."""
+    try:
+        future.set_result(fn())
+    except BaseException as exc:  # hata ana iş parçacığında, alan adıyla birlikte loglanır
+        future.set_exception(exc)
+
+
+def gather_snapshot() -> MarketSnapshot:
+    """Tüm veri kaynaklarından PARALEL olarak veri toplar (kaynak başına bir daemon iş parçacığı).
+
+    Her kaynak kendi try/except ile sarılır — bir kaynak bozulsa ya da
+    ``_FETCH_TIMEOUT`` içinde yanıt vermese diğerleri etkilenmez (graceful
+    degradation): o alan boş kalır, uyarı yazılır. Toplam bekleme süresi en yavaş
+    kaynakla ve ``_FETCH_TIMEOUT`` ile sınırlıdır; GitHub Actions timeout riskini minimize eder.
 
     KAP bildirimleri kap_filter.is_significant() ile süzülür — devre kesici,
     genel kurul tutanağı, imza sirküleri gibi rutin bildirimler sabah
@@ -122,20 +136,27 @@ def gather_snapshot() -> MarketSnapshot:
         ("turib",       lambda: TuribSource().snapshot()),
     ]
 
-    # Her kaynak en fazla 30 saniye bekler; toplam paralel bekleme ~30s olur
-    _FETCH_TIMEOUT = 30
+    # Kaynaklar DAEMON iş parçacıklarında koşar: süresi dolan kaynak beklenmez ve süreç çıkışını askıda
+    # bırakmaz (ThreadPoolExecutor hem `with` çıkışında hem yorumlayıcı kapanırken işçilerini bekler;
+    # yanıt vermeyen tek bir site bütün raporu düşürür ya da koşuyu kilitlerdi).
+    future_to_field: dict[Future, str] = {}
+    for field, fn in tasks:
+        future: Future = Future()
+        future_to_field[future] = field
+        threading.Thread(target=_run_source, args=(future, fn), name=f"kaynak-{field}", daemon=True).start()
 
-    with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
-        future_to_field = {pool.submit(fn): field for field, fn in tasks}
-        for future in as_completed(future_to_field, timeout=_FETCH_TIMEOUT + 5):
+    try:
+        for future in as_completed(future_to_field, timeout=_FETCH_TIMEOUT):
             field = future_to_field[future]
             try:
-                result = future.result(timeout=_FETCH_TIMEOUT)
-                setattr(snapshot, field, result)
-            except FuturesTimeout:
-                log.warning("%s kaynağı zaman aşımına uğradı; atlanıyor.", field)
+                setattr(snapshot, field, future.result())
             except Exception as exc:
                 log.warning("%s kaynağı başarısız (%s); atlanıyor.", field, exc)
+    except FuturesTimeout:
+        # Süresi dolan kaynak "çekilemedi" sayılır: alan boş kalır, rapor kalan kaynaklarla sürer.
+        for future, field in future_to_field.items():
+            if not future.done():
+                log.warning("%s kaynağı zaman aşımına uğradı (%s sn); atlanıyor.", field, _FETCH_TIMEOUT)
 
     log.info(
         "Snapshot hazır — KAP: %d bildirim, takvim: %d olay, sektör: %d, makro: %s",
