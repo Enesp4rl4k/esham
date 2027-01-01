@@ -1,0 +1,22 @@
+{
+  "slug": "kuresel-makro-gorunumu-2027-01-01",
+  "title": "Küresel Makro Görünümü",
+  "category": "global",
+  "summary": "Önceki kapanışa göre: S&P 500 -%0,90 | NASDAQ -%0,96 | DAX +%0,35",
+  "publishedAt": "2027-01-01T13:58:55.691659Z",
+  "author": "Esham AI",
+  "aiGenerated": false,
+  "sources": [
+    "Yahoo Finance"
+  ],
+  "tags": [
+    "Makro",
+    "ABD",
+    "Faiz",
+    "Döviz",
+    "Altın"
+  ],
+  "body": "## Küresel Makro Görünümü\n\n| Enstrüman | Son değer | Önceki kapanışa göre | Veri zamanı |\n| --- | --- | --- | --- |\n| S&P 500 | 7.265,61 | -%0,90 | 01.01.2027 00:30 TSİ |\n| NASDAQ | 24.493,17 | -%0,96 | 01.01.2027 01:15 TSİ |\n| DAX | 26.585,06 | +%0,35 | 30.12.2026 20:00 TSİ |\n| ŞANGHAY | 3.610,97 | +%0,76 | 31.12.2026 10:00 TSİ |\n| ABD 10Y | %5,20 | +14 baz puan | 31.12.2026 22:59 TSİ |\n| EUR/USD | 1,055 | +%0,11 | 01.01.2027 07:29 TSİ |\n| USD/TRY | ₺51,84 | +%0,01 | 01.01.2027 06:45 TSİ |\n| ALTIN | $3.589 | — | 01.01.2027 00:59 TSİ |\n| VIX | 17,69 | — | 01.01.2027 00:15 TSİ |\n| BRENT | $90,26 | — | 01.01.2027 00:59 TSİ |\n\n## Özet\n\nÖnceki kapanışa göre en büyük mutlak yüzde değişim: NASDAQ -%0,96.",
+  "image": "/cards/kuresel-makro-gorunumu-2027-01-01.png",
+  "schemaVersion": 2
+}
