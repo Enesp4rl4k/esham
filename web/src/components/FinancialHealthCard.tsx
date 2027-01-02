@@ -430,15 +430,12 @@ export function FinancialHealthCard({ health }: FinancialHealthCardProps) {
         </div>
       )}
 
-      {/* Özet ve SPK Yasal Uyarısı */}
-      <div className="mt-6 pt-4 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-zinc-400">
+      {/* Özet */}
+      <div className="mt-6 pt-4 border-t border-zinc-800/80 text-xs text-zinc-400">
         <p className="flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           <span>{health.ozet}</span>
         </p>
-        <span className="shrink-0 font-mono text-xs text-zinc-400">
-          SPK 2026 Uyumlu Algoritma
-        </span>
       </div>
     </div>
   );
