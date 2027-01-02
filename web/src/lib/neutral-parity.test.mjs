@@ -23,6 +23,11 @@ test("eşlik: meşru cümleler sitede de geçer", () => {
   assert.ok(parity.keep.length >= 12);
 });
 
+test("eşlik: bilinen fark — botun gömülü dedektörü daha sıkı; ortak kurallar bu meşru cümleleri geçirir", () => {
+  const over = parity.bot_stricter.filter((t) => findBanned(t).length > 0).map((t) => [t, findBanned(t)]);
+  assert.deepEqual(over, []);
+});
+
 // FORBIDDEN kalıbı (kaynak metni) → ortak kurallarda da yakalanması gereken örnekler. Büyük harfli biçim de sınanır:
 // FORBIDDEN ham metne bakar, ortak süzgeç Türkçe katlama yapar.
 const ADVICE_SAMPLES = new Map([
@@ -33,7 +38,9 @@ const ADVICE_SAMPLES = new Map([
   ["ucuzluğa işaret|ucuzluk işareti", ["Ucuzluğa işaret eder", "UCUZLUK İŞARETİ"]],
   ["Yüksek Prim Potansiyeli|Piyasada Pahalı", ["Yüksek Prim Potansiyeli", "Piyasada Pahalı", "PİYASADA PAHALI"]],
   ["\\bUcuz hisse(ler)?\\b", ["Ucuz hisse", "UCUZ HİSSELER"]],
-  ["Hedef Fiyat|Hedef Değer", ["Hedef Fiyat", "Hedef Değer", "HEDEF DEĞER"]],
+  // "Hedef Değer" etiketi tek başına yalnız sitenin kendi listesinde yasaktır ("hedef değerlendirmesi", "enflasyon hedef
+  // değeri" gibi meşru kullanımlar yüzünden); ortak kural yalnız hisse bağlamını ve "Hedef Değer: 150 TL" biçimini yakalar.
+  ["Hedef Fiyat|Hedef Değer", ["Hedef Fiyat", "Hedef Değer: 150 TL", "HİSSE BAŞINA HEDEF DEĞER"]],
 ]);
 // Tavsiye/yargı olmayan, yalnız sitenin kendi vaadi/etiketiyle ilgili kalıplar: ortak süzgeçte karşılığı YOKTUR
 // (gerçek KAP başlıklarında geçebilir; bkz. visible-copy.test.mjs).
@@ -51,6 +58,10 @@ test("eşlik: sitenin metin taramasındaki tavsiye ifadeleri ortak kurallarda da
     assert.ok(samples, `yeni FORBIDDEN kalıbı sınıflandırılmamış (ADVICE_SAMPLES ya da SITE_ONLY): ${rx.source}`);
     assert.ok(forbiddenIn(samples[0]).length > 0, samples[0]);
     for (const t of samples) assert.ok(findBanned(t).length > 0, `ortak kurallar kaçırdı: ${t}`);
+  }
+  assert.ok(forbiddenIn("Hedef Değer").length > 0); // etiket sitenin kendi listesinde hâlâ yakalanır
+  for (const t of ["Yıl sonu hedef değerlendirmesi yapıldı.", "Enflasyon hedef değeri yüzde 5."]) {
+    assert.deepEqual(findBanned(t), [], t);
   }
   assert.equal(ADVICE_SAMPLES.size + SITE_ONLY.length, FORBIDDEN.length);
 });

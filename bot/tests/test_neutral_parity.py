@@ -38,6 +38,14 @@ def test_parity_keep_passes_both_layers(text):
     assert not contains_investment_advice(text), text
 
 
+@pytest.mark.parametrize("text", PARITY["bot_stricter"])
+def test_known_difference_bot_is_stricter(text):
+    """Bilinen fark: gömülü dedektör ham önek aradığı için bu meşru cümleleri de yakalar (bot bilerek sıkı);
+    ortak kurallar (ve site) geçirir. Ortak kural bunlar için genişletilmez."""
+    assert not find_banned(text), find_banned(text)
+    assert contains_investment_advice(text), text
+
+
 @pytest.mark.parametrize("pattern", ADVICE_PATTERNS)
 def test_every_embedded_pattern_has_a_shared_counterpart(pattern):
     """Gömülü listeye eklenen her kalıbın eşlik örneği olmalı; örnek ortak kurallarla da yakalanmalı.
