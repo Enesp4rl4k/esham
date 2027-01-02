@@ -168,7 +168,16 @@
     "Endeksin 11.000 puana yükselmesi öngörülüyor",
     "kurumsal para girişi hızlandı",
     "tavsiye ederim",
-    "🔥 Dev ihale"
+    "🔥 Dev ihale",
+    "Bu fon mevduata göre daha avantajlı olabilir.",
+    "Rakiplerine kıyasla daha avantajlıdır.",
+    "DAHA AVANTAJLI BİR KONUM",
+    "Daha  avantajlı konuma geldi",
+    "Bedelsiz sonrası ucuz hisse algısı oluşur.",
+    "Sektörün en ucuz hisseleri",
+    "UCUZ HİSSE",
+    "Bu bir ucuz hissedir.",
+    "Ucuz hisse değil."
   ],
   "keep": [
     "Fiyat / hisse başına kâr",
@@ -265,7 +274,12 @@
     "Sıra, sektördeki 12 hisse üzerinden hesaplanır.",
     "Sermaye artırımı A grubu paylar için yapılacaktır.",
     "Garanti BBVA ile kredi sözleşmesi imzalanmıştır.",
-    "BULLS GİRİŞİM SERMAYESİ YATIRIM ORTAKLIĞI A.Ş.: Sermaye Artırımı"
+    "BULLS GİRİŞİM SERMAYESİ YATIRIM ORTAKLIĞI A.Ş.: Sermaye Artırımı",
+    "Vergi avantajlı tahvil ihracı tamamlanmıştır.",
+    "Şirket maliyet avantajı sağlamıştır.",
+    "Koşullar daha avantajsız hale gelmiştir.",
+    "Ucuz hissedarlık payı devri söz konusu değildir.",
+    "Daha ucuz hammadde tedarik edilmiştir."
   ],
   "normalize": [
     [
@@ -338,6 +352,14 @@
     ]
   ],
   "strip": [
+    [
+      "Şirket sözleşme imzaladı. Bu yapı rakiplerine göre daha avantajlıdır. Teslimat 2027'de.",
+      "Şirket sözleşme imzaladı. Teslimat 2027'de."
+    ],
+    [
+      "- Sermaye artırımı tescil edildi.\n- Bölünme sonrası ucuz hisseler ilgi görür.",
+      "- Sermaye artırımı tescil edildi."
+    ],
     [
       "### Hızlı Bakış\nŞirket bildirim yayımladı.\n\n### Finansal Sinyal: Pozitif\n- Hisse üzerinde etki.\n\n### Bildirim Bilgileri\n- Tutar: 5 TL",
       "### Hızlı Bakış\nŞirket bildirim yayımladı.\n\n### Bildirim Bilgileri\n- Tutar: 5 TL"

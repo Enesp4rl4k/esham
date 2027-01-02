@@ -102,6 +102,8 @@
     "\\bhisse (ucuz|pahali)\\b",
     "\\b(bazinda|cok) (ucuz|pahali)\\b",
     "\\bucuz (kaldi|kalmis|gorunuyor)",
+    "\\bucuz hisse(?!dar)",
+    "\\bdaha avantajli",
     "\\bboga(lar)?\\b",
     "\\bayilar\\b",
     "\\bayi (senaryo|piyasa)",
