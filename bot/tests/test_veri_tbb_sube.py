@@ -165,6 +165,27 @@ def test_generated_texts_are_neutral():
         assert neutral.find_banned(t) == [], t
 
 
+def test_generated_texts_pass_site_commentary_patterns():
+    """Site, veri metinlerinde ortak kurallara EK yorum kalıplarını da yasaklar (web/src/lib/veri.ts
+    COMMENTARY_PATTERNS; veri.ts saf modül olduğu için liste orada durur). Bot aynı listeyi kaynağından okuyup
+    kendi ürettiği metne uygular: kopya liste yok, iki taraf aynı sonucu verir."""
+    import re
+
+    src = (Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "veri.ts").read_text(encoding="utf-8")
+    block = src.split("export const COMMENTARY_PATTERNS", 1)[1].split("];", 1)[0]
+    patterns = re.findall(r"String\.raw`([^`]+)`", block)
+    assert len(patterns) >= 14
+    rx = re.compile("|".join(f"(?:{p})" for p in patterns), re.ASCII)
+    for bad in ["Akbank şube sayısı geriliyor", "Halkbank öne geçti", "En çok şube İş Bankası'nda", "Şube sayısı azaldı"]:
+        assert rx.search(neutral.normalize(bad)), bad
+    ds = job.build_dataset({"2026-Q1": _entry(2026, 1)}, "2026-11-27")
+    texts = [ds["title"], ds["kicker"], ds["measure"], ds["coverage"], ds["description"], ds["source"]["terms"], *ds["methodology"],
+             *(s["label"] for s in ds["series"])]
+    for t in texts:
+        for line in t.splitlines():
+            assert not rx.search(neutral.normalize(line)), line
+
+
 # ---- PNG kartı (sahne → piksel) -------------------------------------------------------------------
 
 SCENE = {
