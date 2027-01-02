@@ -134,7 +134,7 @@
     "\\boneririm",
     "\\bkesinlikle (al|sat)",
     "\\bmutlaka al(in|iniz|malisiniz)?\\b(?! sat)",
-    "\\bsimdi al(in|iniz)?\\b(?! sonra ode)",
+    "\\bsimdi al(in|iniz)?\\b(?!,? sonra ode)",
     "\\b(garanti|garantili|kesin) (getiri|kazanc)",
     "\\bralli",
     "\\btavan serisi",
@@ -190,7 +190,7 @@
     "\\bucuzlu(ga isaret|k isareti)",
     "\\bpiyasada pahali\\b(?! sat)",
     "\\b(hisse|pay) (basina )?hedef deger",
-    "\\bhedef deger ?: ?[0-9][0-9.,]* ?(tl|₺)",
+    "\\bhedef deger ?: ?(₺ ?[0-9]|[0-9][0-9.,]* ?(tl|₺|lira))",
     "\\((dusuk|yuksek) iyi\\)"
   ],
   "legacy": {
