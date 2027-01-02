@@ -133,8 +133,8 @@
     "tavsiye ederim",
     "\\boneririm",
     "\\bkesinlikle (al|sat)",
-    "\\bmutlaka al(in|malisiniz)?\\b",
-    "\\bsimdi al\\b",
+    "\\bmutlaka al(in|iniz|malisiniz)?\\b",
+    "\\bsimdi al(in|iniz)?\\b",
     "\\b(garanti|garantili|kesin) (getiri|kazanc)",
     "\\bralli",
     "\\btavan serisi",
@@ -180,7 +180,15 @@
     "\\basiri degerli",
     "\\b(dusuk|yuksek) degerlenmis",
     "\\b(outperform|underperform|accumulate)\\b",
-    "\\b(upside|downside)\\b"
+    "\\b(upside|downside)\\b",
+    "\\bgaranti(li)? kar( (getir|sagl|vaa[dt]|sun|firsat|imkan)|[^a-z0-9]*$)",
+    "\\b(alim|satim) tavsiye(?!(si|leri)? (degil|niteligi tasima|niteliginde degil|icermez|sayilmaz|verilmez))",
+    "\\bbu hisse(yi| senedini) (al(in|iniz)?|sat(iniz)?)\\b",
+    "\\bmedyandan (iyi|zayif)",
+    "\\bucuzlu(ga isaret|k isareti)",
+    "\\bpiyasada pahali",
+    "\\bhedef deger",
+    "\\((dusuk|yuksek) iyi\\)"
   ],
   "legacy": {
     "_doc": "Sürümsüz (eski) raporların görünen başlığı. KAP kaynaklı ve bizim şablonlarımızla eşleşmeyen başlık KAP'ın kendi metnidir ve aynen kalır; diğerleri '<tür> — <gün Ay yıl>' biçiminde tarafsız türetilir. Kalıplar normalize edilmiş başlığa uygulanır.",
